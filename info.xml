@@ -42,6 +42,8 @@
   <requires>
     <ext>org.civicrm.afform</ext>
     <ext>org.civicrm.search_kit</ext>
+    <ext>uk.co.compucorp.membershipextras</ext>
+    <ext>org.project60.sepa</ext>
   </requires>
   <mixins>
     <mixin>menu-xml@1.0.0</mixin>
