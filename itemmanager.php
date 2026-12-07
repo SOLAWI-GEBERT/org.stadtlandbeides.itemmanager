@@ -311,7 +311,7 @@ function itemmanager_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
 function itemmanager_civicrm_navigationMenu(&$menu) {
 
 
-    _sepa_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
+    _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
         'label' => ts('Itemmanager Maintenance', array('domain' => 'org.stadtlandbeides.itemmanager')),
         'name' => 'Itemmanager Maintenance',
         'url' => 'civicrm/items/maintenance',
@@ -321,7 +321,7 @@ function itemmanager_civicrm_navigationMenu(&$menu) {
         'active' => 1,
     ));
 
-    _sepa_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
+    _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
         'label' => ts('Itemmanager Settings', array('domain' => 'org.stadtlandbeides.itemmanager')),
         'name' => 'Itemmanager Settings',
         'url' => 'civicrm/admin/setting/itemmanager',
@@ -331,7 +331,7 @@ function itemmanager_civicrm_navigationMenu(&$menu) {
         'active' => 1,
     ));
 
-    _sepa_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
+    _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
         'label' => ts('Itemmanager Options', array('domain' => 'org.stadtlandbeides.itemmanager')),
         'name' => 'Itemmanager Options',
         'url' => 'civicrm/admin/setting/itemmanageroptions',
