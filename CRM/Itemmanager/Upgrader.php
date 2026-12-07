@@ -11,6 +11,14 @@ class CRM_Itemmanager_Upgrader extends CRM_Extension_Upgrader_Base {
   // upgrade tasks. They are executed in order (like Drupal's hook_update_N).
 
   /**
+   * Fresh installs store the highest revision without running upgrade
+   * steps, so schema changes to core tables must also be applied here.
+   */
+  public function install() {
+    $this->executeSqlFile('sql/upgrade_4500.sql');
+  }
+
+  /**
    * Example: Run an external SQL script when the module is installed.
    *
   public function install() {
@@ -248,6 +256,23 @@ class CRM_Itemmanager_Upgrader extends CRM_Extension_Upgrader_Base {
             'UPDATE civicrm_contribution SET net_amount = total_amount - fee_amount
              WHERE fee_amount IS NOT NULL AND fee_amount > 0 AND (net_amount IS NULL OR net_amount = 0)'
         );
+        return TRUE;
+    }
+
+    /**
+     * Extend civicrm_line_item money columns (unit_price, line_total,
+     * tax_amount) to 4 decimal places to match MONEY_PRECISION.
+     *
+     * This ALTER was added to sql/upgrade_4400.sql in 7b941c0, but no step
+     * ever executed that file, and sites on 4.4.0 have already passed
+     * revision 4400 - hence a new revision.
+     *
+     * @return TRUE on success
+     * @throws Exception
+     */
+    public function upgrade_4500() {
+        $this->ctx->log->info('Applying update 4500 - line item money columns DECIMAL(20,4)');
+        $this->executeSqlFile('sql/upgrade_4500.sql');
         return TRUE;
     }
 

@@ -18,10 +18,15 @@
 -- /*******************************************************
 -- *
 -- * Extend line item money columns to 4 decimal places
--- * to match MONEY_PRECISION used in itemmanager calculations
+-- * to match MONEY_PRECISION used in itemmanager calculations.
+-- *
+-- * Only the precision differs from the CiviCRM core schema
+-- * (schema/Price/LineItem.entityType.php): nullability,
+-- * defaults and comments are kept exactly as in core.
+-- * Idempotent; also run on install (see Upgrader::install()).
 -- *
 -- *******************************************************/
 ALTER TABLE `civicrm_line_item`
-    MODIFY COLUMN `unit_price` decimal(20,4) NOT NULL DEFAULT 0 COMMENT 'Unit price of line item',
-    MODIFY COLUMN `line_total` decimal(20,4) NOT NULL DEFAULT 0 COMMENT 'Line total of line item',
-    MODIFY COLUMN `tax_amount` decimal(20,4) DEFAULT NULL COMMENT 'Tax amount of line item';
+    MODIFY COLUMN `unit_price` decimal(20,4) NOT NULL COMMENT 'price of each item',
+    MODIFY COLUMN `line_total` decimal(20,4) NOT NULL COMMENT 'qty * unit_price',
+    MODIFY COLUMN `tax_amount` decimal(20,4) NOT NULL DEFAULT 0 COMMENT 'tax of each item';
