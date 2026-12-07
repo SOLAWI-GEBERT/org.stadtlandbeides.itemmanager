@@ -236,8 +236,20 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
    * @param int $nextContributionID
    */
   private function updateFieldsLinkingPeriods($currentContributionID, $nextContributionID) {
-    $previousPeriodFieldID = $this->getCustomFieldID('related_payment_plan_periods', 'previous_period');
-    $nextPeriodFieldID = $this->getCustomFieldID('related_payment_plan_periods', 'next_period');
+    // The custom group "related_payment_plan_periods" was removed from Membership Extras in 2021.
+    // Older installations still have it and keep the link; new installations skip it.
+    $fields = \Civi\Api4\CustomField::get(FALSE)
+      ->addSelect('id', 'name')
+      ->addWhere('custom_group_id:name', '=', 'related_payment_plan_periods')
+      ->addWhere('name', 'IN', ['previous_period', 'next_period'])
+      ->execute()
+      ->indexBy('name')
+      ->column('id');
+    if (count($fields) < 2) {
+      return;
+    }
+    $previousPeriodFieldID = $fields['previous_period'];
+    $nextPeriodFieldID = $fields['next_period'];
 
     civicrm_api3('ContributionRecur', 'create', [
       'id' => $currentContributionID,
