@@ -517,7 +517,7 @@ class CRM_Itemmanager_Page_UpdateItems extends CRM_Core_Page {
                 if(isset($contributionInfo['contribution_recur_id']))
                     \Civi\Api4\ContributionRecur::update(FALSE)
                         ->addWhere('id', '=', (int)$contributionInfo['contribution_recur_id'])
-                        ->addValue('amount', $total)
+                        ->addValue('amount', round((float) $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
                         ->execute();
 
                 try{
