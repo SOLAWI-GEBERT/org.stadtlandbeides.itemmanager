@@ -69,6 +69,19 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         if ($offset === 0 && $filter_orphan == 1) {
             $orphans = $this->findOrphanedPayments($cid);
             $items = array_merge($items, $orphans);
+            $contactName = \Civi\Api4\Contact::get(FALSE)->addSelect('display_name')->addWhere('id', '=', $cid)->execute()->first()['display_name'] ?? '';
+            foreach (CRM_Itemmanager_Util::findMissingInstalments($cid, $date_from) as $gap) {
+                $items[] = [
+                    'contact_id' => $cid,
+                    'display_name' => $contactName,
+                    'member_name' => $gap['member_name'],
+                    'line_id' => null,
+                    'empty_relation_id' => null,
+                    'missing_contribution' => $gap,
+                    'change_date' => $gap['expected_date'],
+                    'change_error' => E::ts('Instalment missing: %1', [1 => $gap['expected_date']]),
+                ];
+            }
         }
 
         $processed = min($offset + $limit, $total);
@@ -120,8 +133,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      */
     private function getContributionBatch($cid, $offset, $limit, $date_from, $psid = 0) {
         $query = "
-            SELECT DISTINCT c.id AS contribution_id, c.receive_date,
-                   m.id AS membership_id
+            SELECT c.id AS contribution_id, c.receive_date,
+                   MIN(m.id) AS membership_id
             FROM civicrm_contribution c
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
@@ -143,8 +156,11 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             )";
             $params[5] = [$psid, 'Integer'];
         }
+        // One row per contribution, even if it pays several memberships (H24); matches
+        // getTotalContributionCount (COUNT DISTINCT c.id) so the batches line up.
         $query .= "
-            ORDER BY c.receive_date ASC
+            GROUP BY c.id, c.receive_date
+            ORDER BY c.receive_date ASC, c.id ASC
             LIMIT %2 OFFSET %3
         ";
         $dao = CRM_Core_DAO::executeQuery($query, $params);
@@ -292,7 +308,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Uses the earliest contribution in the date range as reference.
      * Optionally scoped to a specific price set.
      *
-     * @return array membership_id => [price_field_value_id => [...item data]]
+     * @return array membership_id => [price_set_id => [price_field_value_id => [...item data]]]
      */
     private function buildReferenceLineItems($cid, $date_from, $psid = 0) {
         $query = "
@@ -319,38 +335,53 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         $query .= " ORDER BY c.receive_date ASC";
         $dao = CRM_Core_DAO::executeQuery($query, $params);
 
-        // Pick the first contribution per membership as reference
+        // Pick the first contribution per membership AND price set as reference (H6): after a renewal the
+        // instalments of the new year belong to a new price set and are compared with the first instalment
+        // of that price set, not with the first instalment of the old year.
+        $setQuery = "
+            SELECT DISTINCT pf.price_set_id
+            FROM civicrm_line_item li
+            INNER JOIN civicrm_price_field pf ON pf.id = li.price_field_id
+            WHERE li.contribution_id = %1
+        ";
         $refContribIds = [];
         while ($dao->fetch()) {
             $mid = (int) $dao->membership_id;
-            if (!isset($refContribIds[$mid])) {
-                $refContribIds[$mid] = (int) $dao->contribution_id;
+            $sets = CRM_Core_DAO::executeQuery($setQuery, [1 => [(int) $dao->contribution_id, 'Integer']]);
+            while ($sets->fetch()) {
+                $setId = (int) $sets->price_set_id;
+                if (!isset($refContribIds[$mid][$setId])) {
+                    $refContribIds[$mid][$setId] = (int) $dao->contribution_id;
+                }
             }
         }
 
         $reference = [];
-        foreach ($refContribIds as $mid => $contribId) {
-            $liDao = CRM_Core_DAO::executeQuery("
-                SELECT li.price_field_value_id, li.label, li.qty, li.unit_price,
-                       li.line_total, li.tax_amount, li.financial_type_id,
-                       li.price_field_id
-                FROM civicrm_line_item li
-                WHERE li.contribution_id = %1 AND li.qty > 0
-            ", [1 => [$contribId, 'Integer']]);
+        foreach ($refContribIds as $mid => $bySet) {
+            foreach ($bySet as $setId => $contribId) {
+                $liDao = CRM_Core_DAO::executeQuery("
+                    SELECT li.price_field_value_id, li.label, li.qty, li.unit_price,
+                           li.line_total, li.tax_amount, li.financial_type_id,
+                           li.price_field_id
+                    FROM civicrm_line_item li
+                    INNER JOIN civicrm_price_field pf ON pf.id = li.price_field_id
+                    WHERE li.contribution_id = %1 AND li.qty > 0 AND pf.price_set_id = %2
+                ", [1 => [$contribId, 'Integer'], 2 => [$setId, 'Integer']]);
 
-            $reference[$mid] = [];
-            while ($liDao->fetch()) {
-                $pfvId = (int) $liDao->price_field_value_id;
-                if ($pfvId > 0) {
-                    $reference[$mid][$pfvId] = [
-                        'label' => $liDao->label,
-                        'qty' => (int) $liDao->qty,
-                        'unit_price' => CRM_Itemmanager_Util::roundMoney($liDao->unit_price),
-                        'line_total' => CRM_Itemmanager_Util::roundMoney($liDao->line_total),
-                        'tax_amount' => CRM_Itemmanager_Util::roundMoney($liDao->tax_amount),
-                        'financial_type_id' => (int) $liDao->financial_type_id,
-                        'price_field_id' => (int) $liDao->price_field_id,
-                    ];
+                $reference[$mid][$setId] = [];
+                while ($liDao->fetch()) {
+                    $pfvId = (int) $liDao->price_field_value_id;
+                    if ($pfvId > 0) {
+                        $reference[$mid][$setId][$pfvId] = [
+                            'label' => $liDao->label,
+                            'qty' => (int) $liDao->qty,
+                            'unit_price' => CRM_Itemmanager_Util::roundMoney($liDao->unit_price),
+                            'line_total' => CRM_Itemmanager_Util::roundMoney($liDao->line_total),
+                            'tax_amount' => CRM_Itemmanager_Util::roundMoney($liDao->tax_amount),
+                            'financial_type_id' => (int) $liDao->financial_type_id,
+                            'price_field_id' => (int) $liDao->price_field_id,
+                        ];
+                    }
                 }
             }
         }
@@ -363,7 +394,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Reports missing items (in reference but not in contribution)
      * and extra items (in contribution but not in reference).
      */
-    private function analyzeComposition($cid, $contrib, $refItems) {
+    private function analyzeComposition($cid, $contrib, $refBySet) {
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')
             ->addWhere('id', '=', $cid)
@@ -376,29 +407,45 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             ->execute()->first();
         $member_name = $membership['membership_type_id:label'] ?? '';
 
-        // Get current line items of this contribution
+        // Get current line items of this contribution. If a price field value occurs twice (an old
+        // cancelled line next to a re-added one) the active line counts, otherwise the cancelled line
+        // would be reported again on every scan.
         $liDao = CRM_Core_DAO::executeQuery("
-            SELECT li.id, li.price_field_value_id, li.label, li.qty
+            SELECT li.id, li.price_field_value_id, li.label, li.qty, pf.price_set_id
             FROM civicrm_line_item li
+            LEFT JOIN civicrm_price_field pf ON pf.id = li.price_field_id
             WHERE li.contribution_id = %1
+            ORDER BY li.id
         ", [1 => [$contrib['contribution_id'], 'Integer']]);
 
         $currentPfvIds = [];
         $currentItems = [];
+        $sets = [];
         while ($liDao->fetch()) {
             $pfvId = (int) $liDao->price_field_value_id;
             if ($pfvId > 0) {
+                $sets[(int) $liDao->price_set_id] = TRUE;
+                if (isset($currentItems[$pfvId]) && $currentItems[$pfvId]['qty'] > 0 && (int) $liDao->qty == 0) {
+                    continue;
+                }
                 $currentPfvIds[$pfvId] = TRUE;
                 $currentItems[$pfvId] = [
                     'line_id' => (int) $liDao->id,
                     'label' => $liDao->label,
                     'qty' => (int) $liDao->qty,
+                    'set_id' => (int) $liDao->price_set_id,
                 ];
             }
         }
 
-        $items = [];
+        // Compare only with the reference of the price set(s) this contribution belongs to (H6)
+        $refItems = [];
+        foreach (array_keys($sets) as $setId) {
+            $refItems += $refBySet[$setId] ?? [];
+        }
         $refPfvIds = array_keys($refItems);
+
+        $items = [];
 
         // Missing items: in reference but not in contribution (or qty=0)
         foreach ($refPfvIds as $pfvId) {
@@ -506,7 +553,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
         // Extra items: in contribution but not in reference (and qty > 0)
         foreach ($currentItems as $pfvId => $cur) {
-            if (!in_array($pfvId, $refPfvIds) && $cur['qty'] > 0) {
+            // lines of a price set without reference stay unjudged
+            if (!in_array($pfvId, $refPfvIds) && $cur['qty'] > 0 && isset($refBySet[$cur['set_id']])) {
                 $items[] = [
                     'contact_id' => $cid,
                     'display_name' => $display_name,
@@ -598,6 +646,54 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Handle update of selected line items.
      * Adapted from ItemMaintenanceStub::handleUpdate.
      */
+    /**
+     * Template for restoring a line of a price field value in a contribution: the active line with this
+     * price field value in the nearest instalment of the same membership(s), else the cancelled line itself.
+     * Values come from the database only, never from the request (H28).
+     */
+    private function findTemplateLine($contribId, $pfvId) {
+        $dao = CRM_Core_DAO::executeQuery("
+            SELECT li.label, li.qty, li.unit_price, li.financial_type_id, li.price_field_id,
+                   li.entity_table, li.entity_id
+            FROM civicrm_line_item li
+            INNER JOIN civicrm_contribution c ON c.id = li.contribution_id
+            INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
+            INNER JOIN civicrm_contribution target ON target.id = %1
+            WHERE li.price_field_value_id = %2 AND li.qty > 0 AND c.id != %1
+              AND mp.membership_id IN (SELECT membership_id FROM civicrm_membership_payment WHERE contribution_id = %1)
+            ORDER BY ABS(DATEDIFF(c.receive_date, target.receive_date)), c.receive_date
+            LIMIT 1
+        ", [1 => [$contribId, 'Integer'], 2 => [$pfvId, 'Integer']]);
+        if ($dao->fetch()) {
+            return [
+                'label' => $dao->label,
+                'qty' => (int) $dao->qty,
+                'unit_price' => $dao->unit_price,
+                'financial_type_id' => (int) $dao->financial_type_id,
+                'price_field_id' => (int) $dao->price_field_id,
+                'entity_table' => $dao->entity_table,
+                'entity_id' => (int) $dao->entity_id,
+            ];
+        }
+        return NULL;
+    }
+
+    /**
+     * Line values with MONEY_PRECISION, same formula as the analysis (so the price scan agrees afterwards).
+     */
+    private function computeLineValues($qty, $unitPrice, $financialTypeId) {
+        $unitPrice = CRM_Itemmanager_Util::roundMoney($unitPrice);
+        $rate = CRM_Itemmanager_Util::isTaxEnabledInFinancialType($financialTypeId)
+            ? CRM_Itemmanager_Util::getTaxRateInFinancialType($financialTypeId) : 0.0;
+        return [
+            'qty' => (int) $qty,
+            'unit_price' => CRM_Itemmanager_Util::toMachineMoney($unitPrice),
+            'line_total' => CRM_Itemmanager_Util::toMachineMoney(CRM_Itemmanager_Util::roundMoney($qty * $unitPrice)),
+            'tax_amount' => CRM_Itemmanager_Util::toMachineMoney(CRM_Itemmanager_Util::roundMoney($qty * $unitPrice * $rate / 100.0)),
+            'financial_type_id' => (int) $financialTypeId,
+        ];
+    }
+
     private function handleUpdate() {
         $input = json_decode(file_get_contents('php://input'), TRUE);
         $filter_sync = (int) ($input['filter_sync'] ?? 0);
@@ -815,58 +911,77 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             }
         }
 
-        // Handle adding missing line items
+        // Handle adding missing line items. Only contribution and price field value are taken from the
+        // request; quantity, price, total and tax are determined here (H26, H28):
+        //  - a cancelled line (qty 0) of the same price field value is restored instead of adding a second one,
+        //  - otherwise a new line is created like the nearest instalment of the same membership,
+        //  - financial items are booked like the line item editor does.
         foreach ($add_list as $addItem) {
-            if (!is_array($addItem) || empty($addItem['contribution_id'])) continue;
+            if (!is_array($addItem) || empty($addItem['contribution_id']) || empty($addItem['price_field_value_id'])) continue;
 
             try {
                 $contribId = (int) $addItem['contribution_id'];
-                $contributionInfo = \Civi\Api4\Contribution::get(FALSE)
-                    ->addWhere('id', '=', $contribId)
-                    ->execute()->single();
+                $pfvId = (int) $addItem['price_field_value_id'];
+                $template = $this->findTemplateLine($contribId, $pfvId);
+                if (!$template) {
+                    $results['errors'][] = E::ts('No template found for price field value %1 in contribution %2', [1 => $pfvId, 2 => $contribId]);
+                    continue;
+                }
+                $values = $this->computeLineValues($template['qty'], $template['unit_price'], $template['financial_type_id']);
 
-                // Determine entity_table and entity_id from existing line items
-                $existingLi = CRM_Core_DAO::executeQuery(
-                    "SELECT entity_table, entity_id FROM civicrm_line_item WHERE contribution_id = %1 LIMIT 1",
-                    [1 => [$contribId, 'Integer']]
+                $existing = CRM_Core_DAO::executeQuery(
+                    "SELECT id, qty FROM civicrm_line_item WHERE contribution_id = %1 AND price_field_value_id = %2 ORDER BY qty DESC, id ASC",
+                    [1 => [$contribId, 'Integer'], 2 => [$pfvId, 'Integer']]
                 );
-                $entityTable = 'civicrm_contribution';
-                $entityId = $contribId;
-                if ($existingLi->fetch()) {
-                    $entityTable = $existingLi->entity_table;
-                    $entityId = (int) $existingLi->entity_id;
+                $cancelledId = 0;
+                $active = FALSE;
+                while ($existing->fetch()) {
+                    if ((float) $existing->qty > 0) $active = TRUE;
+                    elseif (!$cancelledId) $cancelledId = (int) $existing->id;
+                }
+                if ($active) {
+                    // already present (e.g. selected twice) – nothing to do
+                    continue;
                 }
 
-                $params = [
-                    'contribution_id' => $contribId,
-                    'entity_table' => $entityTable,
-                    'entity_id' => $entityId,
-                    'price_field_id' => (int) $addItem['price_field_id'],
-                    'price_field_value_id' => (int) $addItem['price_field_value_id'],
-                    'label' => $addItem['label'],
-                    'qty' => (int) $addItem['qty'],
-                    'unit_price' => CRM_Itemmanager_Util::roundMoney($addItem['unit_price']),
-                    'line_total' => CRM_Itemmanager_Util::roundMoney($addItem['line_total']),
-                    'tax_amount' => CRM_Itemmanager_Util::roundMoney($addItem['tax_amount']),
-                    'financial_type_id' => (int) $addItem['financial_type_id'],
-                ];
-
-                CRM_Price_BAO_LineItem::create($params);
-
-                // Update contribution totals
-                $tax_total = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                $total = CRM_Itemmanager_Util::getAmountTotalFromContributionID($contribId);
-                CRM_Core_DAO::executeQuery(
-                    "UPDATE " . $contribution_table . " SET total_amount = %1, net_amount = %1 WHERE id = %2",
-                    [1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'], 2 => [$contribId, 'Integer']]
-                );
-
-                $transaction = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId($contribId);
-                if (!empty($transaction['id'])) {
-                    CRM_Core_DAO::executeQuery(
-                        "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2",
-                        [1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'], 2 => [(int) $transaction['id'], 'Integer']]
-                    );
+                if ($cancelledId) {
+                    $previousLineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $cancelledId]);
+                    civicrm_api3('LineItem', 'create', [
+                        'id' => $cancelledId,
+                        'qty' => $values['qty'],
+                        'participant_count' => 0,
+                        'unit_price' => $values['unit_price'],
+                        'line_total' => $values['line_total'],
+                        'tax_amount' => $values['tax_amount'],
+                        'financial_type_id' => $values['financial_type_id'],
+                    ]);
+                    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
+                    $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
+                    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt($updatedAmount, $contribId, $taxTotal, FALSE);
+                    CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit($cancelledId, $previousLineItem);
+                }
+                else {
+                    $lineId = civicrm_api3('LineItem', 'create', [
+                        'contribution_id' => $contribId,
+                        'entity_table' => $template['entity_table'],
+                        'entity_id' => $template['entity_id'],
+                        'price_field_id' => $template['price_field_id'],
+                        'price_field_value_id' => $pfvId,
+                        'label' => $template['label'],
+                        'qty' => $values['qty'],
+                        'unit_price' => $values['unit_price'],
+                        'line_total' => $values['line_total'],
+                        'tax_amount' => $values['tax_amount'],
+                        'financial_type_id' => $values['financial_type_id'],
+                    ])['id'];
+                    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
+                    $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
+                    $adjusted = CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt($updatedAmount, $contribId, $taxTotal, TRUE, TRUE);
+                    $trxn = is_array($adjusted) ? $adjusted[0] : NULL;
+                    if ($trxn) {
+                        $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineId]);
+                        CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnAdd($lineItem, $trxn);
+                    }
                 }
 
                 $results['added']++;
@@ -889,10 +1004,13 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 $previousLineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineId]);
                 $contribId = (int) $previousLineItem['contribution_id'];
 
-                $targetQty = (int) $syncItem['target_qty'];
-                $unitPrice = CRM_Itemmanager_Util::roundMoney((float) $syncItem['unit_price']);
-                $lineTotal = CRM_Itemmanager_Util::roundMoney((float) $syncItem['line_total']);
-                $taxAmount = CRM_Itemmanager_Util::roundMoney((float) $syncItem['tax_amount']);
+                // Only the target quantity comes from the request; price, total and tax are
+                // recomputed from the stored line (H28).
+                $targetQty = max(0, (int) ($syncItem['target_qty'] ?? 0));
+                $values = $this->computeLineValues($targetQty, $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
+                $unitPrice = (float) $values['unit_price'];
+                $lineTotal = (float) $values['line_total'];
+                $taxAmount = (float) $values['tax_amount'];
 
                 if ($targetQty === 0) {
                     // Qty=0 → follow LineItemCancel::postProcess() pattern

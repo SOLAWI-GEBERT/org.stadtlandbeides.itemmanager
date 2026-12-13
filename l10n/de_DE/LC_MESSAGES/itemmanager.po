@@ -1422,3 +1422,9 @@ msgstr "Keine Einträge zum Aktualisieren. Bitte Filteroptionen verwenden."
 
 #~ msgid "Missing contribution relation to membership"
 #~ msgstr "Fehlende Zuwendungszuordnung zur Mitgliedschaft"
+
+msgid "Instalment missing: %1"
+msgstr "Rate fehlt: %1"
+
+msgid "No template found for price field value %1 in contribution %2"
+msgstr "Keine Vorlage für Preisfeldwert %1 in Zuwendung %2 gefunden"

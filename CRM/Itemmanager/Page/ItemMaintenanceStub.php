@@ -183,6 +183,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         ]);
 
         $items = [];
+        $seenContributions = [];
 
         while ($base_items->fetch()) {
             // Skip memberships with no payment record (valid state after contribution deletion)
@@ -227,6 +228,13 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                 }
                 continue;
             }
+
+            // A contribution paying two memberships (e.g. share + donation) is listed once per
+            // membership; analyse its line items only once (H24).
+            if (isset($seenContributions[(int) $base_items->contrib_id])) {
+                continue;
+            }
+            $seenContributions[(int) $base_items->contrib_id] = TRUE;
 
             $line_items = CRM_Core_DAO::executeQuery($item_query, [
                 1 => [$base_items->contrib_id, 'Integer'],
@@ -308,6 +316,22 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
             }
         }
 
+        // Missing instalments (gaps in a payment plan), reported with the orphan check (test plan 4.7)
+        if ($filter_orphan == 1) {
+            foreach (CRM_Itemmanager_Util::findMissingInstalments($contact_id, $date_from) as $gap) {
+                $items[] = [
+                    'contact_id' => $contact_id,
+                    'display_name' => $display_name,
+                    'tags' => $contactTags,
+                    'line_id' => null,
+                    'member_name' => $gap['member_name'],
+                    'empty_relation_id' => null,
+                    'missing_contribution' => $gap,
+                    'change_date' => $gap['expected_date'],
+                    'change_error' => E::ts('Instalment missing: %1', [1 => $gap['expected_date']]),
+                ];
+            }
+        }
         return $items;
     }
 

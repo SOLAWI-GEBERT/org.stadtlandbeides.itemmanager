@@ -143,6 +143,22 @@ CRM.$(function($) {
         for (var i = 0; i < allItems.length; i++) {
             var item = allItems[i];
 
+            // Missing instalment rows (report only)
+            if (item.missing_contribution) {
+                html += '<tr class="' + (i % 2 === 0 ? 'odd-row' : 'even-row') + ' orphan-row">' +
+                    '<td>&mdash;</td>' +
+                    '<td>' + escHtml(item.change_date || '') + '</td>' +
+                    '<td>' + escHtml(item.member_name || '') + '</td>' +
+                    '<td>&mdash;</td>' +
+                    '<td>&mdash;</td>' +
+                    '<td>&mdash;</td>' +
+                    '<td>&mdash;</td>' +
+                    '<td>&mdash;</td>' +
+                    '<td><span class="orphan-error">' + escHtml(item.change_error || '') + '</span></td>' +
+                    '</tr>';
+                continue;
+            }
+
             // Orphan rows
             if (item.empty_relation_id) {
                 html += '<tr class="' + (i % 2 === 0 ? 'odd-row' : 'even-row') + ' orphan-row">' +

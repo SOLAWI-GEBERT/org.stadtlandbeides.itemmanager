@@ -1280,5 +1280,66 @@ class CRM_Itemmanager_Util
 
     }
 
+    /**
+     * Find missing instalments of a contact's payment plans (Wartung/Zukunftsscan, test plan 4.7).
+     *
+     * A plan (contribution_recur with installments) expects one instalment per frequency step from its
+     * start date. An instalment is missing when the recur has no contribution in that month – any status
+     * counts, so a cancelled instalment is not a gap. Steps after the end of the membership or of the plan
+     * and steps before $dateFrom are not reported.
+     *
+     * @return array list of ['recur_id', 'membership_id', 'member_name', 'expected_date']
+     */
+    public static function findMissingInstalments($contactId, $dateFrom) {
+        $dao = CRM_Core_DAO::executeQuery("
+            SELECT r.id AS recur_id, r.installments, r.frequency_unit, r.frequency_interval,
+                   r.start_date, r.end_date, r.cancel_date,
+                   MIN(m.id) AS membership_id, MAX(m.end_date) AS member_end, MIN(mt.name) AS member_name
+            FROM civicrm_contribution_recur r
+            INNER JOIN civicrm_contribution c ON c.contribution_recur_id = r.id
+            INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
+            INNER JOIN civicrm_membership m ON m.id = mp.membership_id
+            LEFT JOIN civicrm_membership_type mt ON mt.id = m.membership_type_id
+            WHERE m.contact_id = %1 AND r.installments > 0 AND r.frequency_unit IN ('month', 'year')
+            GROUP BY r.id, r.installments, r.frequency_unit, r.frequency_interval, r.start_date, r.end_date, r.cancel_date
+        ", [1 => [(int) $contactId, 'Integer']]);
 
+        $from = substr((string) $dateFrom, 0, 10);
+        $missing = [];
+        while ($dao->fetch()) {
+            if (empty($dao->start_date)) continue;
+            $present = [];
+            $months = CRM_Core_DAO::executeQuery(
+                "SELECT DISTINCT DATE_FORMAT(receive_date, '%Y-%m') AS ym FROM civicrm_contribution WHERE contribution_recur_id = %1",
+                [1 => [(int) $dao->recur_id, 'Integer']]
+            );
+            while ($months->fetch()) {
+                $present[$months->ym] = TRUE;
+            }
+            $limits = array_filter([
+                $dao->member_end ? substr($dao->member_end, 0, 10) : NULL,
+                $dao->end_date ? substr($dao->end_date, 0, 10) : NULL,
+                $dao->cancel_date ? substr($dao->cancel_date, 0, 10) : NULL,
+            ]);
+            $until = $limits ? min($limits) : NULL;
+            $start = new DateTime(substr($dao->start_date, 0, 10));
+            $step = max(1, (int) $dao->frequency_interval) * ($dao->frequency_unit === 'year' ? 12 : 1);
+            for ($k = 0; $k < (int) $dao->installments; $k++) {
+                // first day of the target month, then the start day clamped to that month (no overflow on 29–31)
+                $month = (clone $start)->modify('first day of this month')->modify('+' . ($k * $step) . ' months');
+                $day = min((int) $start->format('d'), (int) $month->format('t'));
+                $expected = $month->format('Y-m-') . str_pad($day, 2, '0', STR_PAD_LEFT);
+                if (isset($present[substr($expected, 0, 7)])) continue;
+                if ($from && $expected < $from) continue;
+                if ($until && $expected > $until) continue;
+                $missing[] = [
+                    'recur_id' => (int) $dao->recur_id,
+                    'membership_id' => (int) $dao->membership_id,
+                    'member_name' => $dao->member_name,
+                    'expected_date' => $expected,
+                ];
+            }
+        }
+        return $missing;
+    }
 }

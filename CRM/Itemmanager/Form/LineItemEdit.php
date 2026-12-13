@@ -163,7 +163,6 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
   public function postProcess() {
     $values = $this->getSubmittedValues();
     $values['line_total'] = CRM_Itemmanager_Util::toMachineMoney($values['line_total']);
-    $balanceAmount = ($values['line_total'] - $this->_lineitemInfo['line_total']);
     $contactId = CRM_Core_DAO::getFieldValue('CRM_Contribute_BAO_Contribution',
       $this->_lineitemInfo['contribution_id'],
       'contact_id'
@@ -173,6 +172,16 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       $values['tax_amount'] = 0.00;
     }
     $qty = (int) $values['qty'];
+    // Recompute total and tax with MONEY_PRECISION instead of trusting the browser value
+    // (CRM.formatMoney rounds to 2 decimals, H25). Same formula as the repair scans, so an
+    // edited line is not reported again by Wartung/Zukunftsscan.
+    $unitPrice = CRM_Itemmanager_Util::roundMoney(CRM_Itemmanager_Util::toMachineMoney($values['unit_price']));
+    $values['line_total'] = CRM_Itemmanager_Util::toMachineMoney(CRM_Itemmanager_Util::roundMoney($qty * $unitPrice));
+    if ($this->isTaxEnabledInFinancialType($values['financial_type_id'])) {
+      $rate = CRM_Itemmanager_Util::getTaxRateInFinancialType($values['financial_type_id']);
+      $values['tax_amount'] = CRM_Itemmanager_Util::roundMoney($qty * $unitPrice * $rate / 100.0);
+    }
+    $balanceAmount = ($values['line_total'] - $this->_lineitemInfo['line_total']);
     $params = array(
       'id' => $this->_id,
       'financial_type_id' => $values['financial_type_id'],
@@ -233,11 +242,14 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       WHERE li.price_field_value_id = %1
       AND li.id != %2
       AND c.receive_date >= %3
+      AND c.contribution_status_id = %4
     ";
     return (int) CRM_Core_DAO::singleValueQuery($query, [
       1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
       2 => [(int) $this->_id, 'Integer'],
       3 => [$receiveDate, 'String'],
+      // Only open instalments: paid or already submitted (In Progress) ones stay untouched (H2)
+      4 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'), 'Integer'],
     ]);
   }
 
@@ -263,11 +275,14 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       WHERE li.price_field_value_id = %1
       AND li.id != %2
       AND c.receive_date >= %3
+      AND c.contribution_status_id = %4
     ";
     $dao = CRM_Core_DAO::executeQuery($query, [
       1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
       2 => [(int) $this->_id, 'Integer'],
       3 => [$receiveDate, 'String'],
+      // Only open instalments: paid or already submitted (In Progress) ones stay untouched (H2)
+      4 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'), 'Integer'],
     ]);
 
     $line_item_table = CRM_Price_DAO_LineItem::getTableName();
