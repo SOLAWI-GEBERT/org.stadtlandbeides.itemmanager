@@ -78,175 +78,125 @@ CRM.$(function($) {
 
 
     /**
-     * Call the api function to relate a payment
-     * @param back_reference reference with the payment infos
+     * All payment calls run one after another: parallel Payment.create calls
+     * got lost on the server without any message.
      */
-    async function createPaymentbyLink(pay_reference, receive_date)
-    {
+    var paymentQueue = Promise.resolve();
+    var paymentQueueLength = 0;
 
-        // show busy indicator
+    function enqueuePayment(job)
+    {
+        paymentQueueLength++;
         cj("#separetry-text").hide();
         cj("#separetry-busy").show();
 
-        let payparam = pay_reference;
-        var working = true;
-        let saved_date = receive_date;
-
-        console.log('Create Payment ' + payparam['contribution_id']);
-
-        CRM.api3('Payment', 'create', payparam).done(function(result) {
-
-            if(result['iserror']) {
-                CRM.alert(result['error_message'], ts('Add SEPA payment relation'), 'error');
-                working = false;
-                return;
+        paymentQueue = paymentQueue.then(job).catch(function(error) {
+            // already reported by callApi, the queue has to go on
+            console.log('SEPA payment relation failed: ' + error);
+        }).then(function() {
+            paymentQueueLength--;
+            if (paymentQueueLength <= 0) {
+                paymentQueueLength = 0;
+                cj("#separetry-text").show();
+                cj("#separetry-busy").hide();
             }
-
-            let trx = result;
-
-            let update_param = {};
-            update_param['id'] = payparam['contribution_id'];
-            update_param['receive_date'] =  saved_date;
-
-            console.log('Update Contribution ' + payparam['contribution_id']);
-            CRM.api3('Contribution', 'create',update_param).done(function(result) {
-
-                if(result['iserror']) {
-                    CRM.alert(result['error_message'], ts('Add SEPA payment relation'), 'error');
-                    working = false;
-                    return;
-                }
-
-                CRM.alert(payparam['trxn_id'] + '@' +trx['id'] , ts('SEPA payment relation added'), 'success');
-                working = false;
-
-            });
-
         });
 
-        while(working)
-            await Sleep(1000)
+        return paymentQueue;
+    }
 
-        console.log('Add payment completed '  + payparam['contribution_id']);
+    /**
+     * API call as a promise which is rejected on API errors as well as on
+     * transport errors (HTTP 500, timeout). Every error is shown to the user.
+     */
+    function callApi(entity, action, params, title)
+    {
+        return new Promise(function(resolve, reject) {
+            CRM.api3(entity, action, params).done(function(result) {
+                if (result && (result['is_error'] || result['iserror'])) {
+                    CRM.alert(result['error_message'], title, 'error');
+                    reject(result['error_message']);
+                    return;
+                }
+                resolve(result);
+            }).fail(function(xhr, status, error) {
+                var message = ts('The server did not answer the request (%1). Please reload the page and check the payment.',
+                    {1: (xhr && xhr.status ? xhr.status + ' ' : '') + (error || status || '')});
+                CRM.alert(message, title, 'error');
+                reject(message);
+            });
+        });
+    }
 
-        // show busy indicator
-        cj("#separetry-text").show();
-        cj("#separetry-busy").hide();
+    /**
+     * Call the api function to relate a payment
+     * @param back_reference reference with the payment infos
+     */
+    function createPaymentbyLink(pay_reference, receive_date)
+    {
+        let payparam = pay_reference;
+        let saved_date = receive_date;
+        let title = ts('Add SEPA payment relation');
 
+        return enqueuePayment(async function() {
+
+            console.log('Create Payment ' + payparam['contribution_id']);
+            let trx = await callApi('Payment', 'create', payparam, title);
+
+            console.log('Update Contribution ' + payparam['contribution_id']);
+            await callApi('Contribution', 'create', {
+                'id': payparam['contribution_id'],
+                'receive_date': saved_date
+            }, title);
+
+            CRM.alert(payparam['trxn_id'] + '@' + trx['id'], ts('SEPA payment relation added'), 'success');
+            console.log('Add payment completed ' + payparam['contribution_id']);
+        });
     }
 
     /**
      * Call the api function to delete a payment
      * @param delete_param reference with the delete infos
      */
-    async function deletePaymentbyLink(delete_param, receive_date)
+    function deletePaymentbyLink(delete_param, receive_date)
     {
-
-        // show busy indicator
-        cj("#separetry-text").hide();
-        cj("#separetry-busy").show();
-
-
-        var working = true;
         let saved_date = receive_date;
         let delete_params = delete_param;
-        let entity = {}
-        entity['entity_id'] = delete_params['contribution_id']
-        console.log('Get Payment for contribution ' + delete_params['contribution_id']);
+        let title = ts('Delete SEPA payment relation');
 
-        var workarray = []
-        CRM.api3('Payment', 'get', entity).done(function(result) {
+        return enqueuePayment(async function() {
 
-            if(result['iserror']) {
-                CRM.alert(result['error_message'], ts('Delete SEPA payment relation'), 'error');
-                working = false;
-                return;
-            }
+            console.log('Get Payment for contribution ' + delete_params['contribution_id']);
+            let trxs = await callApi('Payment', 'get', {'entity_id': delete_params['contribution_id']}, title);
 
-            var trxs = result;
-
-            for(var trx in trxs['values'])
+            for (var trx in trxs['values'])
             {
+                if (!trxs['values'].hasOwnProperty(trx)) continue;
 
-                if (trxs['values'].hasOwnProperty(trx)) {
-                    workarray.push(trx)
+                var item = trxs['values'][trx];
+                //check if we set the reference for ourself
+                if(!item.hasOwnProperty('trxn_id') || !item['trxn_id']) continue;
+                if (!item['trxn_id'].startsWith('SDD@')) continue;
+                let elements_add = item['trxn_id'].split('#finance#');
+                if(elements_add.length !== 2) continue;
 
-                    var item = trxs['values'][trx];
-                    //check if we set the reference for ourself
-                    if(!item.hasOwnProperty('trxn_id')) continue;
-                    if (!item['trxn_id'].startsWith('SDD@')) continue;
-                    let elements_add = item['trxn_id'].split('#finance#');
-                    if(elements_add.length !== 2) continue;
+                let elements_ids = elements_add[1].split('#contribution#');
+                if(elements_ids.length !== 2) continue;
 
-                    let elements_ids = elements_add[1].split('#contribution#');
-                    if(elements_ids.length !== 2) continue;
-
-                    var finance_sdd_id = elements_ids[0];
-                    var sdd_contribution_id = elements_ids[1];
-
-
-                    let param = {};
-                    param['id'] = item['id'];
-
-
-                    let trx_id = item['trxn_id'];
-                    console.log('Delete Payment' +  trx_id);
-                    CRM.api3('Payment', 'delete',param).done(function(result) {
-
-                        if(result['iserror']) {
-                            CRM.alert(result['error_message'], ts('Delete SEPA payment relation'), 'error');
-                            workarray.pop()
-                            return;
-                        }
-
-                        CRM.alert(trx_id, ts('SEPA payment relation deleted'), 'success');
-                        workarray.pop()
-
-                    });
-
-                }
-
+                console.log('Delete Payment' + item['trxn_id']);
+                await callApi('Payment', 'delete', {'id': item['id']}, title);
+                CRM.alert(item['trxn_id'], ts('SEPA payment relation deleted'), 'success');
             }
 
-            working = false;
-
-        });
-
-        while(working)
-            await Sleep(1000);
-
-        while(workarray.length > 0)
-            await Sleep(1000);
-
-        working = true;
-
-        let update_param = {};
-        update_param['id'] = delete_params['contribution_id'];
-        update_param['receive_date'] =  saved_date;
-
-        console.log('Update Contribution ' + delete_params['contribution_id']);
-        CRM.api3('Contribution', 'create',update_param).done(function(result) {
-
-            if(result['iserror']) {
-                CRM.alert(result['error_message'], ts('Update Contribution'), 'error');
-                working = false;
-                return;
-            }
+            console.log('Update Contribution ' + delete_params['contribution_id']);
+            await callApi('Contribution', 'create', {
+                'id': delete_params['contribution_id'],
+                'receive_date': saved_date
+            }, ts('Update Contribution'));
 
             CRM.alert(ts('Date')+' '+ saved_date, ts('Contribution updated'), 'success');
-            working = false;
-
+            console.log('Delete payment completed for contribution ' + delete_params['contribution_id']);
         });
-
-        while(working)
-            await Sleep(1000);
-
-        console.log('Delete payment completed for contribution ' +  delete_params['contribution_id']);
-
-        // show busy indicator
-        cj("#separetry-text").show();
-        cj("#separetry-busy").hide();
-
     }
 
     /**
