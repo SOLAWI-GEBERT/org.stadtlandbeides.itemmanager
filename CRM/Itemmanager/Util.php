@@ -572,6 +572,7 @@ class CRM_Itemmanager_Util
 
                 $param = array(
                     'contribution_recur_id' => (int) $id,
+                    'options' => array('limit' => 0),
                 );
 
                 if($financial_id)

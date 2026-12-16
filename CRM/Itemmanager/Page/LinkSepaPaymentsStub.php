@@ -402,6 +402,12 @@ class CRM_Itemmanager_Page_LinkSepaPaymentsStub extends CRM_Core_Page {
         foreach ($sdd_array['values'] As $sddmandate) {
             foreach ($sddmandate['payinfo'] as $sdd_contribution) {
 
+                // a direct debit that is not submitted yet (pending), returned or cancelled is no payment
+                // and must not be offered for linking
+                $sdd_status = CRM_Core_PseudoConstant::getName('CRM_Contribute_BAO_Contribution',
+                    'contribution_status_id', $sdd_contribution['contribution_status_id']);
+                if (in_array($sdd_status, ['Pending', 'Failed', 'Cancelled', 'Refunded', 'Chargeback'], TRUE)) continue;
+
                 //head data
                 $sdd_contribution_id = (int)$sdd_contribution['id'];
                 $sdd_mandate = $sddmandate['sdddata']['reference'];

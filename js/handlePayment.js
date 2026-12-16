@@ -31,24 +31,6 @@ if (!String.prototype.startsWith) {
 
 
 
-cj(document).ready(function() {
-
-   console.log('Dokument geladen');
-    var fid_hidden = document.getElementById('financial_id');
-    var fid = fid_hidden.dataset.financial;
-    var back = CRM.vars['itemmanager_SEPA_backward_search'+fid];
-    console.log(back)
-
-
-
-
-
-});
-
-
-
-
-
 CRM.$(function($) {
 
     function Sleep(milliseconds) {
