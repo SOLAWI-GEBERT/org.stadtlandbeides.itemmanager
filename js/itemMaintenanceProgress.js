@@ -1,5 +1,7 @@
 CRM.$(function($) {
     var analyzeUrl = $('#itemmanager-analyze-url').val();
+    // Set when the page runs for a single contact ("Update Items" on the contact's dashboard)
+    var contactId = parseInt($('#itemmanager-contact-id').val(), 10) || 0;
     var allItems = [];
     var batchSize = 10;
 
@@ -63,7 +65,8 @@ CRM.$(function($) {
                 filter_harmonize: filters.filter_harmonize,
                 filter_orphan: filters.filter_orphan,
                 date_from: filters.date_from,
-                exclude_tag_ids: filters.exclude_tag_ids
+                exclude_tag_ids: filters.exclude_tag_ids,
+                cid: contactId || undefined
             }
         })
         .done(function(response) {
@@ -76,7 +79,7 @@ CRM.$(function($) {
                 : 100;
             $('#itemmanager-progress-bar').css('width', pct + '%');
             $('#itemmanager-progress-label').text(
-                ts('Analyzed %1 of %2 contacts...', {1: response.processed, 2: response.total})
+                contactId ? ts('Analyzing...') : ts('Analyzed %1 of %2 contacts...', {1: response.processed, 2: response.total})
             );
 
             if (response.done) {
@@ -123,7 +126,7 @@ CRM.$(function($) {
         stats.contactCount = Object.keys(contactSet).length;
 
         var html = '<table class="report-layout">' +
-            '<tr><td><strong>' + ts('Affected contacts') + '</strong></td><td>' + stats.contactCount + '</td></tr>' +
+            (contactId ? '' : '<tr><td><strong>' + ts('Affected contacts') + '</strong></td><td>' + stats.contactCount + '</td></tr>') +
             '<tr><td><strong>' + ts('Total affected items') + '</strong></td><td>' + stats.totalItems + '</td></tr>' +
             '<tr><td><strong>' + ts('Label changes') + '</strong></td><td>' + stats.labelChanges + '</td></tr>' +
             '<tr><td><strong>' + ts('Price changes') + '</strong></td><td>' + stats.priceChanges + '</td></tr>' +
@@ -138,7 +141,7 @@ CRM.$(function($) {
     function renderResults() {
         if (allItems.length === 0) {
             $('#itemmanager-results-body').html(
-                '<tr><td colspan="11" class="help">' +
+                '<tr><td colspan="' + (contactId ? 9 : 11) + '" class="help">' +
                 ts('No items found that need updating. Try different filter options.') +
                 '</td></tr>'
             );
@@ -155,8 +158,7 @@ CRM.$(function($) {
                 html += '<tr class="' + (i % 2 === 0 ? 'odd-row' : 'even-row') + ' orphan-row">' +
                     '<td>&mdash;</td>' +
                     '<td>' + escHtml(item.change_date || '') + '</td>' +
-                    '<td>' + escHtml(item.display_name) + '</td>' +
-                    '<td>' + renderTags(item.tags) + '</td>' +
+                    contactCells(item, false) +
                     '<td>' + escHtml(item.member_name || '') + '</td>' +
                     '<td>&mdash;</td>' +
                     '<td>&mdash;</td>' +
@@ -174,8 +176,7 @@ CRM.$(function($) {
                         '<input type="checkbox" name="deletelist[]" value="' + item.empty_relation_id + '"/>' +
                         ' ' + ts('Delete') + '</label></td>' +
                     '<td>&mdash;</td>' +
-                    '<td>' + escHtml(item.display_name) + '</td>' +
-                    '<td>' + renderTags(item.tags) + '</td>' +
+                    contactCells(item, false) +
                     '<td>' + escHtml(item.member_name || '') + '</td>' +
                     '<td>&mdash;</td>' +
                     '<td>&mdash;</td>' +
@@ -198,12 +199,8 @@ CRM.$(function($) {
                 html += '<td>' + escHtml(item.contrib_date || '') + '</td>';
             }
 
-            // Contact
-            html += '<td><a href="' + CRM.url('civicrm/contact/view', {reset: 1, cid: item.contact_id}) + '" target="_blank">' +
-                escHtml(item.display_name || '') + '</a></td>';
-
-            // Tags
-            html += '<td>' + renderTags(item.tags) + '</td>';
+            // Contact and tags (not shown for a single contact)
+            html += contactCells(item, true);
 
             // Membership
             html += '<td>' + escHtml(item.member_name || '') + '</td>';
@@ -279,7 +276,8 @@ CRM.$(function($) {
                 filter_sync: filters.filter_sync,
                 filter_harmonize: filters.filter_harmonize,
                 viewlist: viewlist,
-                deletelist: deletelist
+                deletelist: deletelist,
+                cid: contactId || undefined
             })
         })
         .done(function(response) {
@@ -297,12 +295,26 @@ CRM.$(function($) {
                 CRM.alert(msgs.join(' '), ts('Success'), 'success');
             }
             $btn.prop('disabled', false);
+            // Single contact: show what is left right away (a full run over all contacts is too slow for that)
+            if (contactId) {
+                $('#select_all').prop('checked', false);
+                $('#itemmanager-start-analysis').trigger('click');
+            }
         })
         .fail(function() {
             CRM.alert(ts('Connection error. Please try again.'), ts('Error'), 'error');
             $btn.prop('disabled', false);
         });
     });
+
+    function contactCells(item, withLink) {
+        if (contactId) return '';
+        var name = escHtml(item.display_name || '');
+        if (withLink) {
+            name = '<a href="' + CRM.url('civicrm/contact/view', {reset: 1, cid: item.contact_id}) + '" target="_blank">' + name + '</a>';
+        }
+        return '<td>' + name + '</td><td>' + renderTags(item.tags) + '</td>';
+    }
 
     function renderTags(tags) {
         if (!tags || tags.length === 0) return '';

@@ -16,7 +16,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         }
     }
 
-    private function handleAnalyze() {
+    protected function handleAnalyze() {
         $offset = (int) CRM_Utils_Request::retrieve('offset', 'Integer');
         $limit = (int) CRM_Utils_Request::retrieve('limit', 'Integer') ?: 10;
         $filter_sync = (int) CRM_Utils_Request::retrieve('filter_sync', 'Integer');
@@ -55,7 +55,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         ]);
     }
 
-    private function getTotalContactCount($date_from, $exclude_tag_ids = []) {
+    protected function getTotalContactCount($date_from, $exclude_tag_ids = []) {
         $tagWhere = '';
         if (!empty($exclude_tag_ids)) {
             $tagPlaceholders = implode(',', $exclude_tag_ids);
@@ -79,7 +79,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         ]);
     }
 
-    private function getContactBatch($date_from, $offset, $limit, $exclude_tag_ids = []) {
+    protected function getContactBatch($date_from, $offset, $limit, $exclude_tag_ids = []) {
         $tagWhere = '';
         if (!empty($exclude_tag_ids)) {
             $tagPlaceholders = implode(',', $exclude_tag_ids);
@@ -115,9 +115,9 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
 
     /**
      * Analyze a single contact's line items for potential updates.
-     * Adapted from UpdateItems::prepareCreateForm.
+     * Also used for a single contact by UpdateItemsStub.
      */
-    private function analyzeContact($contact_id, $filter_sync, $filter_harmonize, $filter_orphan, $date_from) {
+    protected function analyzeContact($contact_id, $filter_sync, $filter_harmonize, $filter_orphan, $date_from) {
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')
             ->addWhere('id', '=', $contact_id)
@@ -336,15 +336,25 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
     }
 
     /**
-     * Handle update of selected line items.
-     * Adapted from UpdateItems::updateData.
+     * Narrow the submitted selection to what this endpoint may change.
+     * The maintenance page works across all contacts; subclasses restrict it.
+     *
+     * @return array [line item ids, membership payment ids]
      */
-    private function handleUpdate() {
+    protected function restrictSelection(array $lineItemIds, array $paymentIds, array $input) {
+        return [$lineItemIds, $paymentIds];
+    }
+
+    /**
+     * Handle update of selected line items.
+     */
+    protected function handleUpdate() {
         $input = json_decode(file_get_contents('php://input'), TRUE);
         $filter_sync = (int) ($input['filter_sync'] ?? 0);
         $filter_harmonize = (int) ($input['filter_harmonize'] ?? 0);
-        $selected_items = $input['viewlist'] ?? [];
-        $delete_list = $input['deletelist'] ?? [];
+        [$selected_items, $delete_list] = $this->restrictSelection(
+            (array) ($input['viewlist'] ?? []), (array) ($input['deletelist'] ?? []), (array) $input
+        );
 
         $results = ['updated' => 0, 'deleted' => 0, 'errors' => []];
 
@@ -566,7 +576,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         CRM_Utils_JSON::output($results);
     }
 
-    private function getContactTags($contact_id) {
+    protected function getContactTags($contact_id) {
         $tags = [];
         $entityTags = \Civi\Api4\EntityTag::get(FALSE)
             ->addSelect('tag_id', 'tag_id:label')

@@ -143,12 +143,19 @@
 {/literal}
 
 <input type="hidden" id="itemmanager-analyze-url" value="{$analyze_url}" />
+<input type="hidden" id="itemmanager-contact-id" value="{$contact_id}" />
 
 <div class="crm-block crm-content-block">
+    {if $contact_id}
+    <div class="help">
+        {ts domain="org.stadtlandbeides.itemmanager" 1=$display_name}Analyze and update the line items of %1. Select filters and a start date, then run the analysis.{/ts}
+    </div>
+    {else}
     <h3>{ts domain="org.stadtlandbeides.itemmanager"}Item Maintenance{/ts}</h3>
     <div class="help">
         {ts domain="org.stadtlandbeides.itemmanager"}Analyze and update line items across all contacts with memberships. Select filters and a start date, then run the analysis.{/ts}
     </div>
+    {/if}
 
     <div class="itemmanager-toolbar">
         <div class="filter-group">
@@ -158,19 +165,20 @@
             </label>
             <div class="separator"></div>
             <label>
-                <input type="checkbox" id="filter_sync" checked />
+                <input type="checkbox" id="filter_sync" {if !$contact_id or $preset_sync}checked{/if} />
                 {ts domain="org.stadtlandbeides.itemmanager"}Sync price items{/ts}
             </label>
             <div class="separator"></div>
             <label>
-                <input type="checkbox" id="filter_harmonize" />
+                <input type="checkbox" id="filter_harmonize" {if $contact_id and $preset_harmonize}checked{/if} />
                 {ts domain="org.stadtlandbeides.itemmanager"}Harmonize date{/ts}
             </label>
             <div class="separator"></div>
             <label class="orphan-filter">
-                <input type="checkbox" id="filter_orphan" />
+                <input type="checkbox" id="filter_orphan" {if $contact_id and $preset_orphan}checked{/if} />
                 {ts domain="org.stadtlandbeides.itemmanager"}Cleanup orphaned relations{/ts}
             </label>
+            {if !$contact_id}
             <div class="separator"></div>
             <div class="itemmanager-tag-dropdown">
                 <button type="button" id="tag-dropdown-toggle" class="crm-button">
@@ -191,6 +199,7 @@
                     {/if}
                 </div>
             </div>
+            {/if}
         </div>
 
         <div class="action-group">
@@ -221,8 +230,10 @@
             <tr class="columnheader">
                 <td width="3%"><input type="checkbox" id="select_all" /></td>
                 <td width="8%">{ts domain="org.stadtlandbeides.itemmanager"}Date{/ts}</td>
+                {if !$contact_id}
                 <td width="12%">{ts domain="org.stadtlandbeides.itemmanager"}Contact{/ts}</td>
                 <td width="10%">{ts domain="org.stadtlandbeides.itemmanager"}Tags{/ts}</td>
+                {/if}
                 <td width="8%">{ts domain="org.stadtlandbeides.itemmanager"}Referred to{/ts}</td>
                 <td width="17%">{ts domain="org.stadtlandbeides.itemmanager"}Item{/ts}</td>
                 <td width="5%">{ts domain="org.stadtlandbeides.itemmanager"}Quantity{/ts}</td>

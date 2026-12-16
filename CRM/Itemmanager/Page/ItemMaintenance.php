@@ -10,6 +10,7 @@ class CRM_Itemmanager_Page_ItemMaintenance extends CRM_Core_Page {
         $defaultDate = date('Y-m-d', strtotime('-1 year'));
 
         $this->assign('default_date', $defaultDate);
+        $this->assign('contact_id', 0);
         $this->assign('analyze_url', CRM_Utils_System::url(
             'civicrm/items/maintenancestub', '', TRUE, NULL, FALSE
         ));

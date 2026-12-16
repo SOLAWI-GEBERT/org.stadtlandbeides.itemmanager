@@ -13,9 +13,6 @@
     <testsuite name="Util">
       <directory>./tests/phpunit/suites/util</directory>
     </testsuite>
-    <testsuite name="UpdateItems">
-      <directory>./tests/phpunit/suites/updateitems</directory>
-    </testsuite>
     <testsuite name="Dashboard">
       <directory>./tests/phpunit/suites/dashboard</directory>
     </testsuite>

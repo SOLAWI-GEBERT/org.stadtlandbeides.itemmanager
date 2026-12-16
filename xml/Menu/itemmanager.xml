@@ -13,6 +13,13 @@
     <access_arguments>access CiviCRM</access_arguments>
   </item>
   <item>
+    <path>civicrm/items/updatestub</path>
+    <page_callback>CRM_Itemmanager_Page_UpdateItemsStub</page_callback>
+    <title>UpdateItemsStub</title>
+    <access_arguments>access CiviCRM</access_arguments>
+    <page_type>1</page_type>
+  </item>
+  <item>
     <path>civicrm/admin/setting/itemmanager</path>
     <page_callback>CRM_Itemmanager_Form_ItemmanagerSetting</page_callback>
     <title>ItemmanagerSetting</title>

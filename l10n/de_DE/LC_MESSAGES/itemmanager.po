@@ -1428,3 +1428,15 @@ msgstr "Rate fehlt: %1"
 
 msgid "No template found for price field value %1 in contribution %2"
 msgstr "Keine Vorlage für Preisfeldwert %1 in Zuwendung %2 gefunden"
+
+msgid "Update Items: %1"
+msgstr "Posten aktualisieren: %1"
+
+msgid "Analyze and update the line items of %1. Select filters and a start date, then run the analysis."
+msgstr "Posten von %1 prüfen und aktualisieren. Filter und Startdatum wählen, dann die Analyse starten."
+
+msgid "Analyzing..."
+msgstr "Analyse läuft..."
+
+msgid "You are not allowed to change this contact."
+msgstr "Sie dürfen diesen Kontakt nicht ändern."
