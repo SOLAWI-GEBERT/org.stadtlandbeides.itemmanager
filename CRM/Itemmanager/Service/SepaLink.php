@@ -73,9 +73,11 @@ class CRM_Itemmanager_Service_SepaLink {
      *
      * @param bool $onlyOpen hide instalments that take no further payment (and what is linked to them)
      * @param bool $onlyPast hide instalments and SEPA contributions of future months
-     * @return array list of rows: key, rates[], sdds[], linked, linkable
+     * @param string|null $monthFrom first month shown (Y-m), by the date of the row
+     * @param string|null $monthTo last month shown (Y-m)
+     * @return array list of rows: key, month, rates[], sdds[], open, available, total, linked, linkable
      */
-    public function getOverview(bool $onlyOpen = FALSE, bool $onlyPast = FALSE): array {
+    public function getOverview(bool $onlyOpen = FALSE, bool $onlyPast = FALSE, ?string $monthFrom = NULL, ?string $monthTo = NULL): array {
         $this->load();
         $currentMonth = date('Y-m');
         $rows = [];
@@ -141,7 +143,12 @@ class CRM_Itemmanager_Service_SepaLink {
             if ($onlyOpen && $row['rates'] && $open <= 0) {
                 continue;
             }
+            $row['month'] = substr(self::rowDate($row), 0, 7);
+            if (($monthFrom && $row['month'] < $monthFrom) || ($monthTo && $row['month'] > $monthTo)) {
+                continue;
+            }
             $row['open'] = round($open, 2);
+            $row['available'] = round($available, 2);
             $row['total'] = round(array_sum(array_column($row['rates'], 'amount')), 2);
             $row['linked'] = $linked;
             $row['linkable'] = $open > 0 && $available > 0;
@@ -180,11 +187,15 @@ class CRM_Itemmanager_Service_SepaLink {
 
     /**
      * Link every row that has open instalments and SEPA contributions of the same period.
+     *
+     * @param bool $exactOnly only rows whose SEPA contributions give exactly the open amount
+     * @param string|null $monthFrom first month (Y-m)
+     * @param string|null $monthTo last month (Y-m)
      */
-    public function linkAll(): array {
+    public function linkAll(bool $exactOnly = FALSE, ?string $monthFrom = NULL, ?string $monthTo = NULL): array {
         $total = $this->result();
-        foreach ($this->getOverview() as $row) {
-            if (!$row['linkable']) {
+        foreach ($this->getOverview(FALSE, FALSE, $monthFrom, $monthTo) as $row) {
+            if (!$row['linkable'] || ($exactOnly && abs($row['open'] - $row['available']) >= 0.005)) {
                 continue;
             }
             $this->reset();
@@ -196,11 +207,91 @@ class CRM_Itemmanager_Service_SepaLink {
     }
 
     /**
-     * Remove all links of this financial type.
+     * Remove all links of this financial type (of the instalments in the given months).
      */
-    public function unlinkAll(): array {
+    public function unlinkAll(?string $monthFrom = NULL, ?string $monthTo = NULL): array {
         $this->load();
-        return $this->unlink(array_keys($this->rates));
+        $rateIds = [];
+        foreach ($this->rates as $rate) {
+            if (($monthFrom && $rate['month'] < $monthFrom) || ($monthTo && $rate['month'] > $monthTo)) {
+                continue;
+            }
+            $rateIds[] = $rate['id'];
+        }
+        return $this->unlink($rateIds);
+    }
+
+    /**
+     * What there is to do for this contact, in figures (for the overview of all members).
+     *
+     * state: review   - SEPA money and open amount do not match, or SEPA money without an instalment
+     *        linkable - only rows that match exactly
+     *        open     - open instalments, but no SEPA money for them
+     *        done     - everything linked or paid
+     *        none     - neither instalments nor SEPA contributions in these months
+     */
+    public function getSummary(?string $monthFrom = NULL, ?string $monthTo = NULL): array {
+        $sum = [
+            'rates' => 0, 'sdds' => 0,
+            'exact_rows' => 0, 'exact_amount' => 0.0,
+            'differ_rows' => 0, 'differ_amount' => 0.0,
+            'open_rows' => 0, 'open_amount' => 0.0,
+            'free_sdds' => 0, 'free_amount' => 0.0,
+            'linked_rows' => 0, 'linked_amount' => 0.0,
+        ];
+        foreach ($this->getOverview(FALSE, FALSE, $monthFrom, $monthTo) as $row) {
+            $sum['rates'] += count($row['rates']);
+            $sum['sdds'] += count($row['sdds']);
+            if ($row['linked']) {
+                $sum['linked_rows']++;
+                foreach ($row['rates'] as $rate) {
+                    $sum['linked_amount'] += $rate['paid_linked'];
+                }
+            }
+            if ($row['linkable']) {
+                $amount = min($row['open'], $row['available']);
+                if (abs($row['open'] - $row['available']) < 0.005) {
+                    $sum['exact_rows']++;
+                    $sum['exact_amount'] += $amount;
+                }
+                else {
+                    $sum['differ_rows']++;
+                    $sum['differ_amount'] += $amount;
+                }
+            }
+            elseif ($row['open'] > 0) {
+                $sum['open_rows']++;
+                $sum['open_amount'] += $row['open'];
+            }
+            elseif ($row['available'] > 0) {
+                // SEPA money in a period without an (open) instalment
+                foreach ($row['sdds'] as $sdd) {
+                    if ($sdd['linkable'] && empty($sdd['is_linked']) && $sdd['remaining'] > 0) {
+                        $sum['free_sdds']++;
+                        $sum['free_amount'] += $sdd['remaining'];
+                    }
+                }
+            }
+        }
+        foreach (['exact_amount', 'differ_amount', 'open_amount', 'free_amount', 'linked_amount'] as $key) {
+            $sum[$key] = round($sum[$key], 2);
+        }
+        if ($sum['differ_rows'] || $sum['free_sdds']) {
+            $sum['state'] = 'review';
+        }
+        elseif ($sum['exact_rows']) {
+            $sum['state'] = 'linkable';
+        }
+        elseif ($sum['open_rows']) {
+            $sum['state'] = 'open';
+        }
+        elseif ($sum['rates'] || $sum['sdds']) {
+            $sum['state'] = 'done';
+        }
+        else {
+            $sum['state'] = 'none';
+        }
+        return $sum;
     }
 
     /**
@@ -336,6 +427,12 @@ class CRM_Itemmanager_Service_SepaLink {
         $params = [1 => [$rate['id'], 'Integer']];
         CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET receive_date = %2 WHERE id = %1",
             $params + [2 => [$rate['date'], 'String']]);
+        // civicrm_contribution.trxn_id is unique: leave it empty rather than fail when another contribution has it
+        if ($trxnIds && CRM_Core_DAO::singleValueQuery(
+            "SELECT COUNT(*) FROM civicrm_contribution WHERE trxn_id = %2 AND id <> %1",
+            $params + [2 => [$trxnIds, 'String']])) {
+            $trxnIds = NULL;
+        }
         if ($trxnIds) {
             CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET trxn_id = %2 WHERE id = %1",
                 $params + [2 => [$trxnIds, 'String']]);

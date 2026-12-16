@@ -85,6 +85,22 @@
     <page_type>1</page_type>
   </item>
   <item>
+    <path>civicrm/items/sepalinkall</path>
+    <page_callback>CRM_Itemmanager_Page_SepaLinkAll</page_callback>
+    <title>SEPA Payment Assignment (all members)</title>
+    <desc>Link SEPA payments to the instalments of all members</desc>
+    <adminGroup>CiviContribute</adminGroup>
+    <access_arguments>administer CiviCRM</access_arguments>
+    <icon>admin/small/online_contribution_pages.png</icon>
+  </item>
+  <item>
+    <path>civicrm/items/sepalinkallstub</path>
+    <page_callback>CRM_Itemmanager_Page_SepaLinkAllStub</page_callback>
+    <title>SepaLinkAllStub</title>
+    <access_arguments>administer CiviCRM</access_arguments>
+    <page_type>1</page_type>
+  </item>
+  <item>
     <path>civicrm/items/maintenancestub</path>
     <page_callback>CRM_Itemmanager_Page_ItemMaintenanceStub</page_callback>
     <title>ItemMaintenanceStub</title>

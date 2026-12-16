@@ -1482,3 +1482,135 @@ msgstr "SEPA-Zahlungszuordnung"
 
 msgid "The server did not answer the request (%1). Please check the payments."
 msgstr "Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Zahlungen prüfen."
+
+msgid "SEPA Payment Assignment (all members)"
+msgstr "SEPA-Zahlungszuordnung (alle Mitglieder)"
+
+msgid "Itemmanager SEPA Assignment"
+msgstr "Itemmanager SEPA-Zuordnung"
+
+msgid "Link SEPA payments to the instalments of all members"
+msgstr "SEPA-Zahlungen den Raten aller Mitglieder zuordnen"
+
+msgid "Shows for every member which SEPA payments can be linked to the instalments of the payment plan. Choose the financial type and the months, run the analysis, select contacts and link them. Rows marked \"Review\" have amounts that do not match; open the details to decide."
+msgstr "Zeigt für jedes Mitglied, welche SEPA-Zahlungen sich den Raten des Ratenplans zuordnen lassen. Finanzart und Monate wählen, Analyse starten, Kontakte auswählen und verknüpfen. Bei Zeilen mit „Prüfen“ passen die Beträge nicht; dort die Details öffnen und entscheiden."
+
+msgid "Financial type"
+msgstr "Finanzart"
+
+msgid "Months from"
+msgstr "Monate von"
+
+msgid "to"
+msgstr "bis"
+
+msgid "Start analysis"
+msgstr "Analyse starten"
+
+msgid "No financial types are managed by the Itemmanager yet."
+msgstr "Der Itemmanager verwaltet noch keine Finanzarten."
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Linkable"
+msgstr "Verknüpfbar"
+
+msgid "Review"
+msgstr "Prüfen"
+
+msgid "Open without SEPA"
+msgstr "Offen ohne SEPA"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "SEPA payments match the open instalments exactly"
+msgstr "SEPA-Zahlungen passen genau zu den offenen Raten"
+
+msgid "Amounts differ, or SEPA payments without an instalment"
+msgstr "Beträge weichen ab oder SEPA-Zahlungen ohne Rate"
+
+msgid "Open instalments without a SEPA payment"
+msgstr "Offene Raten ohne SEPA-Zahlung"
+
+msgid "Everything is linked or paid"
+msgstr "Alles verknüpft oder bezahlt"
+
+msgid "Search name"
+msgstr "Name suchen"
+
+msgid "Linkable (exact)"
+msgstr "Verknüpfbar (genau)"
+
+msgid "Linkable (amount differs)"
+msgstr "Verknüpfbar (Betrag weicht ab)"
+
+msgid "SEPA without instalment"
+msgstr "SEPA ohne Rate"
+
+msgid "Linked"
+msgstr "Verknüpft"
+
+msgid "Amount differs"
+msgstr "Betrag weicht ab"
+
+msgid "State"
+msgstr "Zustand"
+
+msgid "Link only months whose SEPA payments give exactly the open amount"
+msgstr "Nur Monate verknüpfen, deren SEPA-Zahlungen genau den offenen Betrag ergeben"
+
+msgid "Only matching amounts"
+msgstr "Nur passende Beträge"
+
+msgid "Link selected"
+msgstr "Ausgewählte verknüpfen"
+
+msgid "Unlink selected"
+msgstr "Ausgewählte lösen"
+
+msgid "Select all shown contacts"
+msgstr "Alle angezeigten Kontakte auswählen"
+
+msgid "No contacts for this filter."
+msgstr "Keine Kontakte für diesen Filter."
+
+msgid "%1 of %2 contacts analysed"
+msgstr "%1 von %2 Kontakten analysiert"
+
+msgid "The analysis failed: %1"
+msgstr "Die Analyse ist fehlgeschlagen: %1"
+
+msgid "Analysis complete: %1 contacts checked, %2 with instalments or SEPA payments."
+msgstr "Analyse abgeschlossen: %1 Kontakte geprüft, %2 mit Raten oder SEPA-Zahlungen."
+
+msgid "Show the instalments and SEPA payments of this contact"
+msgstr "Raten und SEPA-Zahlungen dieses Kontakts anzeigen"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Unlink SEPA payments"
+msgstr "SEPA-Zahlungen lösen"
+
+msgid "Remove the SEPA links of %1 contact(s) in the chosen months? The instalments are open again afterwards."
+msgstr "Die SEPA-Verknüpfungen von %1 Kontakt(en) in den gewählten Monaten entfernen? Die Raten sind danach wieder offen."
+
+msgid "Working..."
+msgstr "In Arbeit …"
+
+msgid "%1 payment(s) linked for %2 contact(s)."
+msgstr "%1 Zahlung(en) für %2 Kontakt(e) verknüpft."
+
+msgid "%1 payment(s) removed for %2 contact(s)."
+msgstr "%1 Zahlung(en) für %2 Kontakt(e) entfernt."
+
+msgid "The server did not answer the request (%1). Please run the analysis again."
+msgstr "Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Analyse erneut starten."
+
+msgid "You are not allowed to change payments."
+msgstr "Sie dürfen keine Zahlungen ändern."
+
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."

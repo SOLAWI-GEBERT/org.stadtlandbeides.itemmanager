@@ -28,7 +28,12 @@ class CRM_Itemmanager_Page_LinkSepaPaymentsStub extends CRM_Core_Page {
         $onlyPast = (int) CRM_Utils_Request::retrieve('filterfuture', 'Integer') === 1;
 
         $service = new CRM_Itemmanager_Service_SepaLink($contactId, $financialTypeId);
-        $rows = $service->getOverview($onlyOpen, $onlyPast);
+        // optional range of months (Y-m), used by the overview of all members
+        $month = function ($name) {
+            $value = CRM_Utils_Request::retrieve($name, 'String');
+            return is_string($value) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) ? $value : NULL;
+        };
+        $rows = $service->getOverview($onlyOpen, $onlyPast, $month('month_from'), $month('month_to'));
 
         $anyLinked = FALSE;
         $anyLinkable = FALSE;

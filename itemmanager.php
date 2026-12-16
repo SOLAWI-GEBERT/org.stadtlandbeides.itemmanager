@@ -322,6 +322,16 @@ function itemmanager_civicrm_navigationMenu(&$menu) {
     ));
 
     _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
+        'label' => ts('Itemmanager SEPA Assignment', array('domain' => 'org.stadtlandbeides.itemmanager')),
+        'name' => 'Itemmanager SEPA Assignment',
+        'url' => 'civicrm/items/sepalinkall',
+        'permission' => 'administer CiviCRM',
+        'operator' => NULL,
+        'separator' => 0,
+        'active' => 1,
+    ));
+
+    _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
         'label' => ts('Itemmanager Settings', array('domain' => 'org.stadtlandbeides.itemmanager')),
         'name' => 'Itemmanager Settings',
         'url' => 'civicrm/admin/setting/itemmanager',
