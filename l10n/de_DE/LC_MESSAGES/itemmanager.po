@@ -1440,3 +1440,45 @@ msgstr "Analyse läuft..."
 
 msgid "You are not allowed to change this contact."
 msgstr "Sie dürfen diesen Kontakt nicht ändern."
+
+msgid "Link the selected instalments with the selected SEPA payments"
+msgstr "Ausgewählte Raten mit den ausgewählten SEPA-Zahlungen verknüpfen"
+
+msgid "Link or unlink all rows"
+msgstr "Alle Zeilen verknüpfen oder lösen"
+
+msgid "%1 left"
+msgstr "%1 frei"
+
+msgid "Nothing to show. Change the filters to see paid or future instalments."
+msgstr "Nichts anzuzeigen. Filter ändern, um bezahlte oder künftige Raten zu sehen."
+
+msgid "The selected row does not exist any more. Please reload."
+msgstr "Die gewählte Zeile gibt es nicht mehr. Bitte neu laden."
+
+msgid "The selection does not belong to this contact. Please reload."
+msgstr "Die Auswahl gehört nicht zu diesem Kontakt. Bitte neu laden."
+
+msgid "Instalment %1: %2"
+msgstr "Rate %1: %2"
+
+msgid "Nothing to link: the instalments are paid or the SEPA contributions are used up."
+msgstr "Nichts zu verknüpfen: Die Raten sind bezahlt oder die SEPA-Zuwendungen sind aufgebraucht."
+
+msgid "You are not allowed to change the payments of this contact."
+msgstr "Sie dürfen die Zahlungen dieses Kontakts nicht ändern."
+
+msgid "Unknown action."
+msgstr "Unbekannte Aktion."
+
+msgid "%1 payment(s) linked."
+msgstr "%1 Zahlung(en) verknüpft."
+
+msgid "%1 payment(s) removed."
+msgstr "%1 Zahlung(en) entfernt."
+
+msgid "SEPA payment relation"
+msgstr "SEPA-Zahlungszuordnung"
+
+msgid "The server did not answer the request (%1). Please check the payments."
+msgstr "Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Zahlungen prüfen."
