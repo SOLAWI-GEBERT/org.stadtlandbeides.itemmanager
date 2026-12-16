@@ -72,7 +72,11 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
    */
   private function createRecurringContribution($contributionParams=null) {
     $currentRecurContribution = $this->currentRecurringContribution;
-    $paymentProcessorID = !empty($currentRecurContribution['payment_processor_id']) ? $currentRecurContribution['payment_processor_id'] : NULL;
+    // Ein verlängerter Plan ist immer ein ME-Ratenplan: trägt der alte Plan keinen Zahlungsprozessor,
+    // bekommt der neue den Standardprozessor der Ratenpläne („Ratenplan (Abrechnung)“).
+    $paymentProcessorID = !empty($currentRecurContribution['payment_processor_id'])
+      ? $currentRecurContribution['payment_processor_id']
+      : (CRM_MembershipExtras_SettingsManager::getDefaultProcessorID() ?: NULL);
 
     $this->paymentPlanStartDate = $this->newPeriodStartOn;
     $this->membershipsStartDate = $this->newPeriodStartOn;
