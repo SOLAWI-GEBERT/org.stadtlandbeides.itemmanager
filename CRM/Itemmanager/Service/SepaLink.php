@@ -310,26 +310,93 @@ class CRM_Itemmanager_Service_SepaLink {
         return $this->allocate($rateIds, $sddIds);
     }
 
+    /**
+     * What a cross link of the given instalments and SEPA contributions would book,
+     * without booking anything (for proposals that a user confirms afterwards).
+     *
+     * @return array ['steps' => [['rate_id', 'sdd_id', 'amount'], ...], 'errors' => string[]]
+     */
+    public function preview(array $rateIds, array $sddIds): array {
+        $rateIds = array_values(array_unique(array_map('intval', $rateIds)));
+        $sddIds = array_values(array_unique(array_map('intval', $sddIds)));
+        if (!$rateIds || !$sddIds) {
+            return ['steps' => [], 'errors' => [E::ts('Please select on both sides a cross link relation.')]];
+        }
+        if (count($rateIds) > 1 && count($sddIds) > 1) {
+            return ['steps' => [], 'errors' => [E::ts('Please select a 1:n or n:1 relation.')]];
+        }
+        $this->load();
+        $plan = $this->plan($rateIds, $sddIds);
+        if (!$plan['steps'] && !$plan['errors']) {
+            $plan['errors'][] = E::ts('Nothing to link: the instalments are paid or the SEPA contributions are used up.');
+        }
+        return $plan;
+    }
+
+    /**
+     * The instalments and SEPA contributions of the contact as plain figures
+     * (ids, dates, amounts, states - no names, no mandate data).
+     *
+     * @return array ['rates' => [...], 'sdds' => [...]]
+     */
+    public function getFigures(?string $monthFrom = NULL, ?string $monthTo = NULL): array {
+        $this->load();
+        $inRange = function (string $month) use ($monthFrom, $monthTo) {
+            return !(($monthFrom && $month < $monthFrom) || ($monthTo && $month > $monthTo));
+        };
+        $rates = [];
+        foreach ($this->rates as $rate) {
+            if (!$inRange($rate['month'])) {
+                continue;
+            }
+            $rates[] = [
+                'rate_id' => $rate['id'],
+                'date' => substr($rate['date'], 0, 10),
+                'period' => (string) $rate['key'],
+                'amount' => $rate['amount'],
+                'open' => $rate['open'],
+                'status' => $rate['status'],
+                'linked_to' => array_map(function ($link) {
+                    return ['sdd_id' => $link['sdd_id'], 'amount' => round($link['amount'], 2)];
+                }, $rate['links']),
+            ];
+        }
+        $sdds = [];
+        foreach ($this->sdds as $sdd) {
+            if (!$inRange($sdd['month'])) {
+                continue;
+            }
+            $sdds[] = [
+                'sdd_id' => $sdd['id'],
+                'date' => substr($sdd['date'], 0, 10),
+                'amount' => $sdd['total'],
+                'remaining' => $sdd['linkable'] ? $sdd['remaining'] : 0.0,
+                'status' => $sdd['status'],
+                'linkable' => $sdd['linkable'],
+            ];
+        }
+        return ['rates' => $rates, 'sdds' => $sdds];
+    }
+
     // ------------------------------------------------------------------ internals
 
     /**
      * Distribute the remaining money of the SEPA contributions to the open amounts
      * of the instalments, oldest first. Never more than an instalment has open,
-     * never more than a SEPA contribution has left.
+     * never more than a SEPA contribution has left. Books nothing.
+     *
+     * @return array ['steps' => [['rate_id', 'sdd_id', 'amount'], ...], 'errors' => string[]]
      */
-    protected function allocate(array $rateIds, array $sddIds): array {
-        $this->load();
-        $result = $this->result();
-
+    protected function plan(array $rateIds, array $sddIds): array {
         $rates = array_intersect_key($this->rates, array_flip($rateIds));
         $sdds = array_intersect_key($this->sdds, array_flip($sddIds));
         if (count($rates) !== count($rateIds) || count($sdds) !== count($sddIds)) {
-            $result['errors'][] = E::ts('The selection does not belong to this contact. Please reload.');
-            return $result;
+            return ['steps' => [], 'errors' => [E::ts('The selection does not belong to this contact. Please reload.')]];
         }
         uasort($rates, function ($a, $b) { return strcmp($a['date'], $b['date']) ?: $a['id'] <=> $b['id']; });
         uasort($sdds, function ($a, $b) { return strcmp($a['date'], $b['date']) ?: $a['id'] <=> $b['id']; });
 
+        $steps = [];
         foreach ($rates as $rate) {
             $open = $rate['open'];
             foreach ($sdds as $sddId => $sdd) {
@@ -340,16 +407,35 @@ class CRM_Itemmanager_Service_SepaLink {
                     continue;
                 }
                 $amount = round(min($open, $sdd['remaining']), 2);
-                try {
-                    $this->createPayment($rate, $sdd, $amount);
-                    $result['linked']++;
-                    $open = round($open - $amount, 2);
-                    $sdds[$sddId]['remaining'] = round($sdd['remaining'] - $amount, 2);
-                }
-                catch (Exception $e) {
-                    $result['errors'][] = E::ts('Instalment %1: %2', [1 => $rate['id'], 2 => $e->getMessage()]);
-                    break;
-                }
+                $steps[] = ['rate_id' => $rate['id'], 'sdd_id' => $sddId, 'amount' => $amount];
+                $open = round($open - $amount, 2);
+                $sdds[$sddId]['remaining'] = round($sdd['remaining'] - $amount, 2);
+            }
+        }
+        return ['steps' => $steps, 'errors' => []];
+    }
+
+    /**
+     * Book what plan() computes. If a payment fails, the rest of that instalment is skipped.
+     */
+    protected function allocate(array $rateIds, array $sddIds): array {
+        $this->load();
+        $result = $this->result();
+
+        $plan = $this->plan($rateIds, $sddIds);
+        $result['errors'] = $plan['errors'];
+        $failed = [];
+        foreach ($plan['steps'] as $step) {
+            if (isset($failed[$step['rate_id']])) {
+                continue;
+            }
+            try {
+                $this->createPayment($this->rates[$step['rate_id']], $this->sdds[$step['sdd_id']], $step['amount']);
+                $result['linked']++;
+            }
+            catch (Exception $e) {
+                $failed[$step['rate_id']] = TRUE;
+                $result['errors'][] = E::ts('Instalment %1: %2', [1 => $step['rate_id'], 2 => $e->getMessage()]);
             }
         }
 

@@ -101,6 +101,13 @@
     <page_type>1</page_type>
   </item>
   <item>
+    <path>civicrm/items/sepaassistantstub</path>
+    <page_callback>CRM_Itemmanager_Page_SepaAssistantStub</page_callback>
+    <title>SepaAssistantStub</title>
+    <access_arguments>administer CiviCRM</access_arguments>
+    <page_type>1</page_type>
+  </item>
+  <item>
     <path>civicrm/items/maintenancestub</path>
     <page_callback>CRM_Itemmanager_Page_ItemMaintenanceStub</page_callback>
     <title>ItemMaintenanceStub</title>

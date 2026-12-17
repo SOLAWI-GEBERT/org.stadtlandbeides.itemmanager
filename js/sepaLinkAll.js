@@ -380,6 +380,20 @@ CRM.$(function($) {
         }
     }
 
+    // for js/sepaAssistant.js: what the page has analysed, and a way to refresh a contact
+    $page.data('imSepaAll', {
+        filters: function() { return filters || readFilters(); },
+        analysed: function() { return filters !== null && order.length > 0; },
+        contacts: function() { return contacts; },
+        selected: selectedIds,
+        refreshContact: function(id) {
+            if (contacts[id]) {
+                refreshContact(id);
+                reloadDetail(id);
+            }
+        }
+    });
+
     function refreshContact(id) {
         $.ajax({
             url: stubUrl,

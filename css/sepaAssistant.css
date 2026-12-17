@@ -1,0 +1,19 @@
+/* AI assistant of the SEPA payment assignment */
+.im-sepa-ai { border: 1px solid #c9c2e3; border-radius: 4px; background: #faf9fe; padding: 10px 12px; margin: 8px 4px 12px; }
+.im-sepa-ai-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+.im-sepa-ai-note { color: #666; font-size: 0.9em; }
+.im-sepa-ai-log { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.im-sepa-ai-log:empty { display: none; }
+.im-sepa-ai-msg { padding: 6px 10px; border-radius: 6px; max-width: 85%; white-space: pre-wrap; word-wrap: break-word; }
+.im-sepa-ai-msg.user { align-self: flex-end; background: #e4e9f5; }
+.im-sepa-ai-msg.assistant { align-self: flex-start; background: #fff; border: 1px solid #ddd; }
+.im-sepa-ai-msg.error { align-self: flex-start; background: #fde5e5; border: 1px solid #df8a8a; }
+.im-sepa-ai-msg.waiting { align-self: flex-start; color: #777; font-style: italic; }
+.im-sepa-ai-input { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.im-sepa-ai-input textarea { flex: 1 1 320px; min-width: 240px; }
+.im-sepa-ai-buttons { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+#im-sepa-ai-proposals { margin-top: 12px; }
+.im-sepa-ai-table td.num, .im-sepa-ai-table th.num { text-align: right; white-space: nowrap; }
+.im-sepa-ai-table tr.done td { color: #4a7f4d; }
+.im-sepa-ai-table tr.failed td { color: #b33; }
+.im-sepa-ai-table .im-sepa-ai-step { white-space: nowrap; }

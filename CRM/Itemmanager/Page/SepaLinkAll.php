@@ -17,6 +17,8 @@ class CRM_Itemmanager_Page_SepaLinkAll extends CRM_Core_Page {
         $this->assign('stub_url', CRM_Utils_System::url('civicrm/items/sepalinkallstub', '', TRUE, NULL, FALSE));
         $this->assign('section_url', CRM_Utils_System::url('civicrm/sepastub', 'action=browse', TRUE, NULL, FALSE));
         $this->assign('contact_url', CRM_Utils_System::url('civicrm/contact/view', 'reset=1', TRUE, NULL, FALSE));
+        $this->assign('assistant_url', CRM_Itemmanager_Service_SepaAssistant::isEnabled()
+            ? CRM_Utils_System::url('civicrm/items/sepaassistantstub', '', TRUE, NULL, FALSE) : '');
         $this->assign('financial_types', CRM_Itemmanager_Service_SepaLink::getFinancialTypes());
         $this->assign('month_from', date('Y') . '-01');
         $this->assign('month_to', date('Y-m'));

@@ -1,6 +1,6 @@
 {* SEPA payment assignment for all members: filters, figures per contact, link/unlink the selected contacts. *}
 <div class="crm-block crm-content-block im-sepa-all"
-     data-stub-url="{$stub_url}" data-section-url="{$section_url}" data-contact-url="{$contact_url}">
+     data-stub-url="{$stub_url}" data-assistant-url="{$assistant_url}" data-section-url="{$section_url}" data-contact-url="{$contact_url}">
 
     <div class="help">
         {ts domain="org.stadtlandbeides.itemmanager"}Shows for every member which SEPA payments can be linked to the instalments of the payment plan. Choose the financial type and the months, run the analysis, select contacts and link them. Rows marked "Review" have amounts that do not match; open the details to decide.{/ts}
@@ -47,6 +47,12 @@
             </div>
         </div>
         <div class="action-group">
+            {if $assistant_url}
+                <button type="button" id="im-sepa-ai-toggle" class="crm-button" {if !$financial_types}disabled{/if}
+                        title="{ts domain="org.stadtlandbeides.itemmanager"}Ask the AI assistant for link proposals{/ts}">
+                    <i class="crm-i fa-magic"></i> {ts domain="org.stadtlandbeides.itemmanager"}AI assistant{/ts}
+                </button>
+            {/if}
             <button type="button" id="im-sepa-all-start" class="crm-button" {if !$financial_types}disabled{/if}>
                 <i class="crm-i fa-search"></i> {ts domain="org.stadtlandbeides.itemmanager"}Start analysis{/ts}
             </button>
@@ -55,6 +61,55 @@
 
     {if !$financial_types}
         <div class="messages status no-popup">{ts domain="org.stadtlandbeides.itemmanager"}No financial types are managed by the Itemmanager yet.{/ts}</div>
+    {/if}
+
+    {if $assistant_url}
+    <div id="im-sepa-ai" class="im-sepa-ai" style="display:none;">
+        <div class="im-sepa-ai-head">
+            <strong><i class="crm-i fa-magic"></i> {ts domain="org.stadtlandbeides.itemmanager"}AI assistant{/ts}</strong>
+            <span class="im-sepa-ai-note">{ts domain="org.stadtlandbeides.itemmanager"}The assistant only sees ids, dates, amounts and states - no names or bank data. What you type is sent as it is, so do not type names. It proposes links; nothing is booked until you confirm.{/ts}</span>
+        </div>
+        <div id="im-sepa-ai-log" class="im-sepa-ai-log"></div>
+        <div class="im-sepa-ai-input">
+            <textarea id="im-sepa-ai-message" rows="2" placeholder="{ts domain="org.stadtlandbeides.itemmanager"}Your question, e.g.: Propose links for the selected contacts{/ts}"></textarea>
+            <div class="im-sepa-ai-buttons">
+                <button type="button" id="im-sepa-ai-send" class="crm-button">
+                    <i class="crm-i fa-paper-plane"></i> {ts domain="org.stadtlandbeides.itemmanager"}Send{/ts}
+                </button>
+                <button type="button" id="im-sepa-ai-review" class="crm-button"
+                        title="{ts domain="org.stadtlandbeides.itemmanager"}Asks for proposals for the selected contacts, or for all contacts marked Review{/ts}">
+                    <i class="crm-i fa-lightbulb-o"></i> {ts domain="org.stadtlandbeides.itemmanager"}Propose links{/ts}
+                </button>
+                <button type="button" id="im-sepa-ai-clear" class="crm-button">
+                    <i class="crm-i fa-trash"></i> {ts domain="org.stadtlandbeides.itemmanager"}New conversation{/ts}
+                </button>
+            </div>
+        </div>
+        <div id="im-sepa-ai-proposals" style="display:none;">
+            <h4>{ts domain="org.stadtlandbeides.itemmanager"}Proposals{/ts} (<span id="im-sepa-ai-count">0</span>)</h4>
+            <table class="selector row-highlight im-sepa-ai-table">
+                <thead>
+                <tr>
+                    <th><input type="checkbox" id="im-sepa-ai-select-all" checked /></th>
+                    <th>{ts domain="org.stadtlandbeides.itemmanager"}Contact{/ts}</th>
+                    <th>{ts domain="org.stadtlandbeides.itemmanager"}Instalment{/ts}</th>
+                    <th>{ts domain="org.stadtlandbeides.itemmanager"}SEPA payment{/ts}</th>
+                    <th class="num">{ts domain="org.stadtlandbeides.itemmanager"}Amount{/ts}</th>
+                    <th>{ts domain="org.stadtlandbeides.itemmanager"}Reason{/ts}</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody id="im-sepa-ai-body"></tbody>
+            </table>
+            <button type="button" id="im-sepa-ai-apply" class="crm-button">
+                <i class="crm-i fa-link"></i> {ts domain="org.stadtlandbeides.itemmanager"}Link confirmed proposals{/ts}
+                (<span id="im-sepa-ai-selected">0</span>)
+            </button>
+            <button type="button" id="im-sepa-ai-discard" class="crm-button">
+                <i class="crm-i fa-times"></i> {ts domain="org.stadtlandbeides.itemmanager"}Discard proposals{/ts}
+            </button>
+        </div>
+    </div>
     {/if}
 
     <div id="im-sepa-all-progress" style="display:none;">
@@ -149,3 +204,7 @@
 {crmStyle ext="org.stadtlandbeides.itemmanager" file="css/sepaLinkAll.css"}
 {crmScript ext="org.stadtlandbeides.itemmanager" file="js/sepaLink.js"}
 {crmScript ext="org.stadtlandbeides.itemmanager" file="js/sepaLinkAll.js"}
+{if $assistant_url}
+{crmStyle ext="org.stadtlandbeides.itemmanager" file="css/sepaAssistant.css"}
+{crmScript ext="org.stadtlandbeides.itemmanager" file="js/sepaAssistant.js"}
+{/if}

@@ -162,10 +162,22 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
             }
         }
 
+        // the API key is never shown: empty keeps the saved one, "-" removes it
+        if (array_key_exists('itemmanager_ai_api_key', $values)) {
+            $key = trim((string) $values['itemmanager_ai_api_key']);
+            if ($key === '') {
+                unset($values['itemmanager_ai_api_key']);
+            }
+            else {
+                $values['itemmanager_ai_api_key'] = $key === '-' ? '' : $key;
+            }
+        }
+
         civicrm_api3('setting', 'create', $values);
 
         // Save any that are not submitted, as well (e.g., checkboxes that aren't checked).
         $unsettings = array_fill_keys(array_keys(array_diff_key($settings, $this->_submittedValues)), NULL);
+        unset($unsettings['itemmanager_ai_api_key']);
         civicrm_api3('setting', 'create', $unsettings);
 
         CRM_Core_Session::setStatus(" ", ts('Settings saved.'), "success");
@@ -184,6 +196,7 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
                 'sequential' => 1,
             ));
             $ret = CRM_Utils_Array::value(0, $result['values']);
+            unset($ret['itemmanager_ai_api_key']);
 
             // checkboxes need flipping because all values are '1' instead of the key.
             $settings = $this->_settings;
