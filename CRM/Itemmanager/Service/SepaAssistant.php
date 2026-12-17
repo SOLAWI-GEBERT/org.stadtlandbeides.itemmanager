@@ -86,11 +86,8 @@ class CRM_Itemmanager_Service_SepaAssistant {
                 if (!$calls) {
                     return $this->done((string) ($answer['content'] ?? ''));
                 }
-                $messages[] = [
-                    'role' => 'assistant',
-                    'content' => $answer['content'] ?? '',
-                    'tool_calls' => $calls,
-                ];
+                // back as received: models that reason expect their reasoning_content in the next round
+                $messages[] = ['role' => 'assistant', 'content' => $answer['content'] ?? ''] + $answer;
                 foreach ($calls as $call) {
                     $arguments = json_decode((string) ($call['function']['arguments'] ?? ''), TRUE);
                     $result = is_array($arguments)
@@ -176,10 +173,12 @@ How to work:
 - To suggest a link call propose_link. It checks the link and tells you what would be booked; it books nothing. The user sees your proposals as a list and confirms them. You cannot book.
 - One proposal links one instalment with one or more direct debits, or one direct debit with one or more instalments (1:n or n:1), for one contact.
 - Money is distributed oldest first, never more than an instalment has open, never more than a direct debit has remaining.
-- Prefer links where dates are close and amounts add up. If a case is unclear (for example the money does not cover the open amount and it is not obvious which instalment it belongs to), do not propose; explain what is unclear instead.
+- Prefer links where dates are close and amounts add up.
+- A direct debit that is smaller than the open amount of the instalment of its own period is a partial payment: propose it and say in the reason that the instalment stays partly open.
+- If it is not obvious which instalment money belongs to (for example it fits several instalments equally well and covers none), do not propose; explain what is unclear instead.
 - Do not propose links for instalments that have nothing open or direct debits with nothing remaining.
 - You only know contacts by id. Refer to a contact as [[contact:ID]], the page shows the name there.
-- Answer briefly, in the language of the user. Say how many proposals you made and what you left out and why.
+- Answer briefly, in the language of the user, as plain text without Markdown. Say how many proposals you made and what you left out and why. Describe instalments and direct debits by date and amount, not by their ids.
 TXT;
     }
 
