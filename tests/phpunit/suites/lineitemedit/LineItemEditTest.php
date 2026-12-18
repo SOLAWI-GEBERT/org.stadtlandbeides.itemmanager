@@ -401,6 +401,34 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     );
   }
 
+  public function testPostProcessKeepsMembershipWhenAnotherInstalmentIsActive(): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $membershipId = (int) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'entity_id']);
+    // a second instalment of the same membership
+    $this->contributionIds[] = $this->createFutureOrder(date('Y-m-d', strtotime('+1 month')));
+    CRM_Core_DAO::executeQuery(
+      "UPDATE civicrm_line_item SET entity_id = %1 WHERE contribution_id = %2 AND entity_table = 'civicrm_membership'",
+      [1 => [$membershipId, 'Integer'], 2 => [end($this->contributionIds), 'Integer']]
+    );
+    $form = $this->createFormDouble($lineItemId);
+    $form->testSubmittedValues = [
+      'label' => 'Zero on one instalment',
+      'financial_type_id' => $this->seedIds['financial_type'][0],
+      'qty' => '0',
+      'unit_price' => CRM_Itemmanager_Util::formatLocaleMoney(100),
+      'line_total' => CRM_Itemmanager_Util::formatLocaleMoney(0),
+      'tax_amount' => CRM_Itemmanager_Util::formatLocaleMoney(0),
+    ];
+    $form->postProcess();
+
+    $this->assertEquals(0.0, (float) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'qty']));
+    $dao = CRM_Core_DAO::executeQuery('SELECT status_id, is_override FROM civicrm_membership WHERE id = %1', [1 => [$membershipId, 'Integer']]);
+    $dao->fetch();
+    $cancelled = (int) CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Cancelled');
+    $this->assertNotSame($cancelled, (int) $dao->status_id, 'the other instalment still carries the membership');
+    $this->assertFalse((bool) $dao->is_override, 'the status is not fixed');
+  }
+
   public function testUpdateEntityRecordSetsMembershipTypeFromPriceFieldValue(): void {
     $lineItemId = $this->getSeededLineItemId();
     $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineItemId]);

@@ -371,7 +371,18 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
           $membership->addValue('membership_type_id', $membershipTypeId);
         }
       }
+      // Quantity 0 on one instalment must not end the membership: cancel only when no
+      // other active line item refers to it (same rule as in LineItemCancel).
+      $cancel = FALSE;
       if ($lineItem['qty'] == 0) {
+        $cancel = empty($lineItem['id']) || 0 == civicrm_api3('LineItem', 'getcount', [
+          'entity_table' => 'civicrm_membership',
+          'entity_id' => $lineItem['entity_id'],
+          'line_total' => ['>' => 0],
+          'id' => ['!=' => $lineItem['id']],
+        ]);
+      }
+      if ($cancel) {
         $membership->addValue('status_id:name', 'Cancelled');
         $membership->addValue('is_override', TRUE);
       }
