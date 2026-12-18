@@ -5,40 +5,9 @@
  */
 abstract class CRM_Itemmanager_Test_MembershipSeededTestCase extends CRM_Itemmanager_Test_SuiteSeededTestCase {
 
-  protected static bool $membershipSeeded = FALSE;
-  protected static array $membershipSeedIds = [];
-
   public function setUp(): void {
     parent::setUp();
-
-    $needsSeed = !self::$membershipSeeded;
-
-    if (!$needsSeed) {
-      $contactId = self::$membershipSeedIds['member_contact'][0] ?? 0;
-      if ($contactId) {
-        $exists = \Civi\Api4\Contact::get(FALSE)
-          ->addWhere('id', '=', $contactId)
-          ->execute()->first();
-        if (empty($exists['id'])) {
-          $needsSeed = TRUE;
-        }
-      }
-      else {
-        $needsSeed = TRUE;
-      }
-    }
-
-    if ($needsSeed) {
-      $this->seedMembership();
-      self::$membershipSeeded = TRUE;
-      // Only store membership-specific keys.
-      self::$membershipSeedIds = array_intersect_key($this->seedIds,
-        array_flip(['member_contact', 'order']));
-    }
-    else {
-      // Add membership keys without overwriting fresh base IDs.
-      $this->seedIds = $this->seedIds + self::$membershipSeedIds;
-    }
+    $this->seedMembership();
   }
 
   protected function seedMembership(): void {
@@ -96,18 +65,6 @@ abstract class CRM_Itemmanager_Test_MembershipSeededTestCase extends CRM_Itemman
     else {
       throw new \RuntimeException('Order.create failed: ' . print_r($order, TRUE));
     }
-  }
-
-  public function tearDown(): void {
-    // No per-test cleanup for shared membership seed data.
-    // Cleanup happens via TransactionalInterface rollback or at script shutdown.
-    parent::tearDown();
-  }
-
-  public static function tearDownAfterClass(): void {
-    self::$membershipSeeded = FALSE;
-    self::$membershipSeedIds = [];
-    parent::tearDownAfterClass();
   }
 
 }

@@ -128,6 +128,15 @@ class CRM_Itemmanager_Test_RenewItemperiodsTest extends CRM_Itemmanager_Test_Mem
 
     // Ensure membership has end_date (needed by getLastMembershipsByContactId).
     $this->ensureMembershipWithEndDate($contactId, $membershipTypeId);
+    // The seeded membership is unpaid and therefore "Pending"; the renewal
+    // form only offers current memberships.
+    CRM_Core_DAO::executeQuery(
+      "UPDATE civicrm_membership SET status_id = %1, is_override = 1 WHERE contact_id = %2",
+      [
+        1 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Current'), 'Integer'],
+        2 => [$contactId, 'Integer'],
+      ]
+    );
 
     // Clean and create itemmanager config.
     $this->cleanItemmanagerDataForPriceSet($priceSetId);

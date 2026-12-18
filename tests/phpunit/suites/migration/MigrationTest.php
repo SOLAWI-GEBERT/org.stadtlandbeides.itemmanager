@@ -1,27 +1,25 @@
 <?php
 
-use Civi\Test\HookInterface;
+use Civi\Test\HeadlessInterface;
 
 /**
  * Run SQL migrations from sql/ and verify tables exist.
  *
+ * Changes the schema, so it does not run in a test transaction
+ * (no TransactionalInterface) and seeds nothing.
+ *
  * @group headless
  */
-class CRM_Itemmanager_Test_MigrationTest extends CRM_Itemmanager_Test_SuiteSeededTestCase implements HookInterface {
+class CRM_Itemmanager_Test_MigrationTest extends \PHPUnit\Framework\TestCase implements HeadlessInterface {
+
+  public function setUpHeadless() {
+    return \Civi\Test::headless()
+      ->install(CRM_Itemmanager_Test_SeededTestCase::REQUIRED_EXTENSIONS)
+      ->installMe(dirname(__DIR__, 4))
+      ->apply();
+  }
 
   public function testMigrationsApply(): void {
-    // Ensure base schema for this extension exists before migrations.
-    civicrm_api3('Extension', 'refresh', []);
-    civicrm_api3('Extension', 'disable', [
-      'keys' => ['org.stadtlandbeides.itemmanager'],
-    ]);
-    civicrm_api3('Extension', 'uninstall', [
-      'keys' => ['org.stadtlandbeides.itemmanager'],
-    ]);
-    civicrm_api3('Extension', 'install', [
-      'keys' => ['org.stadtlandbeides.itemmanager'],
-    ]);
-
     $sqlDir = dirname(__DIR__, 4) . '/sql';
     $files = glob($sqlDir . '/upgrade_*.sql');
     sort($files, SORT_NATURAL);

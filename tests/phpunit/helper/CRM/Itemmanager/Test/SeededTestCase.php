@@ -13,32 +13,34 @@ abstract class CRM_Itemmanager_Test_SeededTestCase extends \PHPUnit\Framework\Te
   protected $seedIds = [];
 
   /**
-   * Setup used when HeadlessInterface is implemented.
+   * Extensions the Itemmanager requires (info.xml). They are installed before
+   * it, once per test database - never inside a test.
+   */
+  const REQUIRED_EXTENSIONS = ['org.project60.sepa', 'uk.co.compucorp.membershipextras'];
+
+  /**
+   * Builds the test database once: required extensions, then this extension.
+   * Civi\Test only rebuilds when this definition changes.
    */
   public function setUpHeadless(): CiviEnvBuilder {
-    $extRoot = dirname(__DIR__, 4);
     return \Civi\Test::headless()
-      ->installMe($extRoot)
+      ->install(self::REQUIRED_EXTENSIONS)
+      ->installMe(dirname(__DIR__, 6))
       ->apply();
   }
 
+  /**
+   * Every test runs in a transaction (TransactionalInterface) that is rolled
+   * back afterwards. So each test seeds what it needs and nothing has to be
+   * cleaned up. Tests must not change the schema (DDL ends the transaction).
+   */
   public function setUp(): void {
     parent::setUp();
+    // The tests act as an administrator: without a user the production code
+    // that checks permissions (API4 with checkPermissions) finds no records.
+    \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['all CiviCRM permissions and ACLs'];
     $this->seedIds = [];
-
-    // Ensure extension is installed in headless DB.
-    civicrm_api3('Extension', 'refresh', []);
-    civicrm_api3('Extension', 'install', [
-      'keys' => ['org.stadtlandbeides.itemmanager'],
-    ]);
-    $this->seedIds['extension_installed'] = TRUE;
-
     $this->seedDatabase();
-  }
-
-  public function tearDown(): void {
-    $this->cleanupSeeds();
-    parent::tearDown();
   }
 
   /**
@@ -55,38 +57,6 @@ abstract class CRM_Itemmanager_Test_SeededTestCase extends \PHPUnit\Framework\Te
     if (!empty($org['id'])) {
       $this->seedIds['organization'][] = $org['id'];
     }
-
-    // Cleanup any leftovers (idempotent seeds).
-    $existingFt = \Civi\Api4\FinancialType::get(FALSE)
-      ->addWhere('name', '=', 'Membership VAT 19')
-      ->setSelect(['id'])
-      ->execute()
-      ->first();
-
-    if (!empty($existingFt['id'])) {
-      $ftId = (int) $existingFt['id'];
-      // Remove dependent price fields/values referencing this financial type (if column exists).
-      $this->deleteByFinancialTypeIfColumn('civicrm_price_field_value', $ftId);
-      $this->deleteByFinancialTypeIfColumn('civicrm_price_field', $ftId);
-      $this->deleteByFinancialTypeIfColumn('civicrm_price_set', $ftId);
-
-      \Civi\Api4\MembershipType::delete(FALSE)
-        ->addWhere('financial_type_id', '=', $ftId)
-        ->execute();
-
-      \Civi\Api4\EntityFinancialAccount::delete(FALSE)
-        ->addWhere('entity_table', '=', 'civicrm_financial_type')
-        ->addWhere('entity_id', '=', $ftId)
-        ->execute();
-
-      \Civi\Api4\FinancialType::delete(FALSE)
-        ->addWhere('id', '=', $ftId)
-        ->execute();
-    }
-
-    \Civi\Api4\FinancialAccount::delete(FALSE)
-      ->addWhere('name', '=', 'Unit Test VAT Account')
-      ->execute();
 
     // Seed: create financial type (Membership VAT 19).
     $finType = \Civi\Api4\FinancialType::create(FALSE)
@@ -108,8 +78,9 @@ abstract class CRM_Itemmanager_Test_SeededTestCase extends \PHPUnit\Framework\Te
       ->addValue('duration_unit', 'year')
       ->addValue('duration_interval', 1)
       ->addValue('period_type', 'fixed')
-      ->addValue('fixed_period_start_day', 1)
-      ->addValue('fixed_period_start_month', 1)
+      // MMDD: the period starts on 1 January and rolls over on 31 December.
+      ->addValue('fixed_period_start_day', 101)
+      ->addValue('fixed_period_rollover_day', 1231)
       ->addValue('minimum_fee', 100)
       ->addValue('is_active', TRUE)
       ->execute()
@@ -217,39 +188,6 @@ abstract class CRM_Itemmanager_Test_SeededTestCase extends \PHPUnit\Framework\Te
   }
 
   /**
-   * Delete rows by financial_type_id if the column exists.
-   */
-  protected function deleteByFinancialTypeIfColumn(string $table, int $ftId): void {
-    if (!$this->columnExists($table, 'financial_type_id')) {
-      return;
-    }
-    CRM_Core_DAO::executeQuery("DELETE FROM {$table} WHERE financial_type_id = %1", [
-      1 => [$ftId, 'Integer'],
-    ]);
-  }
-
-  /**
-   * Check if a column exists in current DB.
-   */
-  protected function columnExists(string $table, string $column): bool {
-    $dao = CRM_Core_DAO::executeQuery(
-      "SELECT COUNT(*) AS cnt
-       FROM INFORMATION_SCHEMA.COLUMNS
-       WHERE TABLE_SCHEMA = DATABASE()
-         AND TABLE_NAME = %1
-         AND COLUMN_NAME = %2",
-      [
-        1 => [$table, 'String'],
-        2 => [$column, 'String'],
-      ]
-    );
-    if ($dao->fetch()) {
-      return ((int) $dao->cnt) > 0;
-    }
-    return FALSE;
-  }
-
-  /**
    * Find option value for account_relationship (e.g. Tax).
    */
   protected function findAccountRelationshipValue(string $labelOrName): int {
@@ -279,83 +217,6 @@ abstract class CRM_Itemmanager_Test_SeededTestCase extends \PHPUnit\Framework\Te
     }
 
     throw new \RuntimeException("account_relationship option not found: {$labelOrName}");
-  }
-
-  /**
-   * Cleanup seeded data.
-   */
-  protected function cleanupSeeds(): void {
-    if (!empty($this->seedIds['price_field_value'])) {
-      \Civi\Api4\PriceFieldValue::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['price_field_value'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['price_field'])) {
-      \Civi\Api4\PriceField::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['price_field'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['price_set'])) {
-      \Civi\Api4\PriceSet::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['price_set'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['entity_financial_account'])) {
-      \Civi\Api4\EntityFinancialAccount::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['entity_financial_account'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['financial_account'])) {
-      \Civi\Api4\FinancialAccount::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['financial_account'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['membership_type'])) {
-      \Civi\Api4\MembershipType::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['membership_type'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['financial_type'])) {
-      foreach ($this->seedIds['financial_type'] as $ftId) {
-        $ftId = (int) $ftId;
-        $this->deleteByFinancialTypeIfColumn('civicrm_price_field_value', $ftId);
-        $this->deleteByFinancialTypeIfColumn('civicrm_price_field', $ftId);
-        $this->deleteByFinancialTypeIfColumn('civicrm_price_set', $ftId);
-      }
-
-      \Civi\Api4\FinancialType::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['financial_type'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['organization'])) {
-      \Civi\Api4\Contact::delete(FALSE)
-        ->addWhere('id', 'IN', $this->seedIds['organization'])
-        ->execute();
-    }
-
-    if (!empty($this->seedIds['extension_installed'])) {
-      civicrm_api3('Extension', 'disable', [
-        'keys' => ['org.stadtlandbeides.itemmanager'],
-      ]);
-      civicrm_api3('Extension', 'uninstall', [
-        'keys' => ['org.stadtlandbeides.itemmanager'],
-      ]);
-    }
-
-    // Drop extension tables if they were created.
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS=0');
-    CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS civicrm_itemmanager_periods');
-    CRM_Core_DAO::executeQuery('DROP TABLE IF EXISTS civicrm_itemmanager_settings');
-    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS=1');
-
-    $this->seedIds = [];
   }
 
 }

@@ -344,11 +344,15 @@ class CRM_Itemmanager_Test_ItemMaintenanceStubTest extends CRM_Itemmanager_Test_
     }
 
     // Use a non-existent contribution ID.
+    // The foreign key forbids such a row; it only exists in databases that
+    // were damaged with the checks switched off.
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS=0');
     CRM_Core_DAO::executeQuery(
       "INSERT INTO civicrm_membership_payment (membership_id, contribution_id)
        VALUES (%1, 999999999)",
       [1 => [(int) $membership['id'], 'Integer']]
     );
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS=1');
     $orphanPayId = (int) CRM_Core_DAO::singleValueQuery("SELECT LAST_INSERT_ID()");
     $this->assertGreaterThan(0, $orphanPayId);
 

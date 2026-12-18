@@ -215,7 +215,8 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
     }
 
     if (in_array($this->_lineitemInfo['entity_table'], ['civicrm_membership', 'civicrm_participant']) && !empty($lineItem['entity_id'])) {
-      $this->updateEntityRecord($this->_lineitemInfo);
+      // The saved line item: the record read before the edit still has the old quantity.
+      $this->updateEntityRecord($lineItem);
       $entityTab = ($this->_lineitemInfo['entity_table'] == 'civicrm_membership') ? 'member' : 'participant';
       $this->ajaxResponse['updateTabs']['#tab_' . $entityTab] = CRM_Contact_BAO_Contact::getCountComponent(str_replace('civicrm_', '', $this->_lineitemInfo['entity_table']), $contactId);
     }
