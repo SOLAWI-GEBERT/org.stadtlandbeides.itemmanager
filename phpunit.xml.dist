@@ -22,6 +22,18 @@
     <testsuite name="Maintenance">
       <directory>./tests/phpunit/suites/maintenance</directory>
     </testsuite>
+    <testsuite name="Consistency">
+      <directory>./tests/phpunit/suites/consistency</directory>
+    </testsuite>
+    <testsuite name="Sepa">
+      <directory>./tests/phpunit/suites/sepa</directory>
+    </testsuite>
+    <testsuite name="Renewal">
+      <directory>./tests/phpunit/suites/renewal</directory>
+    </testsuite>
+    <testsuite name="Upgrade">
+      <directory>./tests/phpunit/suites/upgrade</directory>
+    </testsuite>
     <testsuite name="Unit">
       <directory>./tests/phpunit/suites/unit</directory>
     </testsuite>

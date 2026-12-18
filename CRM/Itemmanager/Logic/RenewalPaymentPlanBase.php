@@ -231,6 +231,10 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
         }
 
+        // without the last contribution there is nothing to copy from
+        if (count($exceptions)) {
+            throw new CRM_Core_Exception(implode(";\n", $exceptions));
+        }
 
         $transaction = new CRM_Core_Transaction();
         try {
@@ -265,6 +269,10 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
       }
 
+      // without the last contribution there is nothing to renew from
+      if (count($exceptions)) {
+          throw new CRM_Core_Exception(implode(";\n", $exceptions));
+      }
 
       $transaction = new CRM_Core_Transaction();
       try {
@@ -423,7 +431,8 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
       $total = $quantity * $unit_price;
       $new_tax = $quantity * $unit_price * $tax/100.0;
 
-      if ($pricefieldvalue['membership_type_id'] != 'NULL')
+      // API3 omits the key for a price field value without membership type (PHP 8: undefined key)
+      if (($pricefieldvalue['membership_type_id'] ?? NULL) != 'NULL')
       {
           $entity = 'civicrm_membership';
           $entity_id = $this->lastMembershipID;
@@ -504,7 +513,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
     $contribution = CRM_Contribute_BAO_Contribution::create($params);
 
-    $contributionSoftParams = $params['soft_credit'];
+    $contributionSoftParams = $params['soft_credit'] ?? NULL;
     if (!empty($contributionSoftParams)) {
       $contributionSoftParams['contribution_id'] = $contribution->id;
       $contributionSoftParams['currency'] = $contribution->currency;
