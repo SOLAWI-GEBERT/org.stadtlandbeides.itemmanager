@@ -153,4 +153,13 @@
     <page_callback>CRM_Itemmanager_Util_LineItemEditor::getPriceFieldInfo</page_callback>
     <access_arguments>edit memberships</access_arguments>
   </item>
+  <item>
+    <path>civicrm/items/consistency</path>
+    <page_callback>CRM_Itemmanager_Page_ConsistencyCheck</page_callback>
+    <title>Consistency Check</title>
+    <desc>Read-only checks of memberships, contributions, SEPA and Membership Extras</desc>
+    <adminGroup>CiviContribute</adminGroup>
+    <access_arguments>administer CiviCRM</access_arguments>
+    <icon>admin/small/online_contribution_pages.png</icon>
+  </item>
 </menu>

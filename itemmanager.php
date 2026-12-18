@@ -332,6 +332,16 @@ function itemmanager_civicrm_navigationMenu(&$menu) {
     ));
 
     _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
+        'label' => ts('Itemmanager Consistency Check', array('domain' => 'org.stadtlandbeides.itemmanager')),
+        'name' => 'Itemmanager Consistency Check',
+        'url' => 'civicrm/items/consistency',
+        'permission' => 'administer CiviCRM',
+        'operator' => NULL,
+        'separator' => 0,
+        'active' => 1,
+    ));
+
+    _itemmanager_civix_insert_navigation_menu($menu, 'Administer/CiviMember', array(
         'label' => ts('Itemmanager Settings', array('domain' => 'org.stadtlandbeides.itemmanager')),
         'name' => 'Itemmanager Settings',
         'url' => 'civicrm/admin/setting/itemmanager',

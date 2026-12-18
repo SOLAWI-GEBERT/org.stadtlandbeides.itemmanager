@@ -1614,3 +1614,262 @@ msgstr "Sie dürfen keine Zahlungen ändern."
 
 msgid "Invalid request."
 msgstr "Ungültige Anfrage."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Memberships"
+msgstr "Mitgliedschaften"
+
+msgid "Contributions"
+msgstr "Zuwendungen"
+
+msgid "SEPA"
+msgstr "SEPA"
+
+msgid "Link to Membership Extras"
+msgstr "Verbindung zu Membership Extras"
+
+msgid "CiviSEPA Dashboard"
+msgstr "CiviSEPA-Übersicht"
+
+msgid "Recurring contribution"
+msgstr "Dauerauftrag"
+
+msgid "Assignment"
+msgstr "Zuordnung"
+
+msgid "Due"
+msgstr "Fällig"
+
+msgid "Amount"
+msgstr "Betrag"
+
+msgid "Sum of items"
+msgstr "Summe der Posten"
+
+msgid "Type"
+msgstr "Art"
+
+msgid "Number"
+msgstr "Anzahl"
+
+msgid "SEPA group"
+msgstr "SEPA-Gruppe"
+
+msgid "Collection date"
+msgstr "Einzugsdatum"
+
+msgid "Mandate"
+msgstr "Mandat"
+
+msgid "Amount of the recurring contribution"
+msgstr "Betrag des Dauerauftrags"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "Subscription line"
+msgstr "Abo-Position"
+
+msgid "Line item"
+msgstr "Posten"
+
+msgid "Payment assignment without contribution"
+msgstr "Zahlungszuordnung ohne Zuwendung"
+
+msgid "A membership is linked to a contribution that no longer exists."
+msgstr "Eine Mitgliedschaft ist mit einer Zuwendung verknüpft, die es nicht mehr gibt."
+
+msgid "Payment assignment without membership"
+msgstr "Zahlungszuordnung ohne Mitgliedschaft"
+
+msgid "A contribution is linked to a membership that no longer exists."
+msgstr "Eine Zuwendung ist mit einer Mitgliedschaft verknüpft, die es nicht mehr gibt."
+
+msgid "Status New or Current after the end date"
+msgstr "Status Neu oder Aktuell nach dem Enddatum"
+
+msgid "The membership has ended but still carries a status for running memberships. Usually the status was fixed by hand (override) or no status rule matches any more."
+msgstr "Die Mitgliedschaft ist beendet, trägt aber noch einen Status für laufende Mitgliedschaften. Meist wurde der Status von Hand festgesetzt (Überschreiben) oder es greift keine Statusregel mehr."
+
+msgid "Status Pending after the start date"
+msgstr "Status Wartend nach dem Startdatum"
+
+msgid "The membership has started more than %1 days ago and is still Pending. The daily status job never changes Pending memberships; only a completed payment or a manual change does."
+msgstr "Die Mitgliedschaft hat vor mehr als %1 Tagen begonnen und ist noch Wartend (Pending). Der tägliche Statuslauf ändert wartende Mitgliedschaften nie; das tut nur eine abgeschlossene Zahlung oder eine Änderung von Hand."
+
+msgid "Running membership without any linked contribution"
+msgstr "Laufende Mitgliedschaft ohne verknüpfte Zuwendung"
+
+msgid "The membership counts as current and has not ended, but no contribution is linked to it."
+msgstr "Die Mitgliedschaft gilt als laufend und ist nicht beendet, aber es ist keine Zuwendung mit ihr verknüpft."
+
+msgid "Running membership with a fixed status"
+msgstr "Laufende Mitgliedschaft mit festgesetztem Status"
+
+msgid "The status counts as current and is fixed (override). CiviCRM will not change it when the membership ends."
+msgstr "Der Status gilt als laufend und ist festgesetzt (Überschreiben). CiviCRM ändert ihn nicht, wenn die Mitgliedschaft endet."
+
+msgid "Two running memberships of the same type with overlapping periods"
+msgstr "Zwei laufende Mitgliedschaften derselben Art mit überlappendem Zeitraum"
+
+msgid "One contact holds the same membership type twice for the same time, for example after a renewal was run twice."
+msgstr "Ein Kontakt hat dieselbe Mitgliedschaftsart zweimal für denselben Zeitraum, zum Beispiel nach einer doppelt ausgeführten Verlängerung."
+
+msgid "Second membership"
+msgstr "Zweite Mitgliedschaft"
+
+msgid "Contribution In Progress long after the due date"
+msgstr "Zuwendung lange nach Fälligkeit noch „In Bearbeitung“"
+
+msgid "The contribution was due more than %1 days ago and is still In Progress, so it was never marked as received."
+msgstr "Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch „In Bearbeitung“ – sie wurde nie als erhalten gebucht."
+
+msgid "Contribution Pending long after the due date"
+msgstr "Zuwendung lange nach Fälligkeit noch offen"
+
+msgid "The contribution was due more than %1 days ago and is still Pending: not paid, not assigned or not cancelled."
+msgstr "Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch offen (Pending): nicht bezahlt, nicht zugeordnet oder nicht storniert."
+
+msgid "Contribution without line items"
+msgstr "Zuwendung ohne Posten"
+
+msgid "The contribution has no line items. The item overview, updating items and renewals work on line items and skip it."
+msgstr "Die Zuwendung hat keine Posten. Anteil-Übersicht, Pflege und Verlängerung arbeiten auf Posten und überspringen sie."
+
+msgid "Amount of the contribution differs from the sum of its line items"
+msgstr "Betrag der Zuwendung weicht von der Summe ihrer Posten ab"
+
+msgid "Total amount and the sum of the line items (including tax) differ by more than one cent."
+msgstr "Gesamtbetrag und Summe der Posten (einschließlich Steuer) weichen um mehr als einen Cent ab."
+
+msgid "Open recurring contribution without an open contribution"
+msgstr "Offener Dauerauftrag ohne offene Zuwendung"
+
+msgid "The recurring contribution (payment plan) is Pending or In Progress, but none of its contributions is open any more or it has none at all. SEPA mandates are not listed here."
+msgstr "Der Dauerauftrag (Ratenplan) ist offen oder in Bearbeitung, aber keine seiner Zuwendungen ist mehr offen oder er hat gar keine. SEPA-Mandate sind hier nicht aufgeführt."
+
+msgid "SEPA group closed, contributions never marked as received"
+msgstr "SEPA-Gruppe geschlossen, Zuwendungen nie als erhalten gebucht"
+
+msgid "The group was closed and collected more than %1 days ago, but its contributions are still In Progress. \"Mark as received\" is missing for this group."
+msgstr "Die Gruppe wurde vor mehr als %1 Tagen geschlossen und eingezogen, ihre Zuwendungen sind aber noch „In Bearbeitung“. Für diese Gruppe fehlt „Zahlung erhalten“."
+
+msgid "Contributions In Progress"
+msgstr "Zuwendungen in Bearbeitung"
+
+msgid "SEPA group still open after its collection date"
+msgstr "SEPA-Gruppe nach dem Einzugsdatum noch offen"
+
+msgid "The collection date passed more than %1 days ago and the group was never closed, so its contributions were not sent to the bank."
+msgstr "Das Einzugsdatum liegt mehr als %1 Tage zurück und die Gruppe wurde nie geschlossen – ihre Zuwendungen gingen nicht an die Bank."
+
+msgid "SEPA group with a status CiviSEPA does not use"
+msgstr "SEPA-Gruppe mit einem Status, den CiviSEPA nicht verwendet"
+
+msgid "CiviSEPA knows Open, Closed and Received. A group with another status shows up neither as open nor as closed on the dashboard."
+msgstr "CiviSEPA kennt Offen, Geschlossen und Erhalten. Eine Gruppe mit anderem Status erscheint in der Übersicht weder als offen noch als geschlossen."
+
+msgid "Group status exists twice"
+msgstr "Gruppenstatus doppelt vorhanden"
+
+msgid "The option list of group statuses contains the same name more than once. CiviSEPA looks the status up by name and finds only one of them."
+msgstr "Die Optionsliste der Gruppenstatus enthält denselben Namen mehrfach. CiviSEPA sucht den Status über den Namen und findet nur einen davon."
+
+msgid "Recurring contribution still open although the mandate has ended"
+msgstr "Dauerauftrag noch offen, obwohl das Mandat beendet ist"
+
+msgid "The mandate is complete or invalid, but its recurring contribution is still Pending or In Progress."
+msgstr "Das Mandat ist abgeschlossen oder ungültig, sein Dauerauftrag ist aber noch offen oder in Bearbeitung."
+
+msgid "Open SEPA contribution with another amount than its mandate"
+msgstr "Offene SEPA-Zuwendung mit anderem Betrag als ihr Mandat"
+
+msgid "A pending contribution of a recurring mandate differs from the amount of the recurring contribution. It would be collected with the old amount."
+msgstr "Eine offene Zuwendung eines wiederkehrenden Mandats weicht vom Betrag des Dauerauftrags ab. Sie würde mit dem alten Betrag eingezogen."
+
+msgid "One-off mandate never collected"
+msgstr "Einmalmandat nie eingezogen"
+
+msgid "The one-off mandate is still waiting (status OOFF) although its contribution was due more than %1 days ago."
+msgstr "Das Einmalmandat wartet noch (Status OOFF), obwohl seine Zuwendung vor mehr als %1 Tagen fällig war."
+
+msgid "Open payment plan without subscription lines"
+msgstr "Offener Ratenplan ohne Abo-Positionen"
+
+msgid "The payment plan is open and has contributions for memberships, but Membership Extras holds no subscription lines for it. Its own pages (future instalments, edit, cancel) have nothing to work with. SEPA mandates are not listed here."
+msgstr "Der Ratenplan ist offen und hat Zuwendungen für Mitgliedschaften, Membership Extras führt dazu aber keine Abo-Positionen. Dessen eigene Seiten (künftige Raten, Bearbeiten, Kündigen) haben nichts, womit sie arbeiten können. SEPA-Mandate sind hier nicht aufgeführt."
+
+msgid "Payment processor"
+msgstr "Zahlungsprozessor"
+
+msgid "Open payment plan without payment processor"
+msgstr "Offener Ratenplan ohne Zahlungsprozessor"
+
+msgid "The payment plan has open membership instalments but neither a payment processor nor a SEPA mandate. Membership Extras recognises its plans by the offline payment processor."
+msgstr "Der Ratenplan hat offene Raten für Mitgliedschaften, aber weder Zahlungsprozessor noch SEPA-Mandat. Membership Extras erkennt seine Pläne am Offline-Zahlungsprozessor."
+
+msgid "Open contributions"
+msgstr "Offene Zuwendungen"
+
+msgid "Subscription line without payment plan or line item"
+msgstr "Abo-Position ohne Ratenplan oder Posten"
+
+msgid "A subscription line of Membership Extras points to a recurring contribution or a line item that no longer exists."
+msgstr "Eine Abo-Position von Membership Extras zeigt auf einen Dauerauftrag oder einen Posten, den es nicht mehr gibt."
+
+msgid "Subscription lines: wrong default for \"removed\""
+msgstr "Abo-Positionen: falscher Vorgabewert für „entfernt“"
+
+msgid "New subscription lines would be created as removed, because the column default is not 0. Run the pending upgrades of Membership Extras."
+msgstr "Neue Abo-Positionen würden als entfernt angelegt, weil der Vorgabewert der Spalte nicht 0 ist. Die ausstehenden Upgrades von Membership Extras ausführen."
+
+msgid "Consistency Check"
+msgstr "Konsistenzprüfung"
+
+msgid "Check"
+msgstr "Prüfen"
+
+msgid "Note"
+msgstr "Hinweis"
+
+msgid "Unknown check."
+msgstr "Unbekannte Prüfung."
+
+msgid "This page only displays. Nothing is changed here. Use the linked tools for repairs."
+msgstr "Diese Seite zeigt nur an. Hier wird nichts geändert. Für Reparaturen die verlinkten Werkzeuge nutzen."
+
+msgid "Back to overview"
+msgstr "Zurück zur Übersicht"
+
+msgid "Tool for this:"
+msgstr "Werkzeug dazu:"
+
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+msgid "Only the first %1 records are shown."
+msgstr "Es werden nur die ersten %1 Datensätze gezeigt."
+
+msgid "%1 checks, nothing found."
+msgstr "%1 Prüfungen, nichts gefunden."
+
+msgid "%1 checks, %2 of them with findings."
+msgstr "%1 Prüfungen, davon %2 mit Funden."
+
+msgid "Level"
+msgstr "Stufe"
+
+msgid "Found"
+msgstr "Funde"
+
+msgid "Tool"
+msgstr "Werkzeug"
+
+msgid "Itemmanager Consistency Check"
+msgstr "Itemmanager Konsistenzprüfung"
+msgid "What is checked"
+msgstr "Prüfung"

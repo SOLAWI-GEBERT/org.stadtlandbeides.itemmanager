@@ -20,6 +20,7 @@ Stand: Version 4.5.0 (Branch `dev`), geprüft mit CiviCRM 6.21 auf Joomla 6.
 | [8 KI-Assistent](08-ki-assistent.md) | Vorschläge für die SEPA-Zuordnung, Datenschutz | Kasse, Administration |
 | [9 Technik](09-technik.md) | Routen, Tabellen, Dienste, Tests | Entwicklung |
 | [10 Bekannte Einschränkungen](10-bekannte-einschraenkungen.md) | Was noch nicht richtig arbeitet | alle |
+| [11 Konsistenzprüfung](11-konsistenzpruefung.md) | Widersprüche in Mitgliedschaften, Zuwendungen, SEPA und Membership Extras anzeigen | Kasse, Administration |
 
 ## Die Funktionen im Überblick
 
@@ -33,5 +34,6 @@ Stand: Version 4.5.0 (Branch `dev`), geprüft mit CiviCRM 6.21 auf Joomla 6.
 | Raten eines Mitglieds prüfen | Zukunftsscan oder „Posten aktualisieren“ | Zuwendungsliste bzw. Reiter „Anteil Übersicht“ |
 | Einzüge als Zahlung auf die Raten buchen | SEPA-Zuordnung | Reiter „Anteil Übersicht“ oder Administration → CiviMember → Itemmanager SEPA-Zuordnung |
 | Unklare Einzüge zuordnen lassen | KI-Assistent | auf der Seite SEPA-Zuordnung für alle Mitglieder |
+| Daten auf Widersprüche prüfen (nur Anzeige) | Konsistenzprüfung | Administration → CiviMember → Itemmanager Konsistenzprüfung |
 
 Die Bilder stammen aus den automatischen Testläufen und zeigen erfundene Kontakte.
