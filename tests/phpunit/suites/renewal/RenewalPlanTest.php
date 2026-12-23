@@ -165,7 +165,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $this->assertSame(0, (int) $plan['auto_renew'], 'auto renewal of Membership Extras stays off');
     $this->assertSame($start, substr($plan['start_date'], 0, 10));
     $this->assertSame('month', $plan['frequency_unit']);
-    $this->assertSame(12, (int) $plan['installments']);
+    $this->assertSame(3, (int) $plan['installments'], 'the instalments of the new plan, not of the old one');
     $this->assertNotEmpty($plan['payment_processor_id'], 'a renewed plan is a Membership Extras plan');
   }
 
@@ -503,6 +503,28 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
       $this->assertStringContainsString('broken', $e->getMessage());
     }
     $this->assertSame($end, $this->endDate($this->membershipId), 'nothing is written');
+  }
+
+  /** H35: a fee paid in 6 of 12 months – amount, number of instalments and end of the membership fit together. */
+  public function testPeriodExceptionSetsTheNumberOfInstalments(): void {
+    $this->currentMembershipWithOption();
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_settings SET enable_period_exception = 1, exception_periods = 6 WHERE id = %1',
+      [1 => [$this->feeItem, 'Integer']]);
+    $form = $this->openRenewForm();
+    $fee = $this->dialogLine($form, 0);
+    $option = $this->dialogLine($form, 1);
+    $this->assertSame([6, 5, 4, 3, 2, 1, 0], array_values($fee['choices']['period_selection'][0]));
+    $this->assertSame(CRM_Itemmanager_Util::formatLocaleMoney(100 / 6), $fee['new_interval_price']);
+
+    $this->submit($form, [$option['element_quantity_name'] => '0']);
+
+    $contributions = $this->newContributions();
+    $this->assertCount(6, $contributions);
+    $this->assertEqualsWithDelta(100 * (1 + $this->taxRate() / 100), array_sum(array_column($contributions, 'total_amount')), 0.06, 'the price of one year');
+    $this->assertEquals(6, CRM_Core_DAO::singleValueQuery('SELECT installments FROM civicrm_contribution_recur WHERE id = %1',
+      [1 => [$contributions[0]['contribution_recur_id'], 'Integer']]));
+    $start = substr($contributions[0]['receive_date'], 0, 10);
+    $this->assertSame(date('Y-m-d', strtotime("$start +12 months -1 day")), $this->endDate($this->membershipId), 'the membership covers the whole period');
   }
 
 }

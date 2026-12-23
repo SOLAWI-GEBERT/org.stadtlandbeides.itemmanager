@@ -334,6 +334,11 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
           foreach ($membership['line_items'] as $line_item)
           {
 
+            // after a submit the periods of the chosen item are valid, not those of the preselected one
+            $chosen_item = (int)($this->_submitValues[$line_item['element_item_name']] ?? 0);
+            $period_options = $line_item['choices']['period_selection'][$chosen_item]
+                ?? $line_item['choices']['period_selection'][0];
+
             //Selection of the price item
             $this->add(
             'select',
@@ -369,7 +374,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                 'select',
                 $line_item['element_period_name'],
                 E::ts('Periods'),
-                $line_item['choices']['period_selection'][0], // list of options
+                $period_options, // list of options
                 TRUE, // is required
                 ['onchange'=>"UpdateSettings(CRM.$, CRM._,".
                         $membership['member_id'].",".$line_item['price_field_id'].",".
@@ -422,6 +427,8 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
     {
         // number of periods, start and type of the plan come from the booked items only
         $item_prototypes = array();
+        // periods the membership is extended by; more than the instalments with a period exception
+        $covered = 0;
         foreach ($membership['line_items'] as $line_item)
         {
             $choices = $line_item['choices'];
@@ -438,6 +445,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
             $periods = $line_periods;
             $startdate = $choices['period_data'][$item_id][$periods]['period_iso_start_on'] ?? '-';
+            $covered = max($covered, $choices['period_data'][$item_id][$periods]['covered_periods'] ?? $periods);
             $periodsIdx = $choices['periodtype'][$item_id];
             $fieldValueId = $choices['field_value_selection'][$item_id];
 
@@ -458,10 +466,11 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
         $period = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
         $valid = $period->get('id',$item_settings->itemmanager_periods_id);
 
-        $key = implode('|', [$membership['lastcontribution_id'], $periods, $startdate, $periodsIdx, (int)$period->reverse]);
+        $key = implode('|', [$membership['lastcontribution_id'], $periods, $covered, $startdate, $periodsIdx, (int)$period->reverse]);
         $plans[$key] ??= array(
             'lastcontribution_id' => $membership['lastcontribution_id'],
             'periods' => $periods,
+            'covered' => $covered,
             'startdate' => $startdate,
             'periodsIdx' => $periodsIdx,
             'reverse' => (bool)$period->reverse,
@@ -483,7 +492,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                 ? CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan::class
                 : CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan::class;
             $renewal = new $planclass($plan['memberships'][0]['member_id'], $plan['lastcontribution_id'],
-                $plan['periods'], $plan['startdate'], $plan['periodsIdx'], $plan['reverse']);
+                $plan['periods'], $plan['startdate'], $plan['periodsIdx'], $plan['reverse'], $plan['covered']);
 
             foreach ($plan['memberships'] as $member)
                 foreach ($member['items'] as $prototype)

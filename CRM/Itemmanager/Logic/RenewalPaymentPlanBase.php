@@ -128,6 +128,14 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
     protected $periods;
 
     /**
+     * Count of the periods the memberships are extended by. Differs from the
+     * count of the instalments ($periods) for items with a period exception.
+     *
+     * @var int
+     */
+    protected $membershipPeriods;
+
+    /**
      * Type of the periods.
      *
      * @var int
@@ -156,7 +164,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
    *
    * @param $lastMembershipID related membership for the renewal
    */
-  public function __construct($lastMembershipID,$lastContributionID,$periods,$newisodate, $periodsIdx=2, $reverse=FALSE) {
+  public function __construct($lastMembershipID,$lastContributionID,$periods,$newisodate, $periodsIdx=2, $reverse=FALSE, $membershipPeriods=NULL) {
 
 
       $this->lastMembershipID = $lastMembershipID;
@@ -168,6 +176,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
       $this->newPeriodStartOn = new DateTime($newisodate);
       $this->newPeriodStartOn->setTime(12,0);
       $this->periods = $periods;
+      $this->membershipPeriods = $membershipPeriods ?? $periods;
       $this->periodsIdx = $periodsIdx;
       $this->reverse = $reverse;
 
@@ -391,7 +400,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
       $new_end_date = clone $this->newPeriodStartOn;
     //overcome last period
-    $duration = $this->periods + $correction_selected;
+    $duration = $this->membershipPeriods + $correction_selected;
     $new_end_date->add(new DateInterval('P'.($duration).$period_selected));
     //go to the last day - 1
     $new_end_date->sub(new DateInterval('P1D'));

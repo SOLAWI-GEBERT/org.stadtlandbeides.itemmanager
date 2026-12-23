@@ -90,7 +90,8 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
           'currency' => $currentRecurContribution['currency'],
           'frequency_unit' => $currentRecurContribution['frequency_unit'],
           'frequency_interval' => $currentRecurContribution['frequency_interval'],
-          'installments' => $currentRecurContribution['installments'],
+          // a repaired plan keeps the number of the old plan, a renewed one gets its own
+          'installments' => $contributionParams ? $currentRecurContribution['installments'] : $this->periods,
           'contribution_status_id' => '2',
           'is_test' => $currentRecurContribution['is_test'],
           // ME-Auto-Renewal ist entfernt; verlängert wird nur über dieses Formular

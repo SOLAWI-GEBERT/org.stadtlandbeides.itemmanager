@@ -866,6 +866,22 @@ class CRM_Itemmanager_Util
 
 
     /**
+     * Number of instalments of an item: the periods of its period, or its own number (period exception).
+     *
+     * @param object $item item settings
+     * @param object $period
+     * @return int
+     */
+    public static function getInstallmentCount($item, $period): int
+    {
+        $count = (int)$period->periods;
+        if (!empty($item->enable_period_exception) && !$period->reverse)
+            $count = (int)$item->exception_periods;
+        return max(1, $count);
+    }
+
+
+    /**
      *  Add a choice to for getChoicesOfPricefieldsByFieldID with references to the price_field and price_field_value
      *
      * @param $choices
@@ -873,13 +889,14 @@ class CRM_Itemmanager_Util
      * @param $periodtype type of the range
      * @param $index
      * @param $periods
+     * @param $installments number of instalments, differs from $periods with a period exception
      * @param $start_on
      * @param bool $help
      * @param bool $new missing fieldvalues from the successor
      * @param bool $reverse periods are planed reverse
      */
     private static function addChoice(&$choices,$fielvaluedid,$periodidx,
-                                      $index,$periods,$start_on,$lastDate,
+                                      $index,$periods,$installments,$start_on,$lastDate,
                                         $help=false, $new = false, $reverse = false)
     {
 
@@ -929,7 +946,7 @@ class CRM_Itemmanager_Util
             $pricefieldvalue['help_pre'];
 
         //calculate the interval price
-        $summary_price = $reverse ?  $pricefieldvalue['amount']: $pricefieldvalue['amount']/$periods;
+        $summary_price = $reverse ?  $pricefieldvalue['amount']: $pricefieldvalue['amount']/$installments;
         $summary_display = self::formatLocaleMoney($summary_price);
         //just copy field data for info
         $active_on = CRM_Utils_Date::customFormat(date_create( $pricefield['active_on'])->format('Y-m-d'),
@@ -963,9 +980,11 @@ class CRM_Itemmanager_Util
         $choices['period_data'][$index] = array();
         $choices['period_selection'][$index] = array();
 
-        for ($i = $periods; $i > 0; $i--) {
+        for ($i = $installments; $i > 0; $i--) {
 
-            $duration = $i + $correction_selected;
+            // with a period exception each instalment covers its share of the whole period
+            $covered = $installments == $periods ? $i : max(1, (int) ceil($i * $periods / $installments));
+            $duration = $covered + $correction_selected;
             $end_date = new DateTime($year.'-'.$month.'-'.$new_day);
             $end_date->add(new DateInterval('P'.$duration.$period_selected));
             $end_date->sub(new DateInterval('P1D'));
@@ -974,6 +993,7 @@ class CRM_Itemmanager_Util
             $choices['period_selection'][$index][$i] = $i;
             $choices['period_data'][$index][$i] = array(
                 'period_iso_start_on' => $year.'-'.$month.'-'.$new_day,
+                'covered_periods' => $covered,
                 'period_start_on' => $start_formated,
                 'period_end_on' => $end_formated,
                 'active_on' => $active_on,
@@ -1142,10 +1162,12 @@ class CRM_Itemmanager_Util
             $itemmanager_period->period_type,
             0,
             $itemmanager_period->periods,
+            self::getInstallmentCount((object) $itemmanager_record, $itemmanager_period),
             $itemmanager_period->period_start_on,
             $lastDate,
             true,
-            true
+            true,
+            (bool)$itemmanager_period->reverse
         );
 
         $choices['itemmanager_selection'][1] = null;
@@ -1211,6 +1233,7 @@ class CRM_Itemmanager_Util
                 $old_period->period_type,
                 0,
                 $old_period->periods,
+                self::getInstallmentCount($old_item, $old_period),
                 $old_period->period_start_on,
                 $lastDate,
                 true,
@@ -1249,6 +1272,7 @@ class CRM_Itemmanager_Util
             $successor_period->period_type,
             0,
             $successor_period->periods,
+            self::getInstallmentCount($successor_item, $successor_period),
             $successor_period->period_start_on,
             $lastDate,
             true,
@@ -1263,6 +1287,7 @@ class CRM_Itemmanager_Util
             $old_period-> period_type,
             1,
             $old_period->periods,
+            self::getInstallmentCount($old_item, $old_period),
             $old_period->period_start_on,
             $lastDate,
             false,
