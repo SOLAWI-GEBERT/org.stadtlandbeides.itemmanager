@@ -107,6 +107,13 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
     protected $lastMembershipID;
 
     /**
+     * ID's of all memberships renewed with this plan.
+     *
+     * @var int[]
+     */
+    protected $membershipIDs = [];
+
+    /**
      * ID's for the last contribution of the past period.
      *
      * @var int
@@ -153,6 +160,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
 
       $this->lastMembershipID = $lastMembershipID;
+      $this->membershipIDs = [(int) $lastMembershipID];
       $this->lineItems = array();
       $this->listofPlannedDates = array();
       $this->lastContributionID = $lastContributionID;
@@ -361,7 +369,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
 
   /**
-   * Extend membership identified by given ID.
+   * Extend all memberships of this plan.
    *
    */
   protected function extendExistingMembership() {
@@ -387,11 +395,13 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
     //go to the last day - 1
     $new_end_date->sub(new DateInterval('P1D'));
 
-    $membership = new CRM_Member_DAO_Membership();
-    $membership->id = $this->lastMembershipID;
-    $membership->start_date = $this->newPeriodStartOn->format('Ymd');
-    $membership->end_date = $new_end_date->format('Ymd');
-    $membership->save();
+    foreach ($this->membershipIDs as $membershipID) {
+      $membership = new CRM_Member_DAO_Membership();
+      $membership->id = $membershipID;
+      $membership->start_date = $this->newPeriodStartOn->format('Ymd');
+      $membership->end_date = $new_end_date->format('Ymd');
+      $membership->save();
+    }
   }
 
 
@@ -401,12 +411,17 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
      *
      * @param $itemmanagerID
      * @param $quantity
+     * @param int|null $membershipID membership of the item, default: the membership of the plan
      * @throws API_Exception
      * @throws CRM_Core_Exception
      * @throws CiviCRM_API3_Exception
      * @throws \Civi\API\Exception\UnauthorizedException
      */
-  public function addLineItemPrototype($itemmanagerID,$quantity){
+  public function addLineItemPrototype($itemmanagerID,$quantity,$membershipID = NULL){
+
+      $membershipID = (int) ($membershipID ?? $this->lastMembershipID);
+      if (!in_array($membershipID, $this->membershipIDs, TRUE))
+          $this->membershipIDs[] = $membershipID;
 
       $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
       $valid=$manager_item->get('id',(int) $itemmanagerID);
@@ -435,7 +450,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
       if (($pricefieldvalue['membership_type_id'] ?? NULL) != 'NULL')
       {
           $entity = 'civicrm_membership';
-          $entity_id = $this->lastMembershipID;
+          $entity_id = $membershipID;
       }
       else
       {

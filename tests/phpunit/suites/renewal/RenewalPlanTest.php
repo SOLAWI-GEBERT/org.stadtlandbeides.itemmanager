@@ -267,4 +267,156 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $renewal->run();
   }
 
+  /**
+   * Two memberships in one plan: the last contribution holds the fee (first membership)
+   * and the option (second membership). Returns the second membership.
+   */
+  protected function shareContribution(): int {
+    $this->attachPaymentPlan();
+    $type = \Civi\Api4\MembershipType::get(FALSE)->addWhere('id', '=', $this->seedIds['membership_type'][0])->execute()->first();
+    unset($type['id']);
+    $typeId = \Civi\Api4\MembershipType::create(FALSE)->setValues(['name' => 'Unit Second ' . uniqid()] + $type)->execute()->first()['id'];
+    $second = (int) civicrm_api3('Membership', 'create', [
+      'contact_id' => $this->contactId,
+      'membership_type_id' => $typeId,
+      'status_id' => 'Current',
+    ])['id'];
+    CRM_Core_DAO::executeQuery(
+      "UPDATE civicrm_membership SET start_date = %1, end_date = %2, is_override = 1,
+         status_id = (SELECT id FROM civicrm_membership_status WHERE name = 'Current') WHERE contact_id = %3",
+      [1 => [date('Y-01-01'), 'String'], 2 => [date('Y-12-31'), 'String'], 3 => [$this->contactId, 'Integer']]);
+    CRM_Core_DAO::executeQuery('INSERT INTO civicrm_membership_payment (membership_id, contribution_id) VALUES (%1, %2)',
+      [1 => [$second, 'Integer'], 2 => [$this->lastContributionId, 'Integer']]);
+    $this->addOptionLine('civicrm_membership', $second);
+    return $second;
+  }
+
+  protected function addOptionLine(string $entityTable, int $entityId): void {
+    CRM_Core_DAO::executeQuery(
+      "INSERT INTO civicrm_line_item (entity_table, entity_id, contribution_id, price_field_id, label, qty, unit_price, line_total, price_field_value_id, financial_type_id)
+       SELECT %1, %2, %3, price_field_id, label, 1, 10, 10, id, financial_type_id FROM civicrm_price_field_value WHERE id = %4",
+      [
+        1 => [$entityTable, 'String'],
+        2 => [$entityId, 'Integer'],
+        3 => [$this->lastContributionId, 'Integer'],
+        4 => [$this->seedIds['price_field_value'][1], 'Integer'],
+      ]);
+  }
+
+  protected function openRenewForm(): CRM_Itemmanager_Form_RenewItemperiods {
+    $level = error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
+    $_REQUEST['cid'] = $_GET['cid'] = $this->contactId;
+    try {
+      $form = new CRM_Itemmanager_Form_RenewItemperiods();
+      $form->preProcess();
+    }
+    finally {
+      unset($_REQUEST['cid'], $_GET['cid']);
+      error_reporting($level);
+    }
+    return $form;
+  }
+
+  protected function submit(CRM_Itemmanager_Form_RenewItemperiods $form, array $values = []): void {
+    $form->controller = new class($values) {
+
+      public function __construct(private array $values) {}
+
+      public function exportValues() {
+        return $this->values;
+      }
+
+    };
+    $form->postProcess();
+  }
+
+  /** Price field values the dialog offers, by membership. */
+  protected function offered(CRM_Itemmanager_Form_RenewItemperiods $form): array {
+    $offered = array_map(fn($m) => array_map('intval', array_keys($m['line_items'])), $form->_memberships);
+    ksort($offered);
+    return $offered;
+  }
+
+  protected function errors(CRM_Itemmanager_Form_RenewItemperiods $form): array {
+    return (new ReflectionProperty($form, '_errormessages'))->getValue($form) ?? [];
+  }
+
+  protected function endDate(int $membershipId): string {
+    return (string) CRM_Core_DAO::singleValueQuery('SELECT end_date FROM civicrm_membership WHERE id = %1', [1 => [$membershipId, 'Integer']]);
+  }
+
+  public function testTwoMembershipsOfOneContributionAreRenewedInOnePlan(): void {
+    $second = $this->shareContribution();
+    [$fee, $option] = array_map('intval', array_slice($this->seedIds['price_field_value'], 0, 2));
+
+    $form = $this->openRenewForm();
+    $this->assertSame([], $this->errors($form));
+    $this->assertSame([$this->membershipId => [$fee], $second => [$option]], $this->offered($form), 'every item once, under its own membership');
+
+    $before = [$this->endDate($this->membershipId), $this->endDate($second)];
+    $this->submit($form);
+
+    $contributions = $this->newContributions();
+    $this->assertCount(12, $contributions);
+    $this->assertCount(1, array_unique(array_column($contributions, 'contribution_recur_id')), 'one new plan');
+    foreach ($contributions as $contribution) {
+      $owners = array_column($this->lineItems((int) $contribution['id']), 'entity_id', 'price_field_value_id');
+      $this->assertEquals([$fee => $this->membershipId, $option => $second], $owners);
+      $this->assertEquals(2, CRM_Core_DAO::singleValueQuery(
+        'SELECT COUNT(DISTINCT membership_id) FROM civicrm_membership_payment WHERE contribution_id = %1', [1 => [$contribution['id'], 'Integer']]));
+    }
+    $this->assertGreaterThan($before[0], $this->endDate($this->membershipId));
+    $this->assertSame($this->endDate($this->membershipId), $this->endDate($second), 'both memberships are extended');
+  }
+
+  public function testSkippedMembershipIsNotRenewedWithTheOther(): void {
+    $second = $this->shareContribution();
+    $end = $this->endDate($second);
+    $form = $this->openRenewForm();
+    $line = reset($form->_memberships[$second]['line_items']);
+    $this->submit($form, [$line['element_quantity_name'] => '0']);
+
+    $contributions = $this->newContributions();
+    $this->assertCount(12, $contributions);
+    $this->assertSame([(string) $this->membershipId], array_map('strval', array_column($this->lineItems((int) $contributions[0]['id']), 'entity_id')));
+    $this->assertSame($end, $this->endDate($second));
+  }
+
+  public function testCancelledMembershipDoesNotPassItsItemsOn(): void {
+    $second = $this->shareContribution();
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_membership SET status_id = (SELECT id FROM civicrm_membership_status WHERE name = 'Deceased') WHERE id = %1",
+      [1 => [$second, 'Integer']]);
+    $this->assertSame([$this->membershipId => [(int) $this->seedIds['price_field_value'][0]]], $this->offered($this->openRenewForm()));
+  }
+
+  public function testItemsWithoutMembershipAreOfferedOnceAndEmptyMembershipIsReported(): void {
+    $second = $this->shareContribution();
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_line_item SET entity_table = 'civicrm_contribution', entity_id = contribution_id WHERE entity_table = 'civicrm_membership' AND entity_id = %1 AND contribution_id = %2",
+      [1 => [$second, 'Integer'], 2 => [$this->lastContributionId, 'Integer']]);
+    $form = $this->openRenewForm();
+    $offered = array_filter($this->offered($form));
+    $all = array_merge(...array_values($offered));
+    sort($all);
+    $this->assertSame(array_map('intval', array_slice($this->seedIds['price_field_value'], 0, 2)), $all, 'no item is lost or offered twice');
+    if (count($offered) === 1) {
+      $this->assertCount(1, $this->errors($form), 'the membership without items is reported');
+    }
+  }
+
+  public function testMixedPriceSetsAreRejectedAcrossMembershipsOfOnePlan(): void {
+    $second = $this->shareContribution();
+    $form = $this->openRenewForm();
+    $values = [];
+    $set = 4;
+    foreach ([$this->membershipId, $second] as $id) {
+      $line = reset($form->_memberships[$id]['line_items']);
+      $values += [$line['element_hidden_name'] => $set++, $line['element_new_hidden_name'] => 0, $line['element_quantity_name'] => '1'];
+    }
+    $this->assertArrayHasKey($line['element_item_name'], (array) CRM_Itemmanager_Form_RenewItemperiods::checkIntegrityRule($values, [], $form));
+
+    // a skipped membership is not part of the plan
+    $values[$line['element_quantity_name']] = '0';
+    $this->assertTrue(CRM_Itemmanager_Form_RenewItemperiods::checkIntegrityRule($values, [], $form));
+  }
+
 }

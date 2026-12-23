@@ -135,6 +135,10 @@ msgid "Membership \"%1\": Could not retrieve line items for contribution %2."
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/RenewItemperiods.php
+msgid "Membership \"%1\": The latest contribution %2 has no items of this membership. It will not be renewed."
+msgstr ""
+
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "Membership \"%1\": No line items found for the latest contribution %2."
 msgstr ""
 

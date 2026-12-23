@@ -45,6 +45,11 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                 'return' => 'id',
             ]);
 
+            // Memberships can share a contribution: every item is offered once, under the membership it belongs to
+            $offered_membership_ids = array_map(fn($m) => (int) $m['memberdata']['id'], $member_array['values']);
+            // per contribution: successor items (item manager ids) which are already offered
+            $reflists = array();
+
             //Create a logical form reference
             foreach ($member_array['values'] as $membership) {
                 // Skip disabled or deceased memberships
@@ -96,10 +101,19 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                     }
 
 
+                    // The first membership of a contribution also takes the items without a membership of their own
+                    $takes_unowned = !isset($reflists[$lastid]);
+                    $reflists[$lastid] ??= array();
+                    $reflist = &$reflists[$lastid];
+
                     $linelist = array();
-                    $reflist = array();
+                    $has_own_items = FALSE;
                     foreach ($linerecords as $lineitem) {
                         if (!is_array($lineitem) || empty($lineitem['linedata'])) continue;
+
+                        $is_own = self::belongsToMembership($lineitem['linedata'], (int) $membership['memberdata']['id'],
+                            $offered_membership_ids, $takes_unowned);
+                        $has_own_items = $has_own_items || $is_own;
 
                         //get the itemmanager records
                         $choices = CRM_Itemmanager_Util::getChoicesOfPricefieldsByFieldID(
@@ -116,6 +130,8 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                         if (count($choices['itemmanager_selection']) > 0) {
                             $reflist[$choices['itemmanager_selection'][0]] = TRUE;
                         }
+
+                        if (!$is_own) continue;
 
                         if (empty($choices['period_data'][0])) {
                             $pfvId = $lineitem['linedata']['price_field_value_id'];
@@ -161,6 +177,10 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                             'bidding' => $item_settings->bidding == TRUE,
                         );
                         $linelist[$lineitem['linedata']['price_field_value_id']] = $linecollection;
+                    }
+
+                    if (!$has_own_items) {
+                        $this->_errormessages[] = E::ts('Membership "%1": The latest contribution %2 has no items of this membership. It will not be renewed.', [1 => $memberName, 2 => $lastid]);
                     }
 
                     // add missing line items
@@ -239,6 +259,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                                     'bidding' => $item_settings->bidding == TRUE,
                                 );
                                 $linelist[$pricefieldvalue['id']] = $linecollection;
+                                $reflist[$item_setting['id']] = TRUE;
 
                             }
 
@@ -285,6 +306,17 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
         $this->assign('errormessages',$this->_errormessages);
         parent::preProcess();
     }//public function preProcess()
+
+    /**
+     * Decides whether a line item is renewed with the given membership.
+     *
+     * Items of another membership of the dialog (also of a cancelled one) stay out. Items without a membership,
+     * or of a membership the dialog does not know, go to the first membership of the contribution.
+     */
+    private static function belongsToMembership(array $line, int $membershipId, array $knownMembershipIds, bool $takesUnowned): bool {
+        $owner = $line['entity_table'] === 'civicrm_membership' ? (int) ($line['entity_id'] ?? 0) : 0;
+        return $owner === $membershipId || ($takesUnowned && !in_array($owner, $knownMembershipIds, TRUE));
+    }
 
     /**
      * Create Form
@@ -383,6 +415,8 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
   public function postProcess() {
     $formvalues = $this->controller->exportValues($this->_name);
+    // Memberships of the same contribution with the same new period are renewed in one common plan
+    $plans = array();
 
     foreach ($this->_memberships as $membership)
     {
@@ -450,51 +484,49 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
         if(count($item_prototypes)>0)
         {
-            try {
-
-                if ($periods == 1) {
-                    //Single Installments
-                    $singleInstallmentRenewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan($membership['member_id'],
-                        $membership['lastcontribution_id'], $periods, $startdate, $periodsIdx, (bool)$period->reverse);
-
-                    foreach ($item_prototypes as $prototype)
-                    {
-                        $singleInstallmentRenewal->addLineItemPrototype($prototype['manager_id'], $prototype['quantity']);
-                    }
-
-                    $singleInstallmentRenewal->run();
-
-
-                } else {
-
-                    //Multiple Installments
-                    $multipleInstallmentRenewal = new CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan($membership['member_id'],
-                        $membership['lastcontribution_id'],$periods, $startdate, $periodsIdx, (bool)$period->reverse);
-
-                    foreach ($item_prototypes as $prototype) {
-                        $multipleInstallmentRenewal->addLineItemPrototype($prototype['manager_id'], $prototype['quantity']);
-                    }
-
-                   $multipleInstallmentRenewal->run();
-
-                }
-
-                $this->processSuccess(E::ts('Membership "%1" has been updated.', [1 => $membership['name']]));
-
-            }
-        catch (CRM_Core_Exception $e) {
-            $this->processError(
-                E::ts('Membership "%1" could not be updated.', [1 => $membership['name']]),
-                $e->getMessage(),
-                E::ts('Update Membership'));
-        }
-
+            $key = implode('|', [$membership['lastcontribution_id'], $periods, $startdate, $periodsIdx, (int)$period->reverse]);
+            $plans[$key] ??= array(
+                'lastcontribution_id' => $membership['lastcontribution_id'],
+                'periods' => $periods,
+                'startdate' => $startdate,
+                'periodsIdx' => $periodsIdx,
+                'reverse' => (bool)$period->reverse,
+                'memberships' => array(),
+            );
+            $plans[$key]['memberships'][] = array(
+                'member_id' => $membership['member_id'],
+                'name' => $membership['name'],
+                'items' => $item_prototypes,
+            );
         }
 
     }//foreach ($this->_memberships as $membership)
 
+    foreach ($plans as $plan)
+    {
+        $names = implode(', ', array_column($plan['memberships'], 'name'));
+        try {
+            $planclass = $plan['periods'] == 1
+                ? CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan::class
+                : CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan::class;
+            $renewal = new $planclass($plan['memberships'][0]['member_id'], $plan['lastcontribution_id'],
+                $plan['periods'], $plan['startdate'], $plan['periodsIdx'], $plan['reverse']);
 
+            foreach ($plan['memberships'] as $member)
+                foreach ($member['items'] as $prototype)
+                    $renewal->addLineItemPrototype($prototype['manager_id'], $prototype['quantity'], $member['member_id']);
 
+            $renewal->run();
+
+            $this->processSuccess(E::ts('Membership "%1" has been updated.', [1 => $names]));
+        }
+        catch (CRM_Core_Exception $e) {
+            $this->processError(
+                E::ts('Membership "%1" could not be updated.', [1 => $names]),
+                $e->getMessage(),
+                E::ts('Update Membership'));
+        }
+    }
 
     parent::postProcess();
 
@@ -505,15 +537,26 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
      * If your form requires special validation, add one or more callbacks here
      */
     public function addRules() {
-        $this->addFormRule(array('CRM_Itemmanager_Form_RenewItemperiods', 'checkIntegrityRule'));
+        $this->addFormRule(array('CRM_Itemmanager_Form_RenewItemperiods', 'checkIntegrityRule'), $this);
     }
 
     /**
-     * We validate, that the pricefields for one membership are not mixed
+     * We validate, that the pricefields for one membership are not mixed.
+     * Memberships of the same contribution get one common plan, so they are checked together.
      */
-    public static function checkIntegrityRule($values) {
+    public static function checkIntegrityRule($values, $files = NULL, $form = NULL) {
         $errors = array();
         $keys = array_keys($values);
+
+        // memberships with at least one booked item, skipped ones (all quantities 0) do not enter the common plan
+        $booked = array();
+        foreach ($values as $key => $value)
+            if (preg_match('/^member_(\d+)_item_\d+_quantity_/', $key, $match) and (float)$value != 0.0)
+                $booked[$match[1]] = TRUE;
+        $plan_of = function ($member_id) use ($form, $booked) {
+            $contribution_id = $form instanceof self ? ($form->_memberships[$member_id]['lastcontribution_id'] ?? NULL) : NULL;
+            return ($contribution_id and isset($booked[$member_id])) ? 'contribution_' . $contribution_id : $member_id;
+        };
         $items = array();
         $periods = array();
         foreach ($keys as $key) {
@@ -522,16 +565,17 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                 if(count($split)==5 and $split[4] == 'hidden')
                 {
                     if($values[$key] == "") continue;
+                    $plan = $plan_of($split[1]);
 
                     //Decide here, if pricesets are equal
-                    if(!isset($items[$split[1]]))
+                    if(!isset($items[$plan]))
                     {
-                        $items[$split[1]] = $values[$key];
+                        $items[$plan] = $values[$key];
                     }
                     else
                     {
                         //check if all pricesets are equal
-                        if($items[$split[1]] != $values[$key])
+                        if($items[$plan] != $values[$key])
                         {
                             $new = $values[$split[0].'_'.$split[1].'_'.$split[2].'_'.$split[3].'_new_hidden'] == 1;
 

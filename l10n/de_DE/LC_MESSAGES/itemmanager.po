@@ -203,6 +203,10 @@ msgstr ""
 "werden."
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
+msgid "Membership \"%1\": The latest contribution %2 has no items of this membership. It will not be renewed."
+msgstr "Mitgliedschaft \"%1\": Die letzte Zuwendung %2 enthält keine Posten dieser Mitgliedschaft. Sie wird nicht verlängert."
+
+#: CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "Membership \"%1\": No line items found for the latest contribution %2."
 msgstr ""
 "Mitgliedschaft \"%1\": Keine Posten in der letzten Zuwendung %2 gefunden."
