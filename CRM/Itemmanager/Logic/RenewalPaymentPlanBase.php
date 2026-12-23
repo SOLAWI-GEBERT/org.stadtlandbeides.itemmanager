@@ -282,10 +282,11 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
           throw new CRM_Core_Exception(implode(";\n", $exceptions));
       }
 
-      $transaction = new CRM_Core_Transaction();
+      $transaction = new CRM_Core_Transaction(TRUE);
       try {
           $this->renew();
-      } catch (CRM_Core_Exception $e) {
+      } catch (\Throwable $e) {
+        // every error: an open transaction would otherwise be committed with half of the plan
         $transaction->rollback();
         $exceptions[] = "An error occurred renewing a payment plan: " . $e->getMessage();
       }

@@ -420,58 +420,35 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
     foreach ($this->_memberships as $membership)
     {
+        // number of periods, start and type of the plan come from the booked items only
         $item_prototypes = array();
-        $startdate ="";
-        $periods = 0;
         foreach ($membership['line_items'] as $line_item)
         {
-
             $choices = $line_item['choices'];
-            $quantity = $line_item['last_qty'];
-            $periods = $choices['period_selection'][0][max(
-                array_keys($choices['period_selection'][0]))];
-            $periodsIdx = $choices['periodtype'][0];
-            $item_id = 0;
-            $fieldValueId = $choices['field_value_selection'][0];
-            $startdate = $choices['period_data'][0][max(
-                array_keys($choices['period_data']))]['period_iso_start_on'];
-            $manager_id = $choices['itemmanager_selection'][0];
-
-            if(isset($formvalues[$line_item['element_item_name']]))
-            {
-                $item_id = (int)$formvalues[$line_item['element_item_name']];
-                $id = $choices['field_value_selection'][$item_id];
-                //break here if the empty is chosen
-                if(!isset($id))
-                    continue;
-
-                $fieldValueId = $id;
-                $startdate = $choices['period_data'][$item_id][max(
-                    array_keys($choices['period_data']))]['period_iso_start_on'];
-                $manager_id = $choices['itemmanager_selection'][$item_id];
-
-
-            }
-
-            if(isset($formvalues[$line_item['element_quantity_name']]))
-            {
-                $quantity = (float)$formvalues[$line_item['element_quantity_name']];
-            }
-
-            if(isset($formvalues[$line_item['element_period_name']]))
-            {
-                $periods = (int)$formvalues[$line_item['element_period_name']];
-                $startdate = $choices['period_data'][$item_id][$periods]['period_iso_start_on'];
-            }
-
-            if($quantity == 0.0 or $periods == 0)
+            $item_id = (int)($formvalues[$line_item['element_item_name']] ?? 0);
+            //skip if the empty item is chosen
+            if(!isset($choices['field_value_selection'][$item_id]))
                 continue;
 
+            $line_periods = (int)($formvalues[$line_item['element_period_name']]
+                ?? max(array_keys($choices['period_selection'][$item_id])));
+            $quantity = (float)($formvalues[$line_item['element_quantity_name']] ?? $line_item['last_qty']);
+            if($quantity == 0.0 or $line_periods == 0)
+                continue;
+
+            $periods = $line_periods;
+            $startdate = $choices['period_data'][$item_id][$periods]['period_iso_start_on'] ?? '-';
+            $periodsIdx = $choices['periodtype'][$item_id];
+            $fieldValueId = $choices['field_value_selection'][$item_id];
+
             $item_prototypes[] = array(
-                'manager_id'=> (int)$manager_id,
-                 'quantity' => $quantity,
+                'manager_id'=> (int)$choices['itemmanager_selection'][$item_id],
+                'quantity' => $quantity,
             );
         }
+
+        if(count($item_prototypes) == 0)
+            continue;
 
         //get the itemmanager records
         $item_settings = new CRM_Itemmanager_BAO_ItemmanagerSettings();
@@ -481,24 +458,20 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
         $period = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
         $valid = $period->get('id',$item_settings->itemmanager_periods_id);
 
-
-        if(count($item_prototypes)>0)
-        {
-            $key = implode('|', [$membership['lastcontribution_id'], $periods, $startdate, $periodsIdx, (int)$period->reverse]);
-            $plans[$key] ??= array(
-                'lastcontribution_id' => $membership['lastcontribution_id'],
-                'periods' => $periods,
-                'startdate' => $startdate,
-                'periodsIdx' => $periodsIdx,
-                'reverse' => (bool)$period->reverse,
-                'memberships' => array(),
-            );
-            $plans[$key]['memberships'][] = array(
-                'member_id' => $membership['member_id'],
-                'name' => $membership['name'],
-                'items' => $item_prototypes,
-            );
-        }
+        $key = implode('|', [$membership['lastcontribution_id'], $periods, $startdate, $periodsIdx, (int)$period->reverse]);
+        $plans[$key] ??= array(
+            'lastcontribution_id' => $membership['lastcontribution_id'],
+            'periods' => $periods,
+            'startdate' => $startdate,
+            'periodsIdx' => $periodsIdx,
+            'reverse' => (bool)$period->reverse,
+            'memberships' => array(),
+        );
+        $plans[$key]['memberships'][] = array(
+            'member_id' => $membership['member_id'],
+            'name' => $membership['name'],
+            'items' => $item_prototypes,
+        );
 
     }//foreach ($this->_memberships as $membership)
 
@@ -520,7 +493,9 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
             $this->processSuccess(E::ts('Membership "%1" has been updated.', [1 => $names]));
         }
-        catch (CRM_Core_Exception $e) {
+        catch (\Throwable $e) {
+            // the other plans of the contact are still renewed
+            Civi::log()->error('Itemmanager renewal failed: ' . $e->getMessage(), ['exception' => $e]);
             $this->processError(
                 E::ts('Membership "%1" could not be updated.', [1 => $names]),
                 $e->getMessage(),
@@ -550,9 +525,15 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
         // memberships with at least one booked item, skipped ones (all quantities 0) do not enter the common plan
         $booked = array();
+        // items with quantity 0 are not booked, their period count does not matter
+        $unbooked_items = array();
         foreach ($values as $key => $value)
-            if (preg_match('/^member_(\d+)_item_\d+_quantity_/', $key, $match) and (float)$value != 0.0)
-                $booked[$match[1]] = TRUE;
+            if (preg_match('/^(member_(\d+)_item_\d+)_quantity_/', $key, $match)) {
+                if ((float)$value != 0.0)
+                    $booked[$match[2]] = TRUE;
+                else
+                    $unbooked_items[$match[1]] = TRUE;
+            }
         $plan_of = function ($member_id) use ($form, $booked) {
             $contribution_id = $form instanceof self ? ($form->_memberships[$member_id]['lastcontribution_id'] ?? NULL) : NULL;
             return ($contribution_id and isset($booked[$member_id])) ? 'contribution_' . $contribution_id : $member_id;
@@ -593,7 +574,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
                 if(count($split)==6 and $split[4] == 'period')
                 {
-                    if(($values[$key])==0) continue;
+                    if(($values[$key])==0 or isset($unbooked_items[implode('_', array_slice($split, 0, 4))])) continue;
 
                     //Decide here, if pricesets are equal
                     if(!isset($periods [$split[1]]))

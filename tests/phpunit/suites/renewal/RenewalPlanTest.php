@@ -419,4 +419,90 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $this->assertTrue(CRM_Itemmanager_Form_RenewItemperiods::checkIntegrityRule($values, [], $form));
   }
 
+  /** The membership of the seed is current and has fee and option in its last contribution. */
+  protected function currentMembershipWithOption(): void {
+    $this->attachPaymentPlan();
+    CRM_Core_DAO::executeQuery(
+      "UPDATE civicrm_membership SET start_date = %1, end_date = %2, is_override = 1,
+         status_id = (SELECT id FROM civicrm_membership_status WHERE name = 'Current') WHERE id = %3",
+      [1 => [date('Y-01-01'), 'String'], 2 => [date('Y-12-31'), 'String'], 3 => [$this->membershipId, 'Integer']]);
+    $this->addOptionLine('civicrm_membership', $this->membershipId);
+  }
+
+  /** Dialog line of a seeded price field value. */
+  protected function dialogLine(CRM_Itemmanager_Form_RenewItemperiods $form, int $index): array {
+    return $form->_memberships[$this->membershipId]['line_items'][(int) $this->seedIds['price_field_value'][$index]];
+  }
+
+  /** H42: an item which is not booked must not set the number of periods and the start. */
+  public function testPeriodsComeFromTheBookedItems(): void {
+    $this->currentMembershipWithOption();
+    foreach ([0, 1] as $unbooked) {
+      foreach ([['element_period_name', '0'], ['element_quantity_name', '0']] as [$field, $value]) {
+        $known = count($this->newContributions());
+        $form = $this->openRenewForm();
+        $skip = $this->dialogLine($form, $unbooked);
+        $keep = $this->dialogLine($form, 1 - $unbooked);
+        $this->submit($form, [$skip['element_period_name'] => '5', $keep['element_period_name'] => '3', $keep['element_quantity_name'] => '1', $skip[$field] => $value]);
+        $new = array_slice($this->newContributions(), $known);
+        $this->assertCount(3, $new, "item $unbooked skipped by $field: three instalments of the booked item");
+        foreach ($new as $contribution) {
+          $this->assertEquals([$this->seedIds['price_field_value'][1 - $unbooked]], array_column($this->lineItems((int) $contribution['id']), 'price_field_value_id'));
+        }
+        CRM_Core_DAO::executeQuery('UPDATE civicrm_membership SET end_date = %1 WHERE id = %2',
+          [1 => [date('Y-12-31'), 'String'], 2 => [$this->membershipId, 'Integer']]);
+        foreach ($new as $contribution) {
+          civicrm_api3('Contribution', 'delete', ['id' => $contribution['id']]);
+        }
+      }
+    }
+  }
+
+  public function testUnbookedItemMayHaveAnotherPeriodCount(): void {
+    $values = ['member_1_item_10_period_100' => '6', 'member_1_item_20_period_200' => '12', 'member_1_item_10_quantity_100' => '1'];
+    $this->assertTrue(CRM_Itemmanager_Form_RenewItemperiods::checkIntegrityRule($values + ['member_1_item_20_quantity_20' => '0']));
+    $this->assertIsArray(CRM_Itemmanager_Form_RenewItemperiods::checkIntegrityRule($values + ['member_1_item_20_quantity_20' => '1']));
+  }
+
+  public function testFailingPlanIsReportedAndTheOtherMembershipStillRenewed(): void {
+    $second = $this->shareContribution();
+    $ends = [$this->endDate($this->membershipId), $this->endDate($second)];
+    $form = $this->openRenewForm();
+    foreach ($form->_memberships[$this->membershipId]['line_items'] as &$line) {
+      foreach ($line['choices']['period_data'][0] as &$data) {
+        $data['period_iso_start_on'] = '-';
+      }
+    }
+    unset($line, $data);
+    CRM_Core_Session::singleton()->getStatus(TRUE);
+    $this->submit($form);
+
+    $this->assertSame($ends[0], $this->endDate($this->membershipId));
+    $this->assertGreaterThan($ends[1], $this->endDate($second));
+    $this->assertCount(12, $this->newContributions());
+    $this->assertContains('error', array_column(CRM_Core_Session::singleton()->getStatus(TRUE) ?: [], 'type'));
+  }
+
+  public function testAnyErrorRollsTheRenewalBack(): void {
+    $end = $this->endDate($this->membershipId);
+    $renewal = new class($this->membershipId, $this->lastContributionId, 12, date('Y-01-01', strtotime('+1 year')), 2) extends CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
+
+      public function renew() {
+        $this->extendExistingMembership();
+        throw new TypeError('broken');
+      }
+
+      public function clone($contributionParams) {}
+
+    };
+    try {
+      $renewal->run();
+      $this->fail('the error is not reported');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertStringContainsString('broken', $e->getMessage());
+    }
+    $this->assertSame($end, $this->endDate($this->membershipId), 'nothing is written');
+  }
+
 }
