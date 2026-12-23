@@ -224,67 +224,66 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
   }
 
   /**
-   * Count line items with the same price_field_value_id
-   * across contributions from the current one onwards.
+   * FROM/WHERE part and parameters for the line items the edit can be applied
+   * to: same price_field_value_id, same contact and - if the edited line belongs
+   * to a membership - no line of another membership; contributions from the
+   * current one onwards. Used for counting and for applying, so that the number
+   * shown in the form is the number of line items changed.
+   *
+   * @return array [string $sql, array $params]
    */
-  private function countFutureLineItems() {
-    if (empty($this->_lineitemInfo['price_field_value_id'])) {
-      return 0;
-    }
-    $receiveDate = CRM_Core_DAO::getFieldValue(
-      'CRM_Contribute_DAO_Contribution',
-      $this->_lineitemInfo['contribution_id'],
-      'receive_date'
+  private function getFutureLineItemsQuery(): array {
+    $contribution = CRM_Core_DAO::executeQuery(
+      'SELECT contact_id, receive_date FROM civicrm_contribution WHERE id = %1',
+      [1 => [(int) $this->_lineitemInfo['contribution_id'], 'Integer']]
     );
-    $query = "
-      SELECT COUNT(DISTINCT li.id)
+    $contribution->fetch();
+    $sql = "
       FROM civicrm_line_item li
       INNER JOIN civicrm_contribution c ON li.contribution_id = c.id
       WHERE li.price_field_value_id = %1
       AND li.id != %2
       AND c.receive_date >= %3
       AND c.contribution_status_id = %4
+      AND c.contact_id = %5
     ";
-    return (int) CRM_Core_DAO::singleValueQuery($query, [
+    $params = [
       1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
       2 => [(int) $this->_id, 'Integer'],
-      3 => [$receiveDate, 'String'],
-      // Only open instalments: paid or already submitted (In Progress) ones stay untouched (H2)
+      3 => [$contribution->receive_date, 'String'],
+      // Only open instalments: paid or already submitted (In Progress) ones stay untouched
       4 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'), 'Integer'],
-    ]);
+      5 => [(int) $contribution->contact_id, 'Integer'],
+    ];
+    if (($this->_lineitemInfo['entity_table'] ?? '') === 'civicrm_membership' && !empty($this->_lineitemInfo['entity_id'])) {
+      $sql .= " AND (li.entity_table <> 'civicrm_membership' OR li.entity_id = %6)";
+      $params[6] = [(int) $this->_lineitemInfo['entity_id'], 'Integer'];
+    }
+    return [$sql, $params];
   }
 
   /**
-   * Apply the same edit (label, unit_price, qty, financial_type, tax)
-   * to all line items with the same price_field_value_id
-   * from the current contribution onwards.
+   * Count the line items the edit can be applied to.
+   */
+  private function countFutureLineItems() {
+    if (empty($this->_lineitemInfo['price_field_value_id'])) {
+      return 0;
+    }
+    [$sql, $params] = $this->getFutureLineItemsQuery();
+    return (int) CRM_Core_DAO::singleValueQuery('SELECT COUNT(DISTINCT li.id)' . $sql, $params);
+  }
+
+  /**
+   * Apply the same edit (label, unit_price, qty, financial_type, tax) to the
+   * line items of the same member from the current contribution onwards.
    */
   private function applyToFutureContributions($params) {
     if (empty($this->_lineitemInfo['price_field_value_id'])) {
       return;
     }
 
-    $receiveDate = CRM_Core_DAO::getFieldValue(
-      'CRM_Contribute_DAO_Contribution',
-      $this->_lineitemInfo['contribution_id'],
-      'receive_date'
-    );
-    $query = "
-      SELECT li.id AS line_id, li.contribution_id
-      FROM civicrm_line_item li
-      INNER JOIN civicrm_contribution c ON li.contribution_id = c.id
-      WHERE li.price_field_value_id = %1
-      AND li.id != %2
-      AND c.receive_date >= %3
-      AND c.contribution_status_id = %4
-    ";
-    $dao = CRM_Core_DAO::executeQuery($query, [
-      1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
-      2 => [(int) $this->_id, 'Integer'],
-      3 => [$receiveDate, 'String'],
-      // Only open instalments: paid or already submitted (In Progress) ones stay untouched (H2)
-      4 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'), 'Integer'],
-    ]);
+    [$sql, $queryParams] = $this->getFutureLineItemsQuery();
+    $dao = CRM_Core_DAO::executeQuery('SELECT li.id AS line_id, li.contribution_id' . $sql, $queryParams);
 
     $line_item_table = CRM_Price_DAO_LineItem::getTableName();
     $contribution_table = CRM_Contribute_DAO_Contribution::getTableName();

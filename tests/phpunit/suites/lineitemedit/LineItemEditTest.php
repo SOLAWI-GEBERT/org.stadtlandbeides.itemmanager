@@ -810,6 +810,55 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $this->assertEquals(3, (int) $item2['qty']);
   }
 
+  /**
+   * H1: other members with the same price keep their instalments, and so does
+   * another membership of the same contact. The number shown in the form is the
+   * number of instalments changed.
+   */
+  public function testApplyToFutureContributionsOnlyChangesTheSameMembership(): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $receiveDate = CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $this->seedIds['order'][0], 'receive_date');
+    $later = function (int $days) use ($receiveDate) {
+      return date('Y-m-d', strtotime($receiveDate . " +$days days"));
+    };
+    $otherMember = (int) civicrm_api3('Contact', 'create', [
+      'contact_type' => 'Individual', 'first_name' => 'Other', 'last_name' => 'Member',
+    ])['id'];
+
+    $own = [$this->createFutureOrder($later(30)), $this->createFutureOrder($later(60))];
+    $foreign = [
+      'other member' => $this->createFutureOrder($later(30), $otherMember),
+      'other membership' => $this->createFutureOrder($later(30), NULL, TRUE),
+    ];
+    $seededMembership = (int) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'entity_id']);
+    $this->assertNotSame($seededMembership, (int) $this->getLineItemByContributionId($foreign['other membership'])['entity_id']);
+
+    $form = $this->createFormDouble($lineItemId);
+    $this->assertSame(2, $form->publicCountFutureLineItems());
+    $form->publicApplyToFutureContributions([
+      'id' => $lineItemId,
+      'label' => 'Only mine',
+      'qty' => 1,
+      'unit_price' => CRM_Itemmanager_Util::toMachineMoney(50),
+      'line_total' => CRM_Itemmanager_Util::toMachineMoney(50),
+      'tax_amount' => CRM_Itemmanager_Util::toMachineMoney(0),
+      'financial_type_id' => $this->seedIds['financial_type'][0],
+    ]);
+
+    $total = function (int $contributionId) {
+      return (float) CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $contributionId, 'total_amount', 'id', TRUE);
+    };
+    foreach ($own as $id) {
+      $this->assertSame('Only mine', $this->getLineItemByContributionId($id)['label']);
+      $this->assertEquals(50.0, $total($id));
+    }
+    foreach ($foreign as $what => $id) {
+      $this->assertNotSame('Only mine', $this->getLineItemByContributionId($id)['label'], $what);
+      $this->assertEquals(100.0, (float) $this->getLineItemByContributionId($id)['line_total'], $what);
+      $this->assertEquals(100.0, $total($id), $what);
+    }
+  }
+
   // ── Group G: buildQuickForm() ─────────────────────────────────────────
 
   public function testBuildQuickFormAddsExpectedFields(): void {
@@ -909,8 +958,13 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     return $form;
   }
 
-  private function createFutureOrder(string $receiveDate): int {
-    $contactId = $this->seedIds['member_contact'][0];
+  /**
+   * Instalment of the given date. By default for the seeded member and the
+   * seeded membership, like the instalments of one payment plan.
+   */
+  private function createFutureOrder(string $receiveDate, ?int $contactId = NULL, bool $ownMembership = FALSE): int {
+    $seededMember = $contactId === NULL;
+    $contactId = $contactId ?? $this->seedIds['member_contact'][0];
     $priceFieldId = $this->seedIds['price_field'][0];
     $priceFieldValueId = $this->seedIds['price_field_value'][0];
     $financialTypeId = $this->seedIds['financial_type'][0];
@@ -944,6 +998,14 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     ]);
 
     $contribId = (int) $order['id'];
+    if ($seededMember && !$ownMembership) {
+      // Order.create makes a membership per order; instalments share one
+      CRM_Core_DAO::executeQuery(
+        'UPDATE civicrm_line_item li INNER JOIN civicrm_line_item seeded ON seeded.id = %1
+         SET li.entity_table = seeded.entity_table, li.entity_id = seeded.entity_id WHERE li.contribution_id = %2',
+        [1 => [$this->getSeededLineItemId(), 'Integer'], 2 => [$contribId, 'Integer']]
+      );
+    }
     $this->contributionIds[] = $contribId;
     return $contribId;
   }
