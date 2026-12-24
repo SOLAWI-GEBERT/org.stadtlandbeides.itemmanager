@@ -874,6 +874,115 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $this->assertSame('Pending', $contribution['contribution_status_id:name']);
   }
 
+  /** Financial type with 19 % sales tax. */
+  private function taxedFinancialType(): int {
+    Civi::settings()->set('invoicing', TRUE);
+    $account = \Civi\Api4\FinancialAccount::create(FALSE)->setValues(['name' => 'Unit Tax ' . uniqid(), 'financial_account_type_id:name' => 'Liability',
+      'is_tax' => TRUE, 'tax_rate' => 19, 'is_active' => TRUE, 'contact_id' => 1])->execute()->first()['id'];
+    $type = \Civi\Api4\FinancialType::create(FALSE)->setValues(['name' => 'Unit Taxed ' . uniqid(), 'is_active' => TRUE])->execute()->first()['id'];
+    \Civi\Api4\EntityFinancialAccount::create(FALSE)->setValues(['entity_table' => 'civicrm_financial_type', 'entity_id' => $type,
+      'account_relationship:name' => 'Sales Tax Account is', 'financial_account_id' => $account])->execute();
+    Civi::cache('metadata')->clear();
+    CRM_Core_PseudoConstant::flush();
+    unset(Civi::$statics['CRM_Core_PseudoConstant']);
+    return (int) $type;
+  }
+
+  /** Sum of the transactions of a contribution: payments or adjustments of the receivable. */
+  private function trxnSum(int $contribId, int $isPayment): float {
+    return (float) CRM_Core_DAO::singleValueQuery("SELECT SUM(ft.total_amount) FROM civicrm_financial_trxn ft
+      JOIN civicrm_entity_financial_trxn eft ON eft.financial_trxn_id = ft.id AND eft.entity_table = 'civicrm_contribution'
+      WHERE eft.entity_id = %1 AND ft.is_payment = %2", [1 => [$contribId, 'Integer'], 2 => [$isPayment, 'Integer']]);
+  }
+
+  /** Booked amounts of a line item by financial account, without accounts that are balanced. */
+  private function bookedByAccount(int $lineItemId): array {
+    $sums = [];
+    $dao = CRM_Core_DAO::executeQuery("SELECT financial_account_id, SUM(amount) AS amount FROM civicrm_financial_item
+      WHERE entity_table = 'civicrm_line_item' AND entity_id = %1 GROUP BY financial_account_id HAVING SUM(amount) <> 0", [1 => [$lineItemId, 'Integer']]);
+    while ($dao->fetch()) {
+      $sums[(int) $dao->financial_account_id] = (float) $dao->amount;
+    }
+    ksort($sums);
+    return $sums;
+  }
+
+  public static function financialTypeCases(): array {
+    return ['one item, open' => [FALSE, FALSE], 'one item, paid' => [FALSE, TRUE], 'two items, open' => [TRUE, FALSE], 'two items, paid' => [TRUE, TRUE]];
+  }
+
+  /**
+   * H39/H47: another financial type and price – item, contribution and bookings fit together, the paid amount stays.
+   *
+   * @dataProvider financialTypeCases
+   */
+  public function testChangingTheFinancialType(bool $secondItem, bool $paid): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $contribId = (int) $this->seedIds['order'][0];
+    $oldType = (int) $this->seedIds['financial_type'][0];
+    $newType = $this->taxedFinancialType();
+    if ($secondItem) {
+      $second = civicrm_api3('LineItem', 'create', ['contribution_id' => $contribId, 'entity_table' => 'civicrm_contribution', 'entity_id' => $contribId,
+        'price_field_id' => $this->seedIds['price_field'][0], 'price_field_value_id' => $this->seedIds['price_field_value'][1],
+        'label' => 'Second', 'qty' => 1, 'unit_price' => 10, 'line_total' => 10, 'tax_amount' => 0, 'financial_type_id' => $oldType])['id'];
+      [$trxn] = CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(110, $contribId, 0.0, TRUE, TRUE);
+      CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnAdd(civicrm_api3('LineItem', 'getsingle', ['id' => $second]), $trxn);
+    }
+    $other = $secondItem ? 10 : 0;
+    if ($paid) {
+      civicrm_api3('Payment', 'create', ['contribution_id' => $contribId, 'total_amount' => 100 + $other, 'trxn_date' => date('Ymd')]);
+    }
+
+    // the seeded order is not "pay later": its receivable of 100 is not booked, so compare the change
+    $receivable = $this->trxnSum($contribId, 0);
+    $form = $this->createFormDouble($lineItemId);
+    $form->testSubmittedValues = ['label' => 'Taxed', 'financial_type_id' => $newType, 'qty' => '1',
+      'unit_price' => CRM_Itemmanager_Util::formatLocaleMoney(200), 'line_total' => CRM_Itemmanager_Util::formatLocaleMoney(200),
+      'tax_amount' => CRM_Itemmanager_Util::formatLocaleMoney(38)];
+    $form->postProcess();
+
+    $contribution = \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $contribId)
+      ->addSelect('total_amount', 'tax_amount', 'financial_type_id', 'contribution_status_id:name')->execute()->single();
+    $this->assertEquals(238 + $other, $contribution['total_amount']);
+    $this->assertEquals(38, $contribution['tax_amount']);
+    $this->assertSame($secondItem ? $oldType : $newType, $contribution['financial_type_id']);
+    $this->assertSame($paid ? 'Partially paid' : 'Pending', $contribution['contribution_status_id:name']);
+
+    $expected = [
+      CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($newType, 'Income Account is') => 200.0,
+      CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($newType, 'Sales Tax Account is') => 38.0,
+    ];
+    ksort($expected);
+    $this->assertSame($expected, $this->bookedByAccount($lineItemId), 'nothing is left on the accounts of the old type');
+    $this->assertEquals($paid ? 100 + $other : 0, $this->trxnSum($contribId, 1), 'the paid amount does not change');
+    $this->assertEquals($receivable + 138, $this->trxnSum($contribId, 0), 'the receivable changes by the difference');
+  }
+
+  /** An error on the way must not leave a half changed instalment behind. */
+  public function testFailingEditChangesNothing(): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $form = new class() extends CRM_Itemmanager_Test_LineItemEditFormDouble {
+
+      protected function updateEntityRecord($lineItem) {
+        throw new CRM_Core_Exception('broken');
+      }
+
+    };
+    $form->_id = $lineItemId;
+    $form->publicAssignFormVariables();
+    $form->testSubmittedValues = ['label' => 'Half', 'financial_type_id' => $this->seedIds['financial_type'][0], 'qty' => '1',
+      'unit_price' => CRM_Itemmanager_Util::formatLocaleMoney(200), 'line_total' => CRM_Itemmanager_Util::formatLocaleMoney(200), 'tax_amount' => 0];
+    try {
+      $form->postProcess();
+      $this->fail('the error is swallowed');
+    }
+    catch (CRM_Core_Exception $e) {
+      $this->assertSame('broken', $e->getMessage());
+    }
+    $this->assertEquals(100, civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'line_total']));
+    $this->assertEquals(100, civicrm_api3('Contribution', 'getvalue', ['id' => $this->seedIds['order'][0], 'return' => 'total_amount']));
+  }
+
   public function testBuildQuickFormAddsExpectedFields(): void {
     $lineItemId = $this->getSeededLineItemId();
     $form = $this->createFormDouble($lineItemId);

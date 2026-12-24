@@ -251,6 +251,13 @@ class CRM_Itemmanager_Util_LineItemEditor {
       'taxAmountChanged' => ($lineItem['tax_amount'] != ($previousLineItem['tax_amount'] ?? 0)),
     );
 
+    // With another financial type everything booked so far is reversed and the new amounts are booked;
+    // this contains a change of the amount.
+    if ($recordChangedAttributes['financialTypeChanged']) {
+      self::recordChangeInFT($lineItem, $previousLineItem);
+      return;
+    }
+
     $previousFinancialItem = CRM_Financial_BAO_FinancialItem::getPreviousFinancialItem($lineItemID);
     $financialItem = array(
       'transaction_date' => date('YmdHis'),
@@ -264,14 +271,6 @@ class CRM_Itemmanager_Util_LineItemEditor {
 
     $balanceTaxAmount = $lineItem['tax_amount'] - ($previousLineItem['tax_amount'] ?? 0);
     $balanceAmount = $lineItem['line_total'] - $previousLineItem['line_total'];
-    if ($recordChangedAttributes['financialTypeChanged']) {
-      self::recordChangeInFT(
-        $lineItem,
-        $previousLineItem,
-        $financialItem
-      );
-    }
-
     if ($recordChangedAttributes['amountChanged']) {
       $financialItem['description'] = ($lineItem['qty'] > 1 ? $lineItem['qty'] . ' of ' : '') . $lineItem['label'];
       self::recordChangeInAmount(
@@ -667,116 +666,107 @@ ORDER BY  ps.id, pf.weight ;
     self::createDeferredTrxn($contributionId, $lineItem, 'UpdateLineItem');
   }
 
-  public static function recordChangeInFT(
-    $newLineItem,
-    $prevLineItem,
-    $financialItem
-  ) {
-    $contributionId = $newLineItem['contribution_id'];
-    $contribution = civicrm_api3(
-      'Contribution',
-      'getsingle',
-      array(
-        'id' => $contributionId,
-        'return' => array('payment_instrument_id', 'revenue_recognition_date'),
-      )
-    );
+  /**
+   * Bookings for a line item with another financial type: reverse what is booked for the line item,
+   * then book it with the accounts of the new financial type. Both are adjustments of the receivable,
+   * not payments (the paid amount of the contribution does not change).
+   *
+   * The contribution takes the new financial type when all its line items have it. It is saved without
+   * the contribution API: core would book the change a second time.
+   *
+   * @param array $newLineItem
+   * @param array $prevLineItem
+   */
+  public static function recordChangeInFT($newLineItem, $prevLineItem) {
+    $contributionId = (int) $newLineItem['contribution_id'];
+    $contribution = civicrm_api3('Contribution', 'getsingle', ['id' => $contributionId]);
+    $financialItem = [
+      'transaction_date' => date('YmdHis'),
+      'contact_id' => $contribution['contact_id'],
+      'currency' => $contribution['currency'],
+      'status_id' => CRM_Core_PseudoConstant::getKey('CRM_Financial_DAO_FinancialItem', 'status_id', 'Unpaid'),
+      'entity_table' => 'civicrm_line_item',
+      'entity_id' => $newLineItem['id'],
+    ];
 
-    $accountRelName = self::getFinancialAccountRelationship($contributionId, $newLineItem['id']);
-    $prevLineItem['deferred_line_total'] = -($prevLineItem['line_total']);
-    $trxnArray[1] = array(
-      'ft_amount' => -($prevLineItem['line_total'] + $prevLineItem['tax_amount']),
-      'fi_amount' => -$prevLineItem['line_total'],
-      'tax_amount' => -$prevLineItem['tax_amount'],
-      'tax_ft' => $prevLineItem['financial_type_id'],
-      'deferred_line_item' => $prevLineItem,
-      'new_tax_ft' => $newLineItem['financial_type_id'],
-    );
-    $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-    $taxRates = $taxRates[$newLineItem['financial_type_id']] ?? 0;
-    $newtax = CRM_Contribute_BAO_Contribution_Utils::calculateTaxAmount($prevLineItem['line_total'], $taxRates);
-    $trxnArray[2] = array(
-      'ft_amount' => ($prevLineItem['line_total'] + $newtax['tax_amount']),
-      'fi_amount' => $prevLineItem['line_total'],
-      'tax_amount' => $newtax['tax_amount'],
-      'tax_ft' => $newLineItem['financial_type_id'],
-      'new_tax_ft' => $newLineItem['financial_type_id'],
-      'deferred_line_item' => $newLineItem,
-    );
-    $trxnArray[2]['financial_account_id'] = CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($newLineItem['financial_type_id'], $accountRelName);
-
-    $trxnArray[1]['to_financial_account_id'] = CRM_Core_DAO::getFieldValue('CRM_Financial_DAO_FinancialTrxn', CRM_Core_BAO_FinancialTrxn::getFinancialTrxnId($contributionId, 'DESC')['financialTrxnId'], 'to_financial_account_id');
-    $trxnArray[2]['to_financial_account_id'] = CRM_Financial_BAO_FinancialTypeAccount::getInstrumentFinancialAccount($contribution['payment_instrument_id']);
-
-    $financialItem['status_id'] = CRM_Core_PseudoConstant::getKey('CRM_Financial_DAO_FinancialItem', 'status_id', 'Paid');
-    $changeFinancialType = TRUE;
-    $totalLineItem = civicrm_api3('LineItem', 'getcount', ['contribution_id' => $contributionId]);
-    if ($totalLineItem > 1) {
-      $changeFinancialType = (civicrm_api3('LineItem', 'getcount', ['contribution_id' => $contributionId, 'financial_type_id' => $newLineItem['financial_type_id']]) == $totalLineItem);
+    $booked = \Civi\Api4\FinancialItem::get(FALSE)
+      ->addSelect('financial_account_id', 'amount', 'description', 'financial_account_id.is_tax')
+      ->addWhere('entity_table', '=', 'civicrm_line_item')
+      ->addWhere('entity_id', '=', $newLineItem['id'])
+      ->addOrderBy('id')
+      ->execute();
+    $reversals = [];
+    foreach ($booked as $item) {
+      $accountId = $item['financial_account_id'];
+      $reversals[$accountId] ??= ['financial_account_id' => $accountId, 'amount' => 0, 'is_tax' => $item['financial_account_id.is_tax']];
+      $reversals[$accountId]['amount'] = round($reversals[$accountId]['amount'] - $item['amount'], 2);
+      $reversals[$accountId]['description'] = $item['description'];
     }
-    if ($changeFinancialType) {
-      civicrm_api3('Contribution', 'create', ['financial_type_id' => $newLineItem['financial_type_id'], 'id' => $contributionId]);
-    }
-    foreach ($trxnArray as $values) {
-      if (!$changeFinancialType) {
-        $trxnId = self::createFinancialTrxnEntry($contributionId, $values['ft_amount'], $values['to_financial_account_id']);
-        if (!empty($values['financial_account_id'])) {
-          $financialItem['financial_account_id'] = $values['financial_account_id'];
-        }
-        $financialItem['amount'] = $values['fi_amount'];
-        $trxnId = array('id' => $trxnId);
-        $ftItem = CRM_Financial_BAO_FinancialItem::create($financialItem, NULL, $trxnId);
-        $fiId = $ftItem->id;
-      }
-      else {
-        $isPayment = 1;
-        $toFinancialAccount = $values['to_financial_account_id'];
-        if (!$toFinancialAccount) {
-          $toFinancialAccount = CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($contribution['financial_type_id'], 'Accounts Receivable Account is');
-          $isPayment = 0;
-        }
+    $prevLineItem['deferred_line_total'] = -$prevLineItem['line_total'];
+    self::bookFinancialItems($contributionId, $financialItem, $reversals, $prevLineItem);
 
-        $trxnId = CRM_Core_DAO::singleValueQuery("SELECT ft.id
-          FROM civicrm_entity_financial_trxn eft
-          INNER JOIN civicrm_financial_trxn ft ON ft.id = eft.financial_trxn_id
-          WHERE eft.entity_id = %1 AND eft.entity_table = 'civicrm_contribution'
-          AND ft.to_financial_account_id = %2 AND ft.is_payment = %3", [
-            1 => [$contributionId, 'Positive'],
-            2 => [$toFinancialAccount, 'Positive'],
-            3 => [$isPayment, 'Integer'],
-          ]);
-        $fiId = CRM_Core_DAO::singleValueQuery("SELECT entity_id FROM civicrm_entity_financial_trxn WHERE financial_trxn_id = %1 AND entity_table = 'civicrm_financial_item'", [1 => [$trxnId, 'Positive']]);
-        $trxnId = ['id' => $trxnId];
+    $otherTypes = \Civi\Api4\LineItem::get(FALSE)
+      ->addWhere('contribution_id', '=', $contributionId)
+      ->addWhere('financial_type_id', '!=', $newLineItem['financial_type_id'])
+      ->selectRowCount()
+      ->execute()
+      ->countMatched();
+    if ($otherTypes === 0) {
+      $params = ['id' => $contributionId, 'financial_type_id' => $newLineItem['financial_type_id']];
+      if (!empty($contribution['contribution_recur_id'])) {
+        $params['currency'] = $contribution['currency'];
+        $params['contribution_recur_id'] = $contribution['contribution_recur_id'];
       }
-      if ($values['tax_amount'] != 0) {
-        $taxTerm = Civi::settings()->get('tax_term');
-        $taxFinancialItemInfo = array_merge($financialItem, array(
-          'amount' => $values['tax_amount'],
-          'description' => $taxTerm,
-          'financial_account_id' => CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($values['tax_ft'], 'Sales Tax Account is'),
-        ));
-        if (!$changeFinancialType) {
-          CRM_Financial_BAO_FinancialItem::create($taxFinancialItemInfo, NULL, $trxnId);
-        }
-        elseif ($values['ft_amount'] < 0) {
-          $salesTaxItem = CRM_Core_DAO::singleValueQuery("SELECT fi.id
-            FROM civicrm_entity_financial_trxn eft
-            INNER JOIN civicrm_entity_financial_trxn eft2 ON eft2.financial_trxn_id = eft.financial_trxn_id
-            INNER JOIN civicrm_financial_item fi ON fi.id = eft2.entity_id AND eft2.entity_table = 'civicrm_financial_item'
-            WHERE eft.entity_id = %1 AND eft.entity_table = 'civicrm_contribution'
-            AND fi.financial_account_id = %2 AND fi.amount = %3", [
-              1 => [$contributionId, 'Positive'],
-              2 => [CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($values['new_tax_ft'], 'Sales Tax Account is'), 'Positive'],
-              3 => [$values['tax_amount'], 'String'],
-            ]);
-          CRM_Core_DAO::executeQuery("UPDATE civicrm_financial_item SET financial_account_id = %1 WHERE id = %2", [
-            1 => [CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($values['tax_ft'], 'Sales Tax Account is'), 'Positive'],
-            2 => [$salesTaxItem, 'Positive'],
-          ]);
-        }
+      $contributionDAO = new CRM_Contribute_BAO_Contribution();
+      \CRM_Utils_Hook::pre('edit', 'Contribution', $contributionId, $params);
+      $contributionDAO->copyValues($params);
+      $contributionDAO->save();
+      \CRM_Utils_Hook::post('edit', 'Contribution', $contributionId, $contributionDAO);
+    }
+
+    $financialTypeId = $newLineItem['financial_type_id'];
+    self::bookFinancialItems($contributionId, $financialItem, [
+      [
+        'financial_account_id' => CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($financialTypeId,
+          self::getFinancialAccountRelationship($contributionId, $newLineItem['id'])),
+        'amount' => round((float) $newLineItem['line_total'], 2),
+        'description' => ($newLineItem['qty'] > 1 ? $newLineItem['qty'] . ' of ' : '') . $newLineItem['label'],
+        'is_tax' => FALSE,
+      ],
+      [
+        'financial_account_id' => CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($financialTypeId, 'Sales Tax Account is'),
+        'amount' => round((float) ($newLineItem['tax_amount'] ?? 0), 2),
+        'description' => Civi::settings()->get('tax_term'),
+        'is_tax' => TRUE,
+      ],
+    ], $newLineItem);
+  }
+
+  /**
+   * Book amounts for a line item with one common adjustment transaction.
+   *
+   * @param int $contributionId
+   * @param array $financialItem common values of the financial items
+   * @param array $amounts list of financial_account_id, amount, description, is_tax
+   * @param array $deferredLineItem
+   */
+  private static function bookFinancialItems($contributionId, $financialItem, $amounts, $deferredLineItem) {
+    $amounts = array_filter($amounts, fn($amount) => $amount['amount'] != 0);
+    if (!$amounts) {
+      return;
+    }
+    $trxnId = ['id' => self::createFinancialTrxnEntry($contributionId, round(array_sum(array_column($amounts, 'amount')), 2))];
+    foreach ($amounts as $amount) {
+      $isTax = $amount['is_tax'];
+      unset($amount['is_tax']);
+      $params = $amount + $financialItem;
+      $item = CRM_Financial_BAO_FinancialItem::create($params, NULL, $trxnId);
+      if (!$isTax) {
+        $deferredLineItem['financial_item_id'] = $item->id;
       }
-      $values['deferred_line_item']['financial_item_id'] = $fiId;
-      self::createDeferredTrxn($contributionId, $values['deferred_line_item'], 'UpdateLineItem');
+    }
+    if (!empty($deferredLineItem['financial_item_id'])) {
+      self::createDeferredTrxn($contributionId, $deferredLineItem, 'UpdateLineItem');
     }
   }
 

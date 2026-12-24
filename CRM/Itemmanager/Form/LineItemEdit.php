@@ -181,7 +181,6 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       $rate = CRM_Itemmanager_Util::getTaxRateInFinancialType($values['financial_type_id']);
       $values['tax_amount'] = CRM_Itemmanager_Util::roundMoney($qty * $unitPrice * $rate / 100.0);
     }
-    $balanceAmount = ($values['line_total'] - $this->_lineitemInfo['line_total']);
     $params = array(
       'id' => $this->_id,
       'financial_type_id' => $values['financial_type_id'],
@@ -192,34 +191,37 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       'tax_amount' => CRM_Itemmanager_Util::toMachineMoney($values['tax_amount'] ?? 0.00),
     );
 
-    $lineItem = CRM_Price_BAO_LineItem::create($params);
-    $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $this->_id]);
+    // Line item, contribution, bookings and membership change together or not at all
+    CRM_Core_Transaction::create(TRUE)->run(function () use ($params, $values, $contactId) {
+      $lineItem = CRM_Price_BAO_LineItem::create($params);
+      $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $this->_id]);
 
-    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($this->_lineitemInfo['contribution_id']);
-    $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($this->_lineitemInfo['contribution_id']);
-    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-      $updatedAmount,
-      $this->_lineitemInfo['contribution_id'],
-      $taxAmount,
-      FALSE
-    );
+      $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($this->_lineitemInfo['contribution_id']);
+      $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($this->_lineitemInfo['contribution_id']);
+      CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
+        $updatedAmount,
+        $this->_lineitemInfo['contribution_id'],
+        $taxAmount,
+        FALSE
+      );
 
-    CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
-      $this->_id,
-      $this->_lineitemInfo
-    );
+      CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
+        $this->_id,
+        $this->_lineitemInfo
+      );
 
-    // Apply to future contributions if checkbox was checked
-    if (!empty($values['apply_future'])) {
-      $this->applyToFutureContributions($params);
-    }
+      // Apply to future contributions if checkbox was checked
+      if (!empty($values['apply_future'])) {
+        $this->applyToFutureContributions($params);
+      }
 
-    if (in_array($this->_lineitemInfo['entity_table'], ['civicrm_membership', 'civicrm_participant']) && !empty($lineItem['entity_id'])) {
-      // The saved line item: the record read before the edit still has the old quantity.
-      $this->updateEntityRecord($lineItem);
-      $entityTab = ($this->_lineitemInfo['entity_table'] == 'civicrm_membership') ? 'member' : 'participant';
-      $this->ajaxResponse['updateTabs']['#tab_' . $entityTab] = CRM_Contact_BAO_Contact::getCountComponent(str_replace('civicrm_', '', $this->_lineitemInfo['entity_table']), $contactId);
-    }
+      if (in_array($this->_lineitemInfo['entity_table'], ['civicrm_membership', 'civicrm_participant']) && !empty($lineItem['entity_id'])) {
+        // The saved line item: the record read before the edit still has the old quantity.
+        $this->updateEntityRecord($lineItem);
+        $entityTab = ($this->_lineitemInfo['entity_table'] == 'civicrm_membership') ? 'member' : 'participant';
+        $this->ajaxResponse['updateTabs']['#tab_' . $entityTab] = CRM_Contact_BAO_Contact::getCountComponent(str_replace('civicrm_', '', $this->_lineitemInfo['entity_table']), $contactId);
+      }
+    });
     parent::postProcess();
   }
 
