@@ -861,6 +861,19 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
 
   // ── Group G: buildQuickForm() ─────────────────────────────────────────
 
+  /** H27: the contribution follows its items, also when only its total is wrong and the bookings already match. */
+  public function testRecordAdjustedAmtCorrectsATotalWithoutBooking(): void {
+    $contribId = (int) $this->seedIds['order'][0];
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET total_amount = 105, net_amount = 105, tax_amount = 5 WHERE id = %1', [1 => [$contribId, 'Integer']]);
+
+    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(CRM_Price_BAO_LineItem::getLineTotal($contribId), $contribId, 0.0, FALSE);
+
+    $contribution = \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $contribId)
+      ->addSelect('total_amount', 'net_amount', 'tax_amount', 'contribution_status_id:name')->execute()->single();
+    $this->assertEquals([100, 100, 0], [$contribution['total_amount'], $contribution['net_amount'], $contribution['tax_amount']]);
+    $this->assertSame('Pending', $contribution['contribution_status_id:name']);
+  }
+
   public function testBuildQuickFormAddsExpectedFields(): void {
     $lineItemId = $this->getSeededLineItemId();
     $form = $this->createFormDouble($lineItemId);

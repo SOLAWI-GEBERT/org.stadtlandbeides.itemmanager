@@ -457,8 +457,11 @@ ORDER BY  ps.id, pf.weight ;
 
     $updatedContributionDAO = new CRM_Contribute_BAO_Contribution();
     $adjustedTrxn = $skip = FALSE;
-    if ($balanceAmt) {
-      if ($paidAmount <= 0 && $balanceAmt != 0) {
+    $contriParams = [];
+    // The bookings can already match while total_amount does not (instalments changed by the repair scans):
+    // compare the contribution itself as well, both with the two decimals they are stored with.
+    if (round($balanceAmt, 2) != 0 || round((float) $contribution['total_amount'] - (float) $updatedAmount, 2) != 0) {
+      if ($paidAmount <= 0) {
         $contributionStatusVal = 'Pending';
       }
       elseif ($updatedAmount == $paidAmount) {
@@ -491,7 +494,7 @@ ORDER BY  ps.id, pf.weight ;
       );
       $contriParams['total_amount'] = $updatedAmount;
       $contriParams['net_amount'] = (float) $updatedAmount - (float) ($updatedContribution['fee_amount'] ?? 0);
-      if ($taxAmount) {
+      if ($taxAmount !== NULL) {
         $contriParams['tax_amount'] = $taxAmount;
       }
       if (!empty($updatedContribution['contribution_recur_id'])) {
