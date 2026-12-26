@@ -1,0 +1,64 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // MAMP PRO ships xdebug.client_port=9000
+      "name": "Listen for Xdebug (MAMP, port 9000)",
+      "type": "php",
+      "request": "launch",
+      "port": 9000,
+      "pathMappings": {
+        // Same mapping as the PhpStorm server "localhost":
+        // the deployed copy on the test site maps back to this repository.
+        "/Users/linus/Documents/0_Development/Stadt-Land-Beides/JML3/media/civicrm/ext/org.stadtlandbeides.itemmanager": "${workspaceFolder}"
+      },
+      "ignore": ["**/vendor/**/*.php"],
+      "xdebugSettings": {
+        "max_children": 128,
+        "max_data": 1024,
+        "max_depth": 4
+      }
+    },
+    {
+      // Xdebug 3 default port
+      "name": "Listen for Xdebug (port 9003)",
+      "type": "php",
+      "request": "launch",
+      "port": 9003,
+      "pathMappings": {
+        "/Users/linus/Documents/0_Development/Stadt-Land-Beides/JML3/media/civicrm/ext/org.stadtlandbeides.itemmanager": "${workspaceFolder}"
+      },
+      "ignore": ["**/vendor/**/*.php"],
+      "xdebugSettings": {
+        "max_children": 128,
+        "max_data": 1024,
+        "max_depth": 4
+      }
+    },
+    {
+      "name": "Debug current PHP script (CLI)",
+      "type": "php",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "port": 0,
+      "runtimeExecutable": "/Applications/MAMP/bin/php/php8.3.36/bin/php",
+      "runtimeArgs": [
+        "-dzend_extension=/Applications/MAMP/bin/php/php8.3.36/lib/php/extensions/no-debug-non-zts-20230831/xdebug.so",
+        "-dxdebug.mode=debug", "-dxdebug.start_with_request=yes"],
+      "env": {
+        "XDEBUG_CONFIG": "client_port=${port}"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      // PhpStorm listens on 9000 and 9003 at the same time
+      "name": "Listen for Xdebug (9000 + 9003)",
+      "configurations": [
+        "Listen for Xdebug (MAMP, port 9000)",
+        "Listen for Xdebug (port 9003)"
+      ]
+    }
+  ]
+}

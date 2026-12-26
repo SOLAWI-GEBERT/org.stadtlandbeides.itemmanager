@@ -1,0 +1,91 @@
+{
+  // --- PHP language support (PhpStorm: language level 8.0, include path JML3) ---
+  "intelephense.environment.phpVersion": "8.0.0",
+  "intelephense.environment.includePaths": [
+    // CiviCRM core as it runs on the local test site (incl. vendor/ and packages/)
+    "/Users/linus/Documents/0_Development/Stadt-Land-Beides/JML3/administrator/components/com_civicrm/civicrm",
+    // Extensions this project depends on or integrates with
+    "/Users/linus/Documents/0_Development/Stadt-Land-Beides/JML3/media/civicrm/ext/uk.co.compucorp.membershipextras",
+    "/Users/linus/Documents/0_Development/Stadt-Land-Beides/JML3/media/civicrm/ext/org.project60.sepa"
+  ],
+  "intelephense.files.maxSize": 5000000,
+  "intelephense.files.exclude": [
+    "**/.git/**",
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/build/**",
+    "**/tests/results/**",
+    "**/release-notes/**"
+  ],
+  "intelephense.files.associations": ["*.php", "*.inc", "*.module"],
+  // Intelephense replaces the basic built-in PHP suggestions
+  "php.suggest.basic": false,
+  // Real `php -l` syntax check with the MAMP interpreter
+  "php.validate.executablePath": "/Applications/MAMP/bin/php/php8.3.36/bin/php",
+  "php.debug.executablePath": "/Applications/MAMP/bin/php/php8.3.36/bin/php",
+
+  // --- Editor behaviour similar to PhpStorm ---
+  "files.autoSave": "onFocusChange",
+  "workbench.editor.enablePreview": false,
+  "editor.linkedEditing": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.inlayHints.enabled": "onUnlessPressed",
+  "editor.stickyScroll.enabled": true,
+  "breadcrumbs.enabled": true,
+  "explorer.autoReveal": true,
+  "explorer.compactFolders": true,
+  "files.trimTrailingWhitespace": false,
+  "files.insertFinalNewline": false,
+  "debug.inlineValues": "on",
+  "git.openRepositoryInParentFolders": "never",
+
+  // Code style: 4 spaces, as used throughout the code base
+  "[php]": {
+    "editor.tabSize": 4,
+    "editor.insertSpaces": true,
+    "editor.defaultFormatter": "bmewburn.vscode-intelephense-client",
+    "editor.formatOnSave": false
+  },
+  "[smarty]": {
+    "editor.formatOnSave": false
+  },
+
+  // --- File types ---
+  "files.associations": {
+    "*.tpl": "smarty",
+    "*.neon": "yaml",
+    "*.dist": "xml"
+  },
+  "emmet.includeLanguages": {
+    "smarty": "html"
+  },
+
+  // --- Project view ---
+  "files.exclude": {
+    "**/.DS_Store": true,
+    ".phpstan-cache": true
+  },
+  "search.exclude": {
+    "build": true,
+    "tests/results": true,
+    "l10n/**/*.mo": true,
+    ".idea": true
+  },
+
+  // --- Database tool window (PhpStorm data source "MySQL - d031c7ba@localhost") ---
+  "sqltools.connections": [
+    {
+      "name": "MySQL - d031c7ba@localhost",
+      "driver": "MySQL",
+      "server": "127.0.0.1",
+      "port": 3306,
+      "database": "d031c7ba",
+      "username": "d031c7ba",
+      "askForPassword": true,
+      "connectionTimeout": 30,
+      "mysqlOptions": {
+        "authProtocol": "default"
+      }
+    }
+  ]
+}

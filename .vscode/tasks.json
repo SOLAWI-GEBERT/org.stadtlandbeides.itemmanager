@@ -1,0 +1,165 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Equivalent of PhpStorm "Deployment > Upload to localhost".
+      // Copies without deleting anything on the target, like PhpStorm does.
+      "label": "Deploy to JML3 (local test site)",
+      "type": "shell",
+      "command": "rsync",
+      "args": [
+        "-a",
+        "--itemize-changes",
+        "--exclude=.git/",
+        "--exclude=.idea/",
+        "--exclude=.vscode/",
+        "--exclude=.claude/",
+        "--exclude=.agents/",
+        "--exclude=.github/",
+        "--exclude=.phpstan-cache/",
+        "--exclude=build/",
+        "--exclude=tests/results/",
+        "--exclude=.DS_Store",
+        "${workspaceFolder}/",
+        "${workspaceFolder}/../Stadt-Land-Beides/JML3/media/civicrm/ext/org.stadtlandbeides.itemmanager/"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Deploy current file to JML3",
+      "type": "shell",
+      "command": "rsync",
+      "args": [
+        "-a",
+        "--itemize-changes",
+        "--relative",
+        "./${relativeFile}",
+        "${workspaceFolder}/../Stadt-Land-Beides/JML3/media/civicrm/ext/org.stadtlandbeides.itemmanager/"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      // Same check as the CI job "php-lint"
+      "label": "PHP lint (all files)",
+      "type": "shell",
+      "command": "find . -name '*.php' -not -path './vendor/*' -not -path './build/*' -print0 | xargs -0 -n1 /Applications/MAMP/bin/php/php8.3.36/bin/php -l | grep -v '^No syntax errors' ; echo 'PHP lint finished'",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "php-lint",
+        "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": {
+          "regexp": "^(?:PHP )?(Parse error|Fatal error):\\s+(.*) in (.*) on line (\\d+)$",
+          "severity": 1,
+          "message": 2,
+          "file": 3,
+          "line": 4
+        }
+      }
+    },
+    {
+      "label": "PHPUnit (remote container): all",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/scripts/remote-phpunit.sh",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PHPUnit (remote container): suite",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/scripts/remote-phpunit.sh",
+      "args": ["--testsuite", "${input:testsuite}"],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PHPUnit (remote container): current file",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/scripts/remote-phpunit.sh",
+      "args": ["${relativeFile}"],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "PHPUnit (remote container): filter",
+      "type": "shell",
+      "command": "${workspaceFolder}/.vscode/scripts/remote-phpunit.sh",
+      "args": ["--filter", "${input:testFilter}"],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testsuite",
+      "type": "pickString",
+      "description": "PHPUnit test suite",
+      "options": [
+        "Unit",
+        "Sanity",
+        "Settings",
+        "Util",
+        "Dashboard",
+        "RenewPeriods",
+        "Renewal",
+        "Maintenance",
+        "Consistency",
+        "Sepa",
+        "LineItemEdit",
+        "Migration",
+        "Upgrade"
+      ]
+    },
+    {
+      "id": "testFilter",
+      "type": "promptString",
+      "description": "Test method or class name (--filter)"
+    }
+  ]
+}
