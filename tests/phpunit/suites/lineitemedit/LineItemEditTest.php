@@ -429,35 +429,43 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $this->assertFalse((bool) $dao->is_override, 'the status is not fixed');
   }
 
-  public function testUpdateEntityRecordSetsMembershipTypeFromPriceFieldValue(): void {
+  /**
+   * An item can belong to a membership of another type than its price option (e.g. a supporter fee on a
+   * share). Editing the item must not turn the membership into that other type.
+   */
+  public function testPostProcessKeepsTheMembershipType(): void {
     $lineItemId = $this->getSeededLineItemId();
     $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineItemId]);
+    $membershipId = (int) $lineItem['entity_id'];
+    $optionType = (int) CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $lineItem['price_field_value_id'], 'membership_type_id');
+    $this->assertGreaterThan(0, $optionType, 'the price option names a membership type');
+    $type = civicrm_api3('MembershipType', 'getsingle', ['id' => $optionType]);
+    $otherType = (int) civicrm_api3('MembershipType', 'create', [
+      'name' => 'Other type ' . uniqid(),
+      'domain_id' => $type['domain_id'],
+      'member_of_contact_id' => $type['member_of_contact_id'],
+      'financial_type_id' => $type['financial_type_id'],
+      'duration_unit' => 'year',
+      'duration_interval' => 1,
+      'period_type' => 'rolling',
+    ])['id'];
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_membership SET membership_type_id = %1 WHERE id = %2',
+      [1 => [$otherType, 'Integer'], 2 => [$membershipId, 'Integer']]);
 
     $form = $this->createFormDouble($lineItemId);
+    $form->testSubmittedValues = [
+      'label' => $lineItem['label'],
+      'financial_type_id' => $lineItem['financial_type_id'],
+      'qty' => '1',
+      'unit_price' => CRM_Itemmanager_Util::formatLocaleMoney(7),
+      'line_total' => CRM_Itemmanager_Util::formatLocaleMoney(7),
+      'tax_amount' => CRM_Itemmanager_Util::formatLocaleMoney(0),
+    ];
+    $form->postProcess();
 
-    $method = new \ReflectionMethod($form, 'updateEntityRecord');
-    $method->setAccessible(true);
-    $method->invoke($form, $lineItem);
-
-    // The membership_type_id from the PFV should be applied
-    $pfvMembershipTypeId = CRM_Core_DAO::getFieldValue(
-      'CRM_Price_DAO_PriceFieldValue',
-      $lineItem['price_field_value_id'],
-      'membership_type_id'
-    );
-
-    if (!empty($pfvMembershipTypeId)) {
-      $membership = \Civi\Api4\Membership::get(FALSE)
-        ->addWhere('id', '=', $lineItem['entity_id'])
-        ->addSelect('membership_type_id')
-        ->execute()
-        ->first();
-      $this->assertSame((int) $pfvMembershipTypeId, (int) $membership['membership_type_id']);
-    }
-    else {
-      // If PFV has no membership_type_id, test still passes — nothing to assert
-      $this->addToAssertionCount(1);
-    }
+    $this->assertEquals(7.0, (float) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'unit_price']));
+    $this->assertSame($otherType, (int) CRM_Core_DAO::singleValueQuery(
+      'SELECT membership_type_id FROM civicrm_membership WHERE id = %1', [1 => [$membershipId, 'Integer']]));
   }
 
   public function testUpdateEntityRecordDoesNotCancelMembershipWhenQtyPositive(): void {

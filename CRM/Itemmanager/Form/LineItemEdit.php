@@ -364,13 +364,11 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
 
       if (!empty($lineItem['price_field_value_id'])) {
         $memberNumTerms = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $lineItem['price_field_value_id'], 'membership_num_terms');
-        $membershipTypeId = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $lineItem['price_field_value_id'], 'membership_type_id');
         $memberNumTerms = empty($memberNumTerms) ? 1 : $memberNumTerms;
         $memberNumTerms = $lineItem['qty'] * $memberNumTerms;
         $membership->addValue('num_terms', $memberNumTerms);
-        if (!empty($membershipTypeId)) {
-          $membership->addValue('membership_type_id', $membershipTypeId);
-        }
+        // The membership type stays as it is: the form cannot change the price option, and an item may
+        // belong to a membership of another type (e.g. a supporter fee on a share).
       }
       // Quantity 0 on one instalment must not end the membership: cancel only when no
       // other active line item refers to it (same rule as in LineItemCancel).
