@@ -1523,6 +1523,10 @@ msgid "%1 checks, nothing found."
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Calculated just now in %1 seconds."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
 msgid "%1 checks, %2 of them with findings."
 msgstr ""
 

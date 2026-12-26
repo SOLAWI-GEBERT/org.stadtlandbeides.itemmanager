@@ -54,6 +54,7 @@
       {else}
         {ts domain="org.stadtlandbeides.itemmanager" 1=$checks_total 2=$findings}%1 checks, %2 of them with findings.{/ts}
       {/if}
+      <span class="description itemmanager-consistency-duration">{ts domain="org.stadtlandbeides.itemmanager" 1=$seconds}Calculated just now in %1 seconds.{/ts}</span>
     </p>
     {foreach from=$groups key=groupKey item=group}
       <h3>{$group.label|escape}</h3>
