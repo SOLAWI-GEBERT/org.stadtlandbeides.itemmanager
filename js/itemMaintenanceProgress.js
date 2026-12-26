@@ -116,6 +116,7 @@ CRM.$(function($) {
             priceChanges: 0,
             dateChanges: 0,
             orphans: 0,
+            missingInstalments: 0,
             contactCount: 0
         };
 
@@ -127,6 +128,7 @@ CRM.$(function($) {
             if (item.update_price) stats.priceChanges++;
             if (item.update_date) stats.dateChanges++;
             if (item.empty_relation_id) stats.orphans++;
+            if (item.missing_contribution) stats.missingInstalments++;
         }
         stats.contactCount = Object.keys(contactSet).length;
 
@@ -137,6 +139,7 @@ CRM.$(function($) {
             '<tr><td><strong>' + ts('Price changes') + '</strong></td><td>' + stats.priceChanges + '</td></tr>' +
             '<tr><td><strong>' + ts('Date changes') + '</strong></td><td>' + stats.dateChanges + '</td></tr>' +
             '<tr><td><strong>' + ts('Orphaned relations') + '</strong></td><td>' + stats.orphans + '</td></tr>' +
+            '<tr><td><strong>' + ts('Missing instalments') + '</strong></td><td>' + stats.missingInstalments + '</td></tr>' +
             '</table>';
 
         $('#itemmanager-stats-content').html(html);
@@ -161,15 +164,11 @@ CRM.$(function($) {
 
             if (item.missing_contribution) {
                 html += '<tr class="' + (i % 2 === 0 ? 'odd-row' : 'even-row') + ' orphan-row">' +
-                    '<td>&mdash;</td>' +
+                    '<td>' + gapCheckbox(item) + '</td>' +
                     '<td>' + escHtml(item.change_date || '') + '</td>' +
                     contactCells(item, false) +
                     '<td>' + escHtml(item.member_name || '') + '</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
+                    gapCells(item) +
                     '<td><span class="orphan-error">' + escHtml(item.change_error || '') + '</span></td>' +
                     '</tr>';
                 continue;
@@ -246,7 +245,7 @@ CRM.$(function($) {
     // Select all
     $('#select_all').on('change', function() {
         var checked = $(this).is(':checked');
-        $('input[name="viewlist[]"], input[name="deletelist[]"]').prop('checked', checked);
+        $('input[name="viewlist[]"], input[name="deletelist[]"], input[name="createlist[]"]').prop('checked', checked);
     });
 
     // Update button
@@ -255,14 +254,18 @@ CRM.$(function($) {
 
         var viewlist = [];
         var deletelist = [];
+        var createlist = [];
         $('input[name="viewlist[]"]:checked').each(function() {
             viewlist.push($(this).val());
         });
         $('input[name="deletelist[]"]:checked').each(function() {
             deletelist.push($(this).val());
         });
+        $('input[name="createlist[]"]:checked').each(function() {
+            createlist.push(JSON.parse($(this).val()));
+        });
 
-        if (viewlist.length === 0 && deletelist.length === 0) {
+        if (viewlist.length === 0 && deletelist.length === 0 && createlist.length === 0) {
             CRM.alert(ts('No items selected.'), ts('Info'), 'info');
             return;
         }
@@ -282,6 +285,7 @@ CRM.$(function($) {
                 filter_harmonize: filters.filter_harmonize,
                 viewlist: viewlist,
                 deletelist: deletelist,
+                createlist: createlist,
                 cid: contactId || undefined
             })
         })
@@ -291,6 +295,8 @@ CRM.$(function($) {
                 msgs.push(ts('%1 item(s) updated.', {1: response.updated}));
             if (response.deleted > 0)
                 msgs.push(ts('%1 orphan(s) deleted.', {1: response.deleted}));
+            if (response.created > 0)
+                msgs.push(ts('%1 instalment(s) created.', {1: response.created}));
             if (response.errors && response.errors.length > 0)
                 msgs.push(ts('%1 error(s).', {1: response.errors.length}));
 
@@ -328,6 +334,28 @@ CRM.$(function($) {
             html += '<span class="itemmanager-tag">' + escHtml(tags[i].label || '') + '</span>';
         }
         return html;
+    }
+
+    // values of the line items a missing instalment would get, one per line
+    function gapLines(item, format) {
+        return (item.missing_contribution.lines || []).map(format).join('<br/>') || '&mdash;';
+    }
+
+    function gapCells(item) {
+        return '<td>' + gapLines(item, function(l) { return escHtml(l.label || ''); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return escHtml(l.qty); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.unit_price); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.line_total); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.tax_amount); }) + '</td>';
+    }
+
+    // checkbox to create a missing instalment; none if the plan has no instalment to copy
+    function gapCheckbox(item) {
+        var gap = item.missing_contribution;
+        if (!gap.lines || gap.lines.length === 0) return '&mdash;';
+        var value = JSON.stringify({contact_id: gap.contact_id, recur_id: gap.recur_id, expected_date: gap.expected_date});
+        return '<label class="orphan-delete-label"><input type="checkbox" name="createlist[]" value="' + escHtml(value).replace(/"/g, '&quot;') + '"/> ' +
+            ts('Create') + '</label>';
     }
 
     function formatMoney4(val) {

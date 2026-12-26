@@ -890,6 +890,21 @@ msgstr ""
 msgid "Date changes"
 msgstr ""
 
+msgid "Create"
+msgstr ""
+
+msgid "Missing instalments"
+msgstr ""
+
+msgid "%1 instalment(s) created."
+msgstr ""
+
+msgid "Error creating the instalment of %1: %2"
+msgstr ""
+
+msgid "The plan has no other instalment which could be copied."
+msgstr ""
+
 #: ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "Orphaned relations"
 msgstr ""

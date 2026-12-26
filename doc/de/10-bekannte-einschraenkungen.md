@@ -29,7 +29,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 | Gelöschter Preisfeldwert: Die Analyse schlägt „Preis 0 €“ vor (H29, U-7) | Fund nicht anwenden; Preisfeldwerte deaktivieren statt löschen |
 | Mit Steuer an der Finanzart meldet der Zukunftsscan Positionen, deren Steuer oder Summe abweicht, ändert beim Anwenden aber nur bei abweichendem Einzelpreis. Solche Funde erscheinen bei jedem Lauf wieder; die Pflege meldet sie gar nicht (H38; RU-0, RU-T, RU-Ws, RU-Zs) | wiederkehrende Funde dieser Art sind kein Bedienfehler |
 | Die Pflege prüft auch Kontakte im Papierkorb (H30) | Funde solcher Kontakte nicht anhaken |
-| Fehlende Raten werden gemeldet, aber nicht angelegt (4.7) | Rate von Hand anlegen |
 
 ## Einstellungen
 

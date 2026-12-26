@@ -1118,6 +1118,21 @@ msgstr "Preisänderungen"
 msgid "Date changes"
 msgstr "Datumsänderungen"
 
+msgid "Create"
+msgstr "Anlegen"
+
+msgid "Missing instalments"
+msgstr "Fehlende Raten"
+
+msgid "%1 instalment(s) created."
+msgstr "%1 Rate(n) angelegt."
+
+msgid "Error creating the instalment of %1: %2"
+msgstr "Fehler beim Anlegen der Rate vom %1: %2"
+
+msgid "The plan has no other instalment which could be copied."
+msgstr "Der Zahlungsplan hat keine andere Rate, die als Vorlage dienen kann."
+
 #: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
 msgid "Orphaned relations"
 msgstr "Verwaiste Zuordnungen"

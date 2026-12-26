@@ -321,7 +321,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
 
         // Missing instalments (gaps in a payment plan), reported with the orphan check (test plan 4.7)
         if ($filter_orphan == 1) {
-            foreach (CRM_Itemmanager_Util::findMissingInstalments($contact_id, $date_from) as $gap) {
+            foreach (CRM_Itemmanager_Util_MissingInstalment::find((int) $contact_id, $date_from) as $gap) {
                 $items[] = [
                     'contact_id' => $contact_id,
                     'display_name' => $display_name,
@@ -349,6 +349,13 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
     }
 
     /**
+     * Contact whose missing instalments may be created, NULL = every contact (maintenance page).
+     */
+    protected function getPageContactId(): ?int {
+        return NULL;
+    }
+
+    /**
      * Handle update of selected line items.
      */
     protected function handleUpdate() {
@@ -359,7 +366,12 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
             (array) ($input['viewlist'] ?? []), (array) ($input['deletelist'] ?? []), (array) $input
         );
 
-        $results = ['updated' => 0, 'deleted' => 0, 'errors' => []];
+        $results = ['updated' => 0, 'deleted' => 0, 'created' => 0, 'errors' => []];
+
+        // Handle missing instalments
+        [$results['created'], $results['errors']] = CRM_Itemmanager_Util_MissingInstalment::createSelected(
+            (array) ($input['createlist'] ?? []), $this->getPageContactId()
+        );
 
         // Handle orphan deletions
         foreach ($delete_list as $pay_id) {

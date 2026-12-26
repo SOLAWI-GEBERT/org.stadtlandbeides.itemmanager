@@ -65,7 +65,7 @@ Der Itemmanager geht von dieser Arbeitsweise aus:
 | Bezeichnung des Anteils | Positionen heißen noch wie vorher | Pflege (immer dabei) |
 | Starttag der Periode | Raten liegen am alten Tag | Pflege, „Datum angleichen“ |
 | Position einer Rate storniert oder Menge geändert | Rate weicht von den anderen ab | Zukunftsscan, „Zusammensetzung prüfen“ |
-| Rate gelöscht | Lücke im Plan | Pflege und Zukunftsscan melden sie |
+| Rate gelöscht | Lücke im Plan | Pflege und Zukunftsscan melden sie und legen sie auf Wunsch neu an |
 
 Ein Preis im Preisset ändert allein noch keine Rate. Erst das Anwenden in der Pflege schreibt den neuen Preis in
 die Raten.

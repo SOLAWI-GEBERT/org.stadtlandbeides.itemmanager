@@ -75,7 +75,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             $orphans = $this->findOrphanedPayments($cid);
             $items = array_merge($items, $orphans);
             $contactName = \Civi\Api4\Contact::get(FALSE)->addSelect('display_name')->addWhere('id', '=', $cid)->execute()->first()['display_name'] ?? '';
-            foreach (CRM_Itemmanager_Util::findMissingInstalments($cid, $date_from) as $gap) {
+            foreach (CRM_Itemmanager_Util_MissingInstalment::find($cid, $date_from, $useInstalment ? $this->getTemplateContributionId($cid) : 0) as $gap) {
                 $items[] = [
                     'contact_id' => $cid,
                     'display_name' => $contactName,
@@ -780,7 +780,12 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             );
         }
 
-        $results = ['updated' => 0, 'deleted' => 0, 'added' => 0, 'cancelled' => 0, 'synced' => 0, 'errors' => []];
+        $results = ['updated' => 0, 'deleted' => 0, 'added' => 0, 'cancelled' => 0, 'synced' => 0, 'created' => 0, 'errors' => []];
+
+        // Handle missing instalments
+        [$results['created'], $results['errors']] = CRM_Itemmanager_Util_MissingInstalment::createSelected(
+            (array) ($input['createlist'] ?? []), $contactId, $useInstalment ? $this->getTemplateContributionId($contactId) : 0
+        );
 
         // Handle orphan deletions
         foreach ($delete_list as $pay_id) {

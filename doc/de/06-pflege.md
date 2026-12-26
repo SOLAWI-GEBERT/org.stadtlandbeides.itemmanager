@@ -17,7 +17,7 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 |---|---|---|
 | **Preise abgleichen** | Einzelpreis der Position weicht vom Sollpreis ab (Jahrespreis / Perioden, mit Ausnahme und „Umkehren“; im Zukunftsscan: Preis der Ausgangsrate) | Einzelpreis, Gesamtbetrag und Steuer der Position, die Buchungen, den Betrag der Rate und den Planbetrag des Zahlungsplans (Summe der Positionen ohne Steuer, auf zwei Stellen) |
 | **Datum angleichen** | Tag der Rate weicht vom Tag des Periodenstarts ab | Datum der Rate; der Monat bleibt, die Uhrzeit wird 0:00 |
-| **Verwaiste Zuordnungen bereinigen** | Zahlungsverknüpfungen auf gelöschte Zuwendungen; fehlende Raten im Plan | löscht die verwaiste Verknüpfung. Fehlende Raten werden nur gemeldet, nicht angelegt |
+| **Verwaiste Zuordnungen bereinigen** | Zahlungsverknüpfungen auf gelöschte Zuwendungen; fehlende Raten im Plan | löscht die verwaiste Verknüpfung. Angehakte fehlende Raten werden angelegt |
 | **Zusammensetzung prüfen** (nur Zukunftsscan) | fehlende, stornierte und überzählige Positionen sowie abweichende Menge gegenüber der Vorlage | legt die Position an bzw. stellt sie wieder her, storniert die überzählige, setzt die Menge |
 | ohne Schalter, immer | Bezeichnung der Position weicht vom Preisfeldwert ab (Zukunftsscan: von der Ausgangsrate) | Bezeichnung |
 
@@ -128,7 +128,15 @@ Saison begrenzt.
 
 Wird eine Rate gelöscht, entsteht eine Lücke im Plan. Pflege und Zukunftsscan melden sie mit dem Schalter
 „Verwaiste Zuordnungen bereinigen“ anhand der Ratenzahl des Zahlungsplans. Stornierte Raten gelten nicht als
-Lücke, und nach dem Ende einer Mitgliedschaft wird nichts gemeldet. Angelegt wird die fehlende Rate bisher nicht.
+Lücke, und nach dem Ende einer Mitgliedschaft wird nichts gemeldet.
+
+Mit dem Häkchen „Anlegen“ und dem Knopf zum Anwenden entsteht die Rate im selben Zahlungsplan neu, mit dem Status
+„Ausstehend“. Vorlage ist die nächstgelegene, nicht stornierte Rate des Plans: Posten, Menge und Preis werden übernommen,
+auch wenn sie vom Preisset abweichen. Die Ergebnisliste zeigt diese Werte vorher an. Im Zukunftsscan gilt für spätere
+Raten die Ausgangsrate als Vorlage, solange „Vergleichen mit“ nicht auf das Preisset gestellt ist.
+
+Nicht kopiert werden Zahlungen und SEPA-Zuordnungen; die Lastschrift ordnet man wie gewohnt von Hand zu. Sind alle Raten
+eines Plans gelöscht, fehlt die Vorlage, und die Lücke wird nicht erkannt.
 
 Der frühere Weg „Zuwendung duplizieren“ ist absichtlich ausgeblendet.
 

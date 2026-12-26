@@ -35,6 +35,10 @@ class CRM_Itemmanager_Page_UpdateItemsStub extends CRM_Itemmanager_Page_ItemMain
         return $offset == 0 ? [$this->contactId] : [];
     }
 
+    protected function getPageContactId(): ?int {
+        return $this->contactId;
+    }
+
     /**
      * Keep only line items and membership payments that belong to the contact.
      */

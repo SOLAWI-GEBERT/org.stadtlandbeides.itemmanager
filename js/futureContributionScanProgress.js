@@ -95,6 +95,7 @@ CRM.$(function($) {
             priceChanges: 0,
             dateChanges: 0,
             orphans: 0,
+            missingInstalments: 0,
             missingItems: 0,
             extraItems: 0,
             qtyMismatches: 0
@@ -106,6 +107,7 @@ CRM.$(function($) {
             if (item.update_price) stats.priceChanges++;
             if (item.update_date) stats.dateChanges++;
             if (item.empty_relation_id) stats.orphans++;
+            if (item.missing_contribution) stats.missingInstalments++;
             if (item.missing_item) stats.missingItems++;
             if (item.extra_item) stats.extraItems++;
             if (item.qty_sync) stats.qtyMismatches++;
@@ -117,6 +119,7 @@ CRM.$(function($) {
             '<tr><td><strong>' + ts('Price changes') + '</strong></td><td>' + stats.priceChanges + '</td></tr>' +
             '<tr><td><strong>' + ts('Date changes') + '</strong></td><td>' + stats.dateChanges + '</td></tr>' +
             '<tr><td><strong>' + ts('Orphaned relations') + '</strong></td><td>' + stats.orphans + '</td></tr>' +
+            '<tr><td><strong>' + ts('Missing instalments') + '</strong></td><td>' + stats.missingInstalments + '</td></tr>' +
             '<tr><td><strong>' + ts('Missing items') + '</strong></td><td>' + stats.missingItems + '</td></tr>' +
             '<tr><td><strong>' + ts('Extra items') + '</strong></td><td>' + stats.extraItems + '</td></tr>' +
             '<tr><td><strong>' + ts('Qty mismatches') + '</strong></td><td>' + stats.qtyMismatches + '</td></tr>' +
@@ -142,17 +145,13 @@ CRM.$(function($) {
         for (var i = 0; i < allItems.length; i++) {
             var item = allItems[i];
 
-            // Missing instalment rows (report only)
+            // Missing instalment rows
             if (item.missing_contribution) {
                 html += '<tr class="' + (i % 2 === 0 ? 'odd-row' : 'even-row') + ' orphan-row">' +
-                    '<td>&mdash;</td>' +
+                    '<td>' + gapCheckbox(item) + '</td>' +
                     '<td>' + escHtml(item.change_date || '') + '</td>' +
                     '<td>' + escHtml(item.member_name || '') + '</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
-                    '<td>&mdash;</td>' +
+                    gapCells(item) +
                     '<td><span class="orphan-error">' + escHtml(item.change_error || '') + '</span></td>' +
                     '</tr>';
                 continue;
@@ -278,7 +277,7 @@ CRM.$(function($) {
     // Select all
     $('#select_all').on('change', function() {
         var checked = $(this).is(':checked');
-        $('input[name="viewlist[]"], input[name="deletelist[]"], input[name="addlist[]"], input[name="cancellist[]"], input[name="syncqtylist[]"]').prop('checked', checked);
+        $('input[name="viewlist[]"], input[name="deletelist[]"], input[name="createlist[]"], input[name="addlist[]"], input[name="cancellist[]"], input[name="syncqtylist[]"]').prop('checked', checked);
     });
 
     // Update button
@@ -287,6 +286,7 @@ CRM.$(function($) {
 
         var viewlist = [];
         var deletelist = [];
+        var createlist = [];
         var addlist = [];
         var cancellist = [];
         var syncqtylist = [];
@@ -295,6 +295,9 @@ CRM.$(function($) {
         });
         $('input[name="deletelist[]"]:checked').each(function() {
             deletelist.push($(this).val());
+        });
+        $('input[name="createlist[]"]:checked').each(function() {
+            createlist.push(JSON.parse($(this).val()));
         });
         $('input[name="addlist[]"]:checked').each(function() {
             addlist.push(JSON.parse($(this).val()));
@@ -306,7 +309,7 @@ CRM.$(function($) {
             syncqtylist.push(JSON.parse($(this).val()));
         });
 
-        if (viewlist.length === 0 && deletelist.length === 0 && addlist.length === 0 && cancellist.length === 0 && syncqtylist.length === 0) {
+        if (viewlist.length === 0 && deletelist.length === 0 && createlist.length === 0 && addlist.length === 0 && cancellist.length === 0 && syncqtylist.length === 0) {
             CRM.alert(ts('No items selected.'), ts('Info'), 'info');
             return;
         }
@@ -327,6 +330,7 @@ CRM.$(function($) {
                 filter_harmonize: filters.filter_harmonize,
                 viewlist: viewlist,
                 deletelist: deletelist,
+                createlist: createlist,
                 addlist: addlist,
                 cancellist: cancellist,
                 syncqtylist: syncqtylist
@@ -344,6 +348,8 @@ CRM.$(function($) {
                 msgs.push(ts('%1 item(s) cancelled.', {1: response.cancelled}));
             if (response.synced > 0)
                 msgs.push(ts('%1 qty synced.', {1: response.synced}));
+            if (response.created > 0)
+                msgs.push(ts('%1 instalment(s) created.', {1: response.created}));
             if (response.errors && response.errors.length > 0)
                 msgs.push(ts('%1 error(s).', {1: response.errors.length}));
 
@@ -355,7 +361,7 @@ CRM.$(function($) {
             $btn.prop('disabled', false);
 
             // Refresh the parent page (contribution list) when changes were made
-            var hasChanges = (response.updated || 0) + (response.deleted || 0) +
+            var hasChanges = (response.updated || 0) + (response.deleted || 0) + (response.created || 0) +
                 (response.added || 0) + (response.cancelled || 0) + (response.synced || 0);
             if (hasChanges > 0) {
                 CRM.refreshParent('#futurescan-update-btn');
@@ -366,6 +372,28 @@ CRM.$(function($) {
             $btn.prop('disabled', false);
         });
     });
+
+    // values of the line items a missing instalment would get, one per line
+    function gapLines(item, format) {
+        return (item.missing_contribution.lines || []).map(format).join('<br/>') || '&mdash;';
+    }
+
+    function gapCells(item) {
+        return '<td>' + gapLines(item, function(l) { return escHtml(l.label || ''); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return escHtml(l.qty); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.unit_price); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.line_total); }) + '</td>' +
+            '<td>' + gapLines(item, function(l) { return formatMoney4(l.tax_amount); }) + '</td>';
+    }
+
+    // checkbox to create a missing instalment; none if the plan has no instalment to copy
+    function gapCheckbox(item) {
+        var gap = item.missing_contribution;
+        if (!gap.lines || gap.lines.length === 0) return '&mdash;';
+        var value = JSON.stringify({contact_id: gap.contact_id, recur_id: gap.recur_id, expected_date: gap.expected_date});
+        return '<label class="orphan-delete-label"><input type="checkbox" name="createlist[]" value="' + escHtml(value).replace(/"/g, '&quot;') + '"/> ' +
+            ts('Create') + '</label>';
+    }
 
     function formatMoney4(val) {
         var n = parseFloat(val);
