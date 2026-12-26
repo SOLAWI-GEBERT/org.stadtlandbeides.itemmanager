@@ -946,6 +946,19 @@ ORDER BY  ps.id, pf.weight ;
   }
 
   /**
+   * Row numbers of the additional line items submitted with a contribution. The form offers as many rows
+   * as the setting line_item_number says; taking them from the submission leaves none out.
+   *
+   * @param array $params contribution params
+   * @return int[]
+   */
+  public static function getSubmittedRows(array $params): array {
+    $rows = array_keys((array) ($params['item_line_total'] ?? []) + (array) ($params['item_unit_price'] ?? []));
+    sort($rows);
+    return $rows;
+  }
+
+  /**
    * Create a new price field for ad-hoc line items
    *
    * @param int $contributionID

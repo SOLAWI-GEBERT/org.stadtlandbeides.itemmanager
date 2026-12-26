@@ -97,7 +97,7 @@ function itemmanager_civicrm_pre($op, $objectName, $id, &$params) {
         $lineItemParams = [];
         $financialTypes = [];
         $taxEnabled = (bool) Civi::settings()->get('invoicing');
-        for ($i = 0; $i <= Civi::settings()->get('line_item_number'); $i++) {
+        foreach (CRM_Itemmanager_Util_LineItemEditor::getSubmittedRows($params) as $i) {
           $lineItemParams[$i] = [];
           $notFound = TRUE;
           foreach (['item_label', 'item_financial_type_id', 'item_qty', 'item_unit_price', 'item_line_total', 'item_price_field_value_id'] as $attribute) {
@@ -139,7 +139,7 @@ function itemmanager_civicrm_pre($op, $objectName, $id, &$params) {
       }
       elseif ($op == 'edit' && CRM_Core_Permission::check('edit memberships')) {
         $newLineItemParams = $lineItemParams = $newLineItem = [];
-        for ($i = 0; $i <= 10; $i++) {
+        foreach (CRM_Itemmanager_Util_LineItemEditor::getSubmittedRows($params) as $i) {
           $lineItemParams[$i] = [];
           $notFound = TRUE;
           foreach (['item_label', 'item_financial_type_id', 'item_qty', 'item_unit_price', 'item_line_total', 'item_price_field_value_id', 'item_tax_amount'] as $attribute) {

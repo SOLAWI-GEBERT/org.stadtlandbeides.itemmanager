@@ -874,6 +874,52 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $this->assertSame('Pending', $contribution['contribution_status_id:name']);
   }
 
+  /** H45: with line_item_number above 10 every submitted row is saved, also the rows after the tenth. */
+  public function testEditingAContributionSavesMoreThanTenAdditionalRows(): void {
+    Civi::settings()->set('line_item_number', 15);
+    $contribId = (int) $this->seedIds['order'][0];
+    $before = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addSelect('financial_type_id', 'line_total')->execute();
+    $total = array_sum($before->column('line_total'));
+    $params = ['id' => $contribId];
+    // 13 filled rows with a gap, the last ones empty like in the form
+    foreach (range(0, 14) as $row) {
+      $filled = $row !== 4 && $row !== 14;
+      $params['item_label'][$row] = $filled ? "Row $row" : '';
+      $params['item_financial_type_id'][$row] = $filled ? $before[0]['financial_type_id'] : '';
+      $params['item_qty'][$row] = 1;
+      $params['item_unit_price'][$row] = $params['item_line_total'][$row] = $filled ? 2 : '';
+      $params['item_price_field_value_id'][$row] = 'new';
+    }
+
+    itemmanager_civicrm_pre('edit', 'Contribution', $contribId, $params);
+
+    $labels = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addWhere('label', 'LIKE', 'Row %')
+      ->addOrderBy('id')->execute()->column('label');
+    $this->assertSame(array_map(fn($row) => "Row $row", [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13]), $labels);
+    $this->assertEquals($total + 26, CRM_Price_BAO_LineItem::getLineTotal($contribId));
+  }
+
+  /** H45: a new contribution adds up every submitted row; rows without an amount do not count. */
+  public function testCreatingAContributionAddsUpAllSubmittedRows(): void {
+    $params = ['total_amount' => 0, 'amount' => 0, 'fee_amount' => 0, 'tax_amount' => 0, 'item_label' => [], 'item_tax_amount' => []];
+    foreach (range(0, 12) as $row) {
+      $params['item_label'][$row] = "Row $row";
+      $params['item_financial_type_id'][$row] = 1;
+      $params['item_qty'][$row] = 1;
+      $params['item_unit_price'][$row] = $params['item_line_total'][$row] = $row === 5 ? '' : '2.00';
+      $params['item_tax_amount'][$row] = 0;
+    }
+
+    itemmanager_civicrm_pre('create', 'Contribution', NULL, $params);
+
+    $this->assertEquals(24, $params['total_amount']);
+    $this->assertEquals(1, $params['financial_type_id']);
+
+    $plain = ['total_amount' => 50, 'financial_type_id' => 2];
+    itemmanager_civicrm_pre('create', 'Contribution', NULL, $plain);
+    $this->assertSame(['total_amount' => 50, 'financial_type_id' => 2], $plain, 'without rows nothing changes');
+  }
+
   /** Financial type with 19 % sales tax. */
   private function taxedFinancialType(): int {
     Civi::settings()->set('invoicing', TRUE);
