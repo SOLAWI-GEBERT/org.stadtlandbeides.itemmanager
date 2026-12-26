@@ -284,16 +284,6 @@ function itemmanager_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
     }
 
 
-/* is now doubled
-    if ($op == 'contribution.selector.row' && $objectName == 'Contribution') {
-        $links[] = array(
-            'name' => ts('Duplicate contribution'),
-            'url' => 'civicrm/items/repaircontribution',
-            'qs' => 'id=%%id%%&cid=%%cid%%&context=%%cxt%%',
-            'title' => 'Repair missing contribution.',
-        );
-    } */
-
     if ($op == 'contribution.selector.row' && $objectName == 'Contribution' && CRM_Itemmanager_Access::canChange()) {
         $links[] = [
             'name' => ts('Scan Future Items', ['domain' => 'org.stadtlandbeides.itemmanager']),

@@ -64,7 +64,7 @@ msgid "Successor"
 msgstr "Nachfolger"
 
 #: CRM/Itemmanager/Form/ItemmanagerSetting.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Form/ItemmanagerSetting.php
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -89,7 +89,7 @@ msgstr "Gespeichert"
 
 #: CRM/Itemmanager/Form/ItemmanagerSetting.php
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Form/ItemmanagerSetting.php
 #: CRM/Itemmanager/Page/DashboardStub.php js/futureContributionScanProgress.js
 #: js/itemMaintenanceProgress.js
 msgid "Success"
@@ -140,7 +140,7 @@ msgid "Complete"
 msgstr "Abgeschlossen"
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Form/RenewItemperiods.php
 #: CRM/Itemmanager/Page/Dashboard.php CRM/Itemmanager/Page/DashboardStub.php
 msgid "Retrieve memberships"
 msgstr "Mitgliedschaften abrufen"
@@ -216,7 +216,7 @@ msgid "Item"
 msgstr "Posten"
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
+#: CRM/Itemmanager/Form/RenewItemperiods.php
 #: templates/CRM/Itemmanager/Page/DashboardStub.tpl
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
@@ -244,7 +244,7 @@ msgid "The period count for all items has to be equal"
 msgstr "Die Periodenanzahl muss für alle Posten gleich sein"
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Form/RenewItemperiods.php
 #: CRM/Itemmanager/Page/Dashboard.php CRM/Itemmanager/Page/DashboardStub.php
 #: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
 #: js/syncProgress.js templates/CRM/Itemmanager/Page/DashboardStub.tpl
@@ -254,51 +254,15 @@ msgid "Error"
 msgstr "Fehler"
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Form/RenewItemperiods.php
 #: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
 msgid "Info"
 msgstr "Info"
 
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Clone contributions to insert missing data"
-msgstr "Zuwendungen klonen um fehlende Daten einzufügen"
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Contribution Status"
-msgstr "Zuwendungsstatus"
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Duplicate"
-msgstr "Duplizieren"
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Please specify a contribution to clone."
-msgstr "Bitte eine Zuwendung zum Klonen angeben."
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Page/DashboardStub.php
 #: CRM/Itemmanager/Page/DashboardStub.php
 msgid "Retrieve line items"
 msgstr "Posten abrufen"
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Retrieve related membership"
-msgstr "Zugehörige Mitgliedschaft abrufen"
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "There is no membership related to that contribution."
-msgstr "Zu dieser Zuwendung existiert keine zugehörige Mitgliedschaft."
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Contribution for membership \"%1\" has been cloned."
-msgstr "Zuwendung für Mitgliedschaft \"%1\" wurde geklont."
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Cloning contribution for membership \"%1\" failed."
-msgstr "Klonen der Zuwendung für Mitgliedschaft \"%1\" fehlgeschlagen."
-
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Clone contribution"
-msgstr "Zuwendung klonen"
 
 #: CRM/Itemmanager/Page/ConsistencyCheck.php
 msgid "Consistency Check"
@@ -635,7 +599,7 @@ msgid "Number"
 msgstr "Anzahl"
 
 #: CRM/Itemmanager/Util/ConsistencyCheck.php
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Total"
@@ -1791,25 +1755,6 @@ msgstr "Verlängerungen werden verarbeitet, bitte warten..."
 #: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
 msgid "membership(s) to process. This may take a while."
 msgstr "Mitgliedschaft(en) zu verarbeiten. Dies kann etwas dauern."
-
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid "Are you sure, create a clone of this contribution?"
-msgstr "Sind Sie sicher, dass Sie diese Zuwendung klonen möchten?"
-
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid ""
-"\n"
-"    Change the required contribution status for the cloned dataset.\n"
-"  "
-msgstr ""
-"\n"
-"    Ändern Sie den gewünschten Zuwendungsstatus für den geklonten "
-"Datensatz.\n"
-"  "
-
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid "Lineitem"
-msgstr "Posten"
 
 #: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
 msgid ""

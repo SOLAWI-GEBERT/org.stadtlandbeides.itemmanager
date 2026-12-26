@@ -38,7 +38,7 @@ msgstr ""
 msgid "Successor"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php ./CRM/Itemmanager/Form/RepairMissingContribution.php
+#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php
 msgid "Cancel"
 msgstr ""
 
@@ -58,7 +58,7 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
+#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "Success"
 msgstr ""
 
@@ -98,7 +98,7 @@ msgstr ""
 msgid "Complete"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php
 msgid "Retrieve memberships"
 msgstr ""
 
@@ -146,7 +146,7 @@ msgstr ""
 msgid "Item"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Quantity"
 msgstr ""
 
@@ -170,52 +170,16 @@ msgstr ""
 msgid "The period count for all items has to be equal"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./js/syncProgress.js ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./js/syncProgress.js ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Error"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "Info"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Clone contributions to insert missing data"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Contribution Status"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Duplicate"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Please specify a contribution to clone."
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/DashboardStub.php
+#: ./CRM/Itemmanager/Page/DashboardStub.php
 msgid "Retrieve line items"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Retrieve related membership"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "There is no membership related to that contribution."
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Contribution for membership \"%1\" has been cloned."
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Cloning contribution for membership \"%1\" failed."
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RepairMissingContribution.php
-msgid "Clone contribution"
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/ConsistencyCheck.php
@@ -518,7 +482,7 @@ msgstr ""
 msgid "Number"
 msgstr ""
 
-#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Total"
 msgstr ""
 
@@ -1499,18 +1463,6 @@ msgstr ""
 
 #: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
 msgid "membership(s) to process. This may take a while."
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid "Are you sure, create a clone of this contribution?"
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid "\n    Change the required contribution status for the cloned dataset.\n  "
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-msgid "Lineitem"
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl

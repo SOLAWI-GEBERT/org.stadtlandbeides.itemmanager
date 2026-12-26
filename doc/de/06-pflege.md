@@ -138,8 +138,6 @@ Raten die Ausgangsrate als Vorlage, solange „Vergleichen mit“ nicht auf das 
 Nicht kopiert werden Zahlungen und SEPA-Zuordnungen; die Lastschrift ordnet man wie gewohnt von Hand zu. Sind alle Raten
 eines Plans gelöscht, fehlt die Vorlage, und die Lücke wird nicht erkannt.
 
-Der frühere Weg „Zuwendung duplizieren“ ist absichtlich ausgeblendet.
-
 ## Regeln, an die sich die Werkzeuge halten
 
 * Geändert werden nur angehakte Funde. Andere Mitglieder und andere Raten bleiben unverändert.

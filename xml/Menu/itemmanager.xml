@@ -44,12 +44,6 @@
     <access_arguments>access CiviCRM,edit contributions</access_arguments>
   </item>
   <item>
-    <path>civicrm/items/repaircontribution</path>
-    <page_callback>CRM_Itemmanager_Form_RepairMissingContribution</page_callback>
-    <title>RepairMissingContribution</title>
-    <access_arguments>access CiviCRM,edit contributions</access_arguments>
-  </item>
-  <item>
     <path>civicrm/items/linksepawrapper</path>
     <page_callback>CRM_Itemmanager_Form_LinkSepaWrapper</page_callback>
     <title>LinkSepaWrapper</title>

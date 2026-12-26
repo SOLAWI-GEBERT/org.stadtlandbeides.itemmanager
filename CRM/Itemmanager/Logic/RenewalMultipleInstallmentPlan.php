@@ -49,18 +49,6 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
       }
   }
 
-    /**
-     * @inheritdoc
-     */
-    public function clone($contributionParams) {
-
-        $this->setTotalAndTaxAmount();
-        $this->createRecurringContribution($contributionParams);
-        foreach ($this->listofPlannedDates as $date) {
-            $this->recordPaymentPlanFirstContribution($date);
-        }
-    }
-
   /**
    * Renews the current membership recurring contribution by creating a new one
    * based on its data.
@@ -70,7 +58,7 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
    *
    * @throws \Exception
    */
-  private function createRecurringContribution($contributionParams=null) {
+  private function createRecurringContribution() {
     $currentRecurContribution = $this->currentRecurringContribution;
     // Ein verlängerter Plan ist immer ein ME-Ratenplan: trägt der alte Plan keinen Zahlungsprozessor,
     // bekommt der neue den Standardprozessor der Ratenpläne („Ratenplan (Abrechnung)“).
@@ -90,8 +78,7 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
           'currency' => $currentRecurContribution['currency'],
           'frequency_unit' => $currentRecurContribution['frequency_unit'],
           'frequency_interval' => $currentRecurContribution['frequency_interval'],
-          // a repaired plan keeps the number of the old plan, a renewed one gets its own
-          'installments' => $contributionParams ? $currentRecurContribution['installments'] : $this->periods,
+          'installments' => $this->periods,
           'contribution_status_id' => '2',
           'is_test' => $currentRecurContribution['is_test'],
           // ME-Auto-Renewal ist entfernt; verlängert wird nur über dieses Formular
@@ -102,12 +89,6 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
           'payment_instrument_id' => $paymentInstrumentName,
           'start_date' => $this->newPeriodStartOn->format('Y-m-d'),
       ];
-
-    if($contributionParams)
-    {
-        $params['contribution_status_id'] = $contributionParams['contribution_status_id'];
-    }
-
 
     $newRecurringContribution = civicrm_api3('ContributionRecur', 'create',$params )['values'][0];
 

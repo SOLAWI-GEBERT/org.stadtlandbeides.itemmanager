@@ -64,7 +64,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 | Einschränkung | Umgang |
 |---|---|
 | Die eigenen Rechte „add / edit / cancel line item“ werden nicht geprüft; es gilt „Mitgliedschaften bearbeiten“ | – |
-| Die alte Route `civicrm/items/repaircontribution` ist für Administratoren noch erreichbar und legt bei jedem Aufruf einen neuen Zahlungsplan an (H11) | nicht aufrufen |
 
 ## Geld und Rundung
 

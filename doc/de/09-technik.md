@@ -90,7 +90,6 @@ Quelle: `settings/Itemmanager.setting.php`.
 | `civicrm/items/sepaassistantstub` | `Page_SepaAssistantStub` | administer CiviCRM | KI-Assistent (`chat`, `apply`) |
 | `civicrm/lineitem/edit`, `civicrm/lineitem/cancel` | `Form_LineItemEdit`, `Form_LineItemCancel` | edit memberships | Posten bearbeiten, stornieren |
 | `civicrm/ajax/get-pricefield-info` | `Util_LineItemEditor::getPriceFieldInfo` | edit memberships | Preisangaben für Zusatzzeilen |
-| `civicrm/items/repaircontribution` | `Form_RepairMissingContribution` | access CiviCRM | Altlast, Link ausgeblendet |
 
 Zusätzlich zum Menü prüft der Code (`CRM_Itemmanager_Access`):
 

@@ -239,26 +239,6 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $this->assertEquals(25.0, (float) $items[0]['unit_price'], '100 spread over 4 periods instead of 12');
   }
 
-  public function testRepairAddsOneContributionInTheFollowingMonthAndLeavesMembership(): void {
-    $plan = $this->attachPaymentPlan();
-    $before = $this->membership();
-    $after = date('Y-03-01');
-
-    $repair = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
-      $this->membershipId, $this->lastContributionId, 1, $after, 2, FALSE);
-    $repair->addLineItemPrototype($this->feeItem, 1);
-    $repair->repair(['contribution_status_id' => 2]);
-
-    $contributions = $this->newContributions();
-    $this->assertCount(1, $contributions);
-    $this->assertSame(date('Y-04-01'), substr($contributions[0]['receive_date'], 0, 10), 'one month after the given contribution');
-    $this->assertSame($before, $this->membership(), 'a repair does not move the membership');
-    $this->assertSame(1, (int) CRM_Core_DAO::singleValueQuery(
-      'SELECT COUNT(*) FROM civicrm_membership_payment WHERE contribution_id = %1', [1 => [$contributions[0]['id'], 'Integer']]));
-    $this->assertEquals(100.0, (float) civicrm_api3('ContributionRecur', 'getvalue', ['id' => $plan, 'return' => 'amount']),
-      'the plan keeps its amount');
-  }
-
   public function testUnknownLastContributionFails(): void {
     $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
       $this->membershipId, 99999999, 1, date('Y-01-01'), 2, FALSE);
@@ -491,8 +471,6 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
         $this->extendExistingMembership();
         throw new TypeError('broken');
       }
-
-      public function clone($contributionParams) {}
 
     };
     try {

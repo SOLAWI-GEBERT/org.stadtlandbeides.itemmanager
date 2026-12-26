@@ -34,7 +34,6 @@ The migration question is not "convert everything to API4" — it is "which conv
 - `CRM/Itemmanager/Form/RenewItemperiods.php` — Contribution, PriceFieldValue, PriceField, PriceSet
 - `CRM/Itemmanager/Form/ItemmanagerOptions.php` — Setting (getfields, create, get)
 - `CRM/Itemmanager/Form/LinkSepaWrapper.php` — PriceFieldValue, FinancialType
-- `CRM/Itemmanager/Form/RepairMissingContribution.php` — Contribution
 - `CRM/Itemmanager/Logic/RenewalPaymentPlanBase.php` — ContributionRecur, OptionValue, Contribution, ContributionSoft, CustomField, PriceFieldValue, Membership, MembershipType, LineItem
 - `CRM/Itemmanager/Logic/RenewalSingleInstallmentPlan.php` — ContributionRecur, ContributionRecurLineItem, LineItem, Contribution
 - `CRM/Itemmanager/Logic/RenewalMultipleInstallmentPlan.php` — ContributionRecur, Membership, OptionValue, LineItem, ContributionRecurLineItem
