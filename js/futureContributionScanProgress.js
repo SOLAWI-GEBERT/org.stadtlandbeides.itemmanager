@@ -2,12 +2,12 @@ CRM.$(function($) {
     var analyzeUrl = $('#futurescan-analyze-url').val();
     var allItems = [];
     var batchSize = 10;
-    var referenceItems = null;
+    var scanFilters = null; // settings of the scan shown; applying uses them even if the form was changed
 
     $('#futurescan-start-analysis').on('click', function(e) {
         e.preventDefault();
         allItems = [];
-        referenceItems = null;
+        scanFilters = getFilters();
         $('#futurescan-results-area').hide();
         $('#futurescan-stats-area').hide();
         $('#futurescan-progress-area').show();
@@ -25,6 +25,7 @@ CRM.$(function($) {
 
     function getFilters() {
         return {
+            basis: $('#scan_basis').val(),
             filter_sync: $('#filter_sync').is(':checked') ? 1 : 0,
             filter_harmonize: $('#filter_harmonize').is(':checked') ? 1 : 0,
             filter_orphan: $('#filter_orphan').is(':checked') ? 1 : 0,
@@ -34,20 +35,17 @@ CRM.$(function($) {
     }
 
     function runBatch(offset) {
-        var filters = getFilters();
+        var filters = scanFilters;
         var data = {
             offset: offset,
             limit: batchSize,
+            basis: filters.basis,
             filter_sync: filters.filter_sync,
             filter_harmonize: filters.filter_harmonize,
             filter_orphan: filters.filter_orphan,
             filter_composition: filters.filter_composition,
             date_from: filters.date_from
         };
-        // Forward reference items from first batch to subsequent batches
-        if (filters.filter_composition && referenceItems) {
-            data.reference_items = JSON.stringify(referenceItems);
-        }
 
         $.ajax({
             url: analyzeUrl,
@@ -58,10 +56,6 @@ CRM.$(function($) {
         .done(function(response) {
             if (response.items && response.items.length > 0) {
                 allItems = allItems.concat(response.items);
-            }
-            // Capture reference items from first batch
-            if (response.reference_items && !referenceItems) {
-                referenceItems = response.reference_items;
             }
 
             var pct = response.total > 0
@@ -317,7 +311,7 @@ CRM.$(function($) {
             return;
         }
 
-        var filters = getFilters();
+        var filters = scanFilters;
         $(this).prop('disabled', true);
         var $btn = $(this);
 
@@ -327,6 +321,8 @@ CRM.$(function($) {
             contentType: 'application/json',
             dataType: 'json',
             data: JSON.stringify({
+                basis: filters.basis,
+                date_from: filters.date_from,
                 filter_sync: filters.filter_sync,
                 filter_harmonize: filters.filter_harmonize,
                 viewlist: viewlist,

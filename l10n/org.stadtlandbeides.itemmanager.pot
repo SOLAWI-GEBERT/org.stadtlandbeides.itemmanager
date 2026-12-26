@@ -1886,3 +1886,22 @@ msgstr ""
 msgid "No contacts for this filter."
 msgstr ""
 
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "To carry a special agreement forward, edit the item in one instalment, open the scan from there and compare with this instalment."
+msgstr ""
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Compare with"
+msgstr ""
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Instalment of %1"
+msgstr ""
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "First instalment from this date"
+msgstr ""
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Price set (resets special agreements)"
+msgstr ""

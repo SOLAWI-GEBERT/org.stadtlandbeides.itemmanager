@@ -8,6 +8,10 @@ use CRM_Itemmanager_ExtensionUtil as E;
  */
 class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
+    /** Template for price, quantity and label: the instalment the scan was opened from, or the price set. */
+    const BASIS_INSTALMENT = 'instalment';
+    const BASIS_PRICE_SET = 'priceset';
+
     public function run() {
         $contactId = (int) CRM_Utils_Request::retrieve('cid', 'Integer');
         if (!CRM_Itemmanager_Access::canChange($contactId)
@@ -43,28 +47,24 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         $total = $this->getTotalContributionCount($cid, $date_from, $psid);
         $contributions = $this->getContributionBatch($cid, $offset, $limit, $date_from, $psid);
 
-        // Build reference line item set per membership (from the earliest contribution in the batch range)
+        $useInstalment = $this->usesInstalment(CRM_Utils_Request::retrieve('basis', 'String'));
         $referenceItems = [];
-        if ($filter_composition == 1 && $offset === 0) {
-            $referenceItems = $this->buildReferenceLineItems($cid, $date_from, $psid);
-        }
-        // Pass reference through from JS on subsequent batches
-        $refFromRequest = CRM_Utils_Request::retrieve('reference_items', 'String');
-        if ($filter_composition == 1 && !empty($refFromRequest)) {
-            $referenceItems = json_decode($refFromRequest, TRUE) ?: [];
+        if ($filter_composition == 1 || $useInstalment) {
+            $referenceItems = $this->buildReferenceLineItems($cid, $date_from, $psid, $this->getTemplateContributionId($cid));
         }
 
         $items = [];
         foreach ($contributions as $contrib) {
+            $refBySet = $referenceItems[$contrib['membership_id']] ?? [];
             $contribItems = $this->analyzeContribution(
-                $cid, $contrib, $filter_sync, $filter_harmonize
+                $cid, $contrib, $filter_sync, $filter_harmonize, $useInstalment ? $refBySet : NULL, $filter_composition == 1
             );
             $items = array_merge($items, $contribItems);
 
             // Check composition: missing or extra line items
-            if ($filter_composition == 1 && !empty($referenceItems[$contrib['membership_id']])) {
+            if ($filter_composition == 1 && $refBySet) {
                 $compositionItems = $this->analyzeComposition(
-                    $cid, $contrib, $referenceItems[$contrib['membership_id']]
+                    $cid, $contrib, $refBySet, $useInstalment && $filter_sync == 1
                 );
                 $items = array_merge($items, $compositionItems);
             }
@@ -91,16 +91,40 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
         $processed = min($offset + $limit, $total);
 
-        $output = [
+        CRM_Utils_JSON::output([
             'items' => $items,
             'processed' => $processed,
             'total' => $total,
             'done' => $processed >= $total,
-        ];
-        if ($filter_composition == 1 && !empty($referenceItems)) {
-            $output['reference_items'] = $referenceItems;
+        ]);
+    }
+
+    private function usesInstalment($basis): bool {
+        return $basis !== self::BASIS_PRICE_SET;
+    }
+
+    /**
+     * The contribution the scan was opened from (part of the address), 0 if none or not of this contact.
+     */
+    private function getTemplateContributionId(int $cid): int {
+        $contribId = (int) CRM_Utils_Request::retrieve('contrib_id', 'Integer');
+        return CRM_Itemmanager_Access::ownContributions($cid, [$contribId])[0] ?? 0;
+    }
+
+    /**
+     * The line of the template which belongs to a line item, NULL if the template has none.
+     */
+    private function findReference(array $referenceItems, int $contribId, int $pfvId): ?array {
+        $mid = (int) CRM_Core_DAO::singleValueQuery(
+            'SELECT MIN(membership_id) FROM civicrm_membership_payment WHERE contribution_id = %1',
+            [1 => [$contribId, 'Integer']]
+        );
+        foreach ($referenceItems[$mid] ?? [] as $lines) {
+            if (isset($lines[$pfvId])) {
+                return $lines[$pfvId];
+            }
         }
-        CRM_Utils_JSON::output($output);
+        return NULL;
     }
 
     /**
@@ -184,7 +208,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
     /**
      * Analyze a single contribution's line items for inconsistencies.
      */
-    private function analyzeContribution($cid, $contrib, $filter_sync, $filter_harmonize) {
+    private function analyzeContribution($cid, $contrib, $filter_sync, $filter_harmonize, ?array $refBySet = NULL, bool $qtyChecked = FALSE) {
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')
             ->addWhere('id', '=', $cid)
@@ -263,13 +287,26 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             $changed_date = $new_date->format('Y-m-d H:i:s');
 
             $change_unit_price = CRM_Itemmanager_Util::roundMoney($line_items->field_amount / $periods);
+            $change_label = $line_items->field_label;
+            $finance_type = $line_items->field_finance_type;
+            $price_checked = $filter_sync == 1;
+            if ($refBySet !== NULL) {
+                // Compare with the template instalment. Items it does not have are left to the composition check.
+                $ref = $refBySet[(int) $line_items->set_id][(int) $line_items->field_value_id] ?? NULL;
+                $change_unit_price = $ref['unit_price'] ?? CRM_Itemmanager_Util::roundMoney($line_items->item_price);
+                $change_label = $ref['label'] ?? $line_items->item_label;
+                $finance_type = $line_items->item_ftype;
+                // the row for a different quantity carries the price, too
+                $price_checked = $price_checked && $ref && (int) $line_items->item_quantity > 0
+                    && !($qtyChecked && (int) $line_items->item_quantity !== $ref['qty']);
+            }
             $tax = 0.0;
-            if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType($line_items->field_finance_type))
-                $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType($line_items->field_finance_type);
+            if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType($finance_type))
+                $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType($finance_type);
             $changed_total = CRM_Itemmanager_Util::roundMoney($line_items->item_quantity * $change_unit_price);
             $changed_tax = CRM_Itemmanager_Util::roundMoney($line_items->item_quantity * $change_unit_price * $tax / 100.0);
 
-            $priceVisiblyChanged = $filter_sync == 1
+            $priceVisiblyChanged = $price_checked
                 && (!CRM_Itemmanager_Util::moneyEquals($line_items->item_price, $change_unit_price)
                     || !CRM_Itemmanager_Util::moneyEquals($line_items->item_total, $changed_total)
                     || !CRM_Itemmanager_Util::moneyEquals($line_items->item_tax, $changed_tax));
@@ -290,8 +327,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 'contrib_date' => $line_date,
                 'update_date' => $line_date != $changed_date && $filter_harmonize == 1,
                 'change_date' => $changed_date,
-                'update_label' => $line_items->item_label != $line_items->field_label,
-                'change_label' => $line_items->field_label,
+                'update_label' => $line_items->item_label != $change_label,
+                'change_label' => $change_label,
                 'update_price' => $priceVisiblyChanged,
                 'change_price' => $change_unit_price,
                 'change_total' => $changed_total,
@@ -310,23 +347,25 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
     /**
      * Build a reference set of line items per membership.
-     * Uses the earliest contribution in the date range as reference.
+     * Uses the contribution $templateId as reference; where it has no items of a membership and
+     * price set (or none is given), the earliest contribution in the date range.
      * Optionally scoped to a specific price set.
      *
      * @return array membership_id => [price_set_id => [price_field_value_id => [...item data]]]
      */
-    private function buildReferenceLineItems($cid, $date_from, $psid = 0) {
+    private function buildReferenceLineItems($cid, $date_from, $psid = 0, int $templateId = 0) {
         $query = "
             SELECT m.id AS membership_id, c.id AS contribution_id,
                    c.receive_date
             FROM civicrm_contribution c
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
-            WHERE m.contact_id = %1 AND c.receive_date >= %2
+            WHERE m.contact_id = %1 AND (c.receive_date >= %2 OR c.id = %4)
         ";
         $params = [
             1 => [$cid, 'Integer'],
             2 => [$date_from, 'String'],
+            4 => [$templateId, 'Integer'],
         ];
         if ($psid > 0) {
             $query .= "
@@ -337,7 +376,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             )";
             $params[3] = [$psid, 'Integer'];
         }
-        $query .= " ORDER BY c.receive_date ASC";
+        $query .= " ORDER BY c.id = %4 DESC, c.receive_date ASC, c.id ASC";
         $dao = CRM_Core_DAO::executeQuery($query, $params);
 
         // Pick the first contribution per membership AND price set as reference (H6): after a renewal the
@@ -399,7 +438,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Reports missing items (in reference but not in contribution)
      * and extra items (in contribution but not in reference).
      */
-    private function analyzeComposition($cid, $contrib, $refBySet) {
+    private function analyzeComposition($cid, $contrib, $refBySet, bool $withPrice = FALSE) {
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')
             ->addWhere('id', '=', $cid)
@@ -416,7 +455,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         // cancelled line next to a re-added one) the active line counts, otherwise the cancelled line
         // would be reported again on every scan.
         $liDao = CRM_Core_DAO::executeQuery("
-            SELECT li.id, li.price_field_value_id, li.label, li.qty, pf.price_set_id
+            SELECT li.id, li.price_field_value_id, li.label, li.qty, li.unit_price, li.financial_type_id, pf.price_set_id
             FROM civicrm_line_item li
             LEFT JOIN civicrm_price_field pf ON pf.id = li.price_field_id
             WHERE li.contribution_id = %1
@@ -438,6 +477,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                     'line_id' => (int) $liDao->id,
                     'label' => $liDao->label,
                     'qty' => (int) $liDao->qty,
+                    'unit_price' => $liDao->unit_price,
+                    'financial_type_id' => (int) $liDao->financial_type_id,
                     'set_id' => (int) $liDao->price_set_id,
                 ];
             }
@@ -506,12 +547,12 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 $cur = $currentItems[$pfvId];
                 $ref = $refItems[$pfvId];
                 if ($cur['qty'] != $ref['qty']) {
-                    $newLineTotal = CRM_Itemmanager_Util::roundMoney($ref['qty'] * $ref['unit_price']);
-                    $tax = 0.0;
-                    if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType($ref['financial_type_id'])) {
-                        $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType($ref['financial_type_id']);
-                    }
-                    $newTaxAmount = CRM_Itemmanager_Util::roundMoney($newLineTotal * $tax / 100.0);
+                    // same calculation as when the row is applied
+                    $values = $this->computeLineValues(
+                        $ref['qty'], $withPrice ? $ref['unit_price'] : $cur['unit_price'], $cur['financial_type_id']
+                    );
+                    $newLineTotal = (float) $values['line_total'];
+                    $newTaxAmount = (float) $values['tax_amount'];
 
                     $items[] = [
                         'contact_id' => $cid,
@@ -522,7 +563,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                         'field_id' => null,
                         'item_label' => $cur['label'],
                         'item_quantity' => $cur['qty'],
-                        'item_price' => (float) $ref['unit_price'],
+                        'item_price' => (float) $values['unit_price'],
                         'item_total' => null,
                         'item_tax' => null,
                         'periods' => null,
@@ -541,10 +582,10 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                         'qty_sync' => [
                             'line_id' => $cur['line_id'],
                             'target_qty' => $ref['qty'],
-                            'unit_price' => $ref['unit_price'],
+                            'unit_price' => (float) $values['unit_price'],
                             'line_total' => $newLineTotal,
                             'tax_amount' => $newTaxAmount,
-                            'financial_type_id' => $ref['financial_type_id'],
+                            'financial_type_id' => $cur['financial_type_id'],
                         ],
                         'change_error' => E::ts('Qty mismatch: %1 (is %2, should be %3)', [
                             1 => $cur['label'],
@@ -728,6 +769,17 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         $cancel_list = $input['cancellist'] ?? [];
         $syncqty_list = $input['syncqtylist'] ?? [];
 
+        // The values of the template are read here; the request only names the template (H28).
+        $useInstalment = $this->usesInstalment($input['basis'] ?? NULL);
+        $referenceItems = [];
+        if ($useInstalment) {
+            $date_from = date_create((string) ($input['date_from'] ?? '')) ?: date_create();
+            $referenceItems = $this->buildReferenceLineItems(
+                $contactId, $date_from->format('Y-m-d'),
+                (int) CRM_Utils_Request::retrieve('psid', 'Integer'), $this->getTemplateContributionId($contactId)
+            );
+        }
+
         $results = ['updated' => 0, 'deleted' => 0, 'added' => 0, 'cancelled' => 0, 'synced' => 0, 'errors' => []];
 
         // Handle orphan deletions
@@ -813,9 +865,18 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             $changed_date = $new_date->format('Y-m-d H:i:s');
 
             $change_unit_price = CRM_Itemmanager_Util::roundMoney($priceFieldValueInfo['amount'] / $periods);
+            $change_label = $priceFieldValueInfo['label'];
+            $finance_type = (int) $priceFieldValueInfo['financial_type_id'];
+            if ($useInstalment) {
+                // without a template line price and label stay as they are
+                $ref = $this->findReference($referenceItems, (int) $lineitemInfo['contribution_id'], (int) $lineitemInfo['price_field_value_id']);
+                $change_unit_price = $ref['unit_price'] ?? $lineitemInfo['unit_price'];
+                $change_label = $ref['label'] ?? $lineitemInfo['label'];
+                $finance_type = (int) $lineitemInfo['financial_type_id'];
+            }
             $tax = 0.0;
-            if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType((int) $priceFieldValueInfo['financial_type_id']))
-                $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType((int) $priceFieldValueInfo['financial_type_id']);
+            if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType($finance_type))
+                $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType($finance_type);
             $changed_total = CRM_Itemmanager_Util::roundMoney($lineitemInfo['qty'] * $change_unit_price);
             $changed_tax = CRM_Itemmanager_Util::roundMoney($lineitemInfo['qty'] * $change_unit_price * $tax / 100.0);
 
@@ -833,11 +894,11 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             }
 
             // Update label
-            if ($lineitemInfo['label'] != $priceFieldValueInfo['label']) {
+            if ($lineitemInfo['label'] != $change_label) {
                 $update_label = TRUE;
                 try {
                     CRM_Core_DAO::executeQuery($update_label_query, [
-                        1 => [$priceFieldValueInfo['label'], 'String'],
+                        1 => [$change_label, 'String'],
                         2 => [(int) $line_item, 'Integer'],
                     ]);
                 } catch (\Exception $e) {
@@ -951,6 +1012,11 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                     $results['errors'][] = E::ts('No template found for price field value %1 in contribution %2', [1 => $pfvId, 2 => $contribId]);
                     continue;
                 }
+                // the listed values are those of the template instalment, not of the nearest one
+                $template = array_merge($template, array_intersect_key(
+                    $this->findReference($referenceItems, $contribId, $pfvId) ?? [],
+                    array_flip(['label', 'qty', 'unit_price', 'financial_type_id'])
+                ));
                 $values = $this->computeLineValues($template['qty'], $template['unit_price'], $template['financial_type_id']);
 
                 $existing = CRM_Core_DAO::executeQuery(
@@ -1028,10 +1094,11 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 $previousLineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineId]);
                 $contribId = (int) $previousLineItem['contribution_id'];
 
-                // Only the target quantity comes from the request; price, total and tax are
-                // recomputed from the stored line (H28).
+                // Only the target quantity comes from the request (H28); the price is that of the template
+                // instalment if prices are compared with it, otherwise that of the stored line.
                 $targetQty = max(0, (int) ($syncItem['target_qty'] ?? 0));
-                $values = $this->computeLineValues($targetQty, $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
+                $ref = $filter_sync == 1 ? $this->findReference($referenceItems, $contribId, (int) ($previousLineItem['price_field_value_id'] ?? 0)) : NULL;
+                $values = $this->computeLineValues($targetQty, $ref['unit_price'] ?? $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
                 $unitPrice = (float) $values['unit_price'];
                 $lineTotal = (float) $values['line_total'];
                 $taxAmount = (float) $values['tax_amount'];

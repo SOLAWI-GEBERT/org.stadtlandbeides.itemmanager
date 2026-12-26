@@ -2246,6 +2246,26 @@ msgstr "Betrag weicht ab"
 msgid "No contacts for this filter."
 msgstr "Keine Kontakte für diesen Filter."
 
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "To carry a special agreement forward, edit the item in one instalment, open the scan from there and compare with this instalment."
+msgstr "Sondervereinbarung auf spätere Raten übertragen: den Posten in einer Rate ändern, den Scan aus dieser Rate öffnen und mit dieser Rate vergleichen."
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Compare with"
+msgstr "Vergleichen mit"
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Instalment of %1"
+msgstr "Rate vom %1"
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "First instalment from this date"
+msgstr "Erste Rate ab diesem Datum"
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Price set (resets special agreements)"
+msgstr "Preisset (setzt Sondervereinbarungen zurück)"
+
 #~ msgid "Couldn't find contact #%s"
 #~ msgstr "Konnte den Kontakt #%s nicht finden"
 

@@ -121,6 +121,7 @@
     <h3>{ts domain="org.stadtlandbeides.itemmanager"}Future Item Scan{/ts}: {$display_name}</h3>
     <div class="help">
         {ts domain="org.stadtlandbeides.itemmanager"}Scan future contributions for this contact and check line items for inconsistencies (label, price, date). Select filters and start the scan.{/ts}
+        {ts domain="org.stadtlandbeides.itemmanager"}To carry a special agreement forward, edit the item in one instalment, open the scan from there and compare with this instalment.{/ts}
     </div>
 
     <div class="futurescan-toolbar">
@@ -128,6 +129,14 @@
             <label>
                 <input type="date" id="date_from" value="{$default_date}" />
                 {ts domain="org.stadtlandbeides.itemmanager"}From date{/ts}
+            </label>
+            <div class="separator"></div>
+            <label>
+                {ts domain="org.stadtlandbeides.itemmanager"}Compare with{/ts}
+                <select id="scan_basis" class="crm-form-select">
+                    <option value="instalment">{if $template_date}{ts domain="org.stadtlandbeides.itemmanager" 1=$template_date}Instalment of %1{/ts}{else}{ts domain="org.stadtlandbeides.itemmanager"}First instalment from this date{/ts}{/if}</option>
+                    <option value="priceset">{ts domain="org.stadtlandbeides.itemmanager"}Price set (resets special agreements){/ts}</option>
+                </select>
             </label>
             <div class="separator"></div>
             <label>

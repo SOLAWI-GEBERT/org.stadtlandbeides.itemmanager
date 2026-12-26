@@ -29,9 +29,8 @@ bucht den Unterschied. Das ist Verhalten des Kerns.
 Mit dem Haken „Auf N künftige Zuwendungen anwenden“ gilt die Änderung auch für die späteren Raten mit demselben
 Anteil. Geändert werden nur Raten mit Status „Pending“. Das Formular nennt vorher die Anzahl N.
 
-**Achtung:** Die Auswahl der künftigen Raten ist nicht auf das Mitglied begrenzt. Sie trifft alle Mitglieder mit
-demselben Anteil (siehe [Kapitel 10](10-bekannte-einschraenkungen.md)). Zeigt N mehr Raten, als das Mitglied
-noch hat, den Haken nicht setzen.
+Es werden nur Raten derselben Mitgliedschaft geändert. Wer die Raten vorher sehen und einzeln auswählen möchte,
+nimmt den [Zukunftsscan](06-pflege.md#zukunftsscan).
 
 ## Stornieren
 

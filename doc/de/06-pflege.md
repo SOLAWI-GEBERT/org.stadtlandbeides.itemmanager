@@ -15,11 +15,11 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 
 | Schalter | Findet | Ändert beim Anwenden |
 |---|---|---|
-| **Preise abgleichen** | Einzelpreis der Position weicht vom Sollpreis ab (Jahrespreis / Perioden, mit Ausnahme und „Umkehren“) | Einzelpreis, Gesamtbetrag und Steuer der Position, die Buchungen, den Betrag der Rate und den Planbetrag des Zahlungsplans (Summe der Positionen ohne Steuer, auf zwei Stellen) |
+| **Preise abgleichen** | Einzelpreis der Position weicht vom Sollpreis ab (Jahrespreis / Perioden, mit Ausnahme und „Umkehren“; im Zukunftsscan: Preis der Ausgangsrate) | Einzelpreis, Gesamtbetrag und Steuer der Position, die Buchungen, den Betrag der Rate und den Planbetrag des Zahlungsplans (Summe der Positionen ohne Steuer, auf zwei Stellen) |
 | **Datum angleichen** | Tag der Rate weicht vom Tag des Periodenstarts ab | Datum der Rate; der Monat bleibt, die Uhrzeit wird 0:00 |
 | **Verwaiste Zuordnungen bereinigen** | Zahlungsverknüpfungen auf gelöschte Zuwendungen; fehlende Raten im Plan | löscht die verwaiste Verknüpfung. Fehlende Raten werden nur gemeldet, nicht angelegt |
-| **Zusammensetzung prüfen** (nur Zukunftsscan) | fehlende, stornierte und überzählige Positionen sowie abweichende Menge gegenüber den anderen Raten | legt die Position an bzw. stellt sie wieder her, storniert die überzählige, setzt die Menge |
-| ohne Schalter, immer | Bezeichnung der Position weicht vom Preisfeldwert ab | Bezeichnung |
+| **Zusammensetzung prüfen** (nur Zukunftsscan) | fehlende, stornierte und überzählige Positionen sowie abweichende Menge gegenüber der Vorlage | legt die Position an bzw. stellt sie wieder her, storniert die überzählige, setzt die Menge |
+| ohne Schalter, immer | Bezeichnung der Position weicht vom Preisfeldwert ab (Zukunftsscan: von der Ausgangsrate) | Bezeichnung |
 
 „Ab Datum“ begrenzt die Prüfung auf Raten ab diesem Tag. Die Pflege schlägt heute vor einem Jahr vor.
 
@@ -87,22 +87,41 @@ Fremde Posten lassen sich über diese Seite nicht ändern; ohne Kontakt wird der
 Der Zukunftsscan prüft die Raten eines Kontakts ab der Zuwendung, aus der man ihn aufruft, und nur für deren
 Preisset. Er kennt zusätzlich „Zusammensetzung prüfen“.
 
+„Vergleichen mit“ legt die Vorlage fest:
+
+| Vorlage | Bedeutung |
+|---|---|
+| **Rate vom …** (vorbelegt) | die Rate, aus der man den Scan aufruft. Preis, Menge und Bezeichnung ihrer Posten werden für die späteren Raten vorgeschlagen, auch wenn sie vom Preisset abweichen |
+| **Preisset** | Preis und Bezeichnung aus dem Preisset. Setzt Sondervereinbarungen zurück |
+
+### Beispiel: Sondervereinbarung mit einem Mitglied
+
+1. In der ersten Rate, für die sie gilt, den Posten bearbeiten (Preis, Menge, Bezeichnung) und speichern.
+2. Aus dieser Rate „Scan Future Items“ aufrufen, die Vorlage „Rate vom …“ stehen lassen, Analyse starten.
+3. Die späteren Raten anhaken und „Posten aktualisieren“ drücken. Frühere Raten bleiben unverändert.
+
+Die Finanzart wird nicht übertragen. Pflege und „Posten aktualisieren“ vergleichen immer mit dem Preisset und
+melden Raten mit Sondervereinbarung deshalb weiter als Fund: dort nicht anhaken.
+
+### Zusammensetzung
+
 ![Zukunftsscan: Schalter](../img/zukunftsscan-preis.jpg)
 
-Die Zusammensetzung vergleicht jede Rate mit den anderen Raten derselben Mitgliedschaft und desselben Preissets:
+Die Zusammensetzung vergleicht jede Rate mit der Ausgangsrate derselben Mitgliedschaft und desselben Preissets,
+ohne Ausgangsrate mit der frühesten Rate ab dem Datum:
 
 | Fund | Bedeutung | Anwenden |
 |---|---|---|
-| Missing items | Ein Anteil fehlt in einer Rate oder ist dort storniert | stellt die Position wieder her bzw. legt sie wie in der Nachbarrate an und bucht sie |
+| Missing items | Ein Anteil fehlt in einer Rate oder ist dort storniert | stellt die Position wieder her bzw. legt sie wie in der Vorlage an und bucht sie |
 | Extra items | Ein Anteil kommt nur in dieser Rate vor | storniert die Position (Menge 0) |
-| Qty mismatches | Die Menge weicht ab | setzt die Menge |
+| Qty mismatches | Die Menge weicht ab | setzt die Menge; ist „Preise abgleichen“ an, auch den Preis der Ausgangsrate |
 
 ![Zukunftsscan: Zusammensetzung](../img/zukunftsscan-zusammensetzung.jpg)
 
 Wird durch das Stornieren einer überzähligen Position die letzte aktive Position einer Mitgliedschaft storniert, wird die Mitgliedschaft
 „Cancelled“.
 
-Den Zukunftsscan ruft man aus einer Rate der Saison auf, die man prüfen will. So bleibt die Prüfung auf diese
+Den Zukunftsscan ruft man aus einer Rate der Saison auf, die man prüfen will. Diese Rate muss stimmen, denn sie ist die Vorlage. So bleibt die Prüfung auf diese
 Saison begrenzt.
 
 ## Fehlende Raten

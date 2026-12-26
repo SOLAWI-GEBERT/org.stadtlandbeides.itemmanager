@@ -22,6 +22,7 @@ class CRM_Itemmanager_Page_FutureContributionScan extends CRM_Core_Page {
         $contribId = (int) CRM_Utils_Request::retrieve('contrib_id', 'Integer');
         $psid = (int) CRM_Utils_Request::retrieve('psid', 'Integer');
         $defaultDate = date('Y-m-d');
+        $templateDate = NULL;
 
         // Derive price set and start date from contribution
         if ($contribId > 0) {
@@ -31,6 +32,7 @@ class CRM_Itemmanager_Page_FutureContributionScan extends CRM_Core_Page {
                 ->execute()->first();
             if ($contribution) {
                 $defaultDate = date('Y-m-d', strtotime($contribution['receive_date']));
+                $templateDate = CRM_Utils_Date::customFormat($contribution['receive_date'], \Civi::settings()->get('dateformatshortdate'));
             }
 
             // Determine price set from the contribution's line items
@@ -64,7 +66,12 @@ class CRM_Itemmanager_Page_FutureContributionScan extends CRM_Core_Page {
             $stubQuery .= '&psid=' . $psid;
         }
 
+        if ($contribId > 0) {
+            $stubQuery .= '&contrib_id=' . $contribId;
+        }
+
         $this->assign('contact_id', $cid);
+        $this->assign('template_date', $templateDate);
         $this->assign('display_name', $contact['display_name'] ?? '');
         $this->assign('price_set_id', $psid);
         $this->assign('analyze_url', CRM_Utils_System::url(
