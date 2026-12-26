@@ -10,13 +10,13 @@
     <path>civicrm/items/update</path>
     <page_callback>CRM_Itemmanager_Page_UpdateItems</page_callback>
     <title>UpdateItems</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
   </item>
   <item>
     <path>civicrm/items/updatestub</path>
     <page_callback>CRM_Itemmanager_Page_UpdateItemsStub</page_callback>
     <title>UpdateItemsStub</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
     <page_type>1</page_type>
   </item>
   <item>
@@ -41,19 +41,19 @@
     <path>civicrm/items/renewperiods</path>
     <page_callback>CRM_Itemmanager_Form_RenewItemperiods</page_callback>
     <title>RenewItemperiods</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
   </item>
   <item>
     <path>civicrm/items/repaircontribution</path>
     <page_callback>CRM_Itemmanager_Form_RepairMissingContribution</page_callback>
     <title>RepairMissingContribution</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
   </item>
   <item>
     <path>civicrm/items/linksepawrapper</path>
     <page_callback>CRM_Itemmanager_Form_LinkSepaWrapper</page_callback>
     <title>LinkSepaWrapper</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviContribute</access_arguments>
   </item>
   <item>
     <path>civicrm/sepastub</path>
@@ -127,13 +127,13 @@
     <path>civicrm/items/futurescan</path>
     <page_callback>CRM_Itemmanager_Page_FutureContributionScan</page_callback>
     <title>Future Item Scan</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
   </item>
   <item>
     <path>civicrm/items/futurescanstub</path>
     <page_callback>CRM_Itemmanager_Page_FutureContributionScanStub</page_callback>
     <title>FutureContributionScanStub</title>
-    <access_arguments>access CiviCRM</access_arguments>
+    <access_arguments>access CiviCRM,edit contributions</access_arguments>
     <page_type>1</page_type>
   </item>
   <item>

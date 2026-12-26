@@ -50,7 +50,12 @@ class CRM_Itemmanager_Page_Dashboard extends CRM_Core_Page {
 
       $this->assign('currentTime', date('Y-m-d H:i:s'));
       $this->_contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
+      if (!CRM_Itemmanager_Access::canView((int) $this->_contact_id)) {
+          CRM_Utils_System::permissionDenied();
+      }
       $this->assign('contact_id', $this->_contact_id);
+      $this->assign('can_change', CRM_Itemmanager_Access::canChange((int) $this->_contact_id));
+      $this->assign('can_link_sepa', CRM_Core_Permission::check('access CiviContribute'));
 
       // Get the given memberships (lightweight — no line-item details)
       $member_array = CRM_Itemmanager_Util::getLastMemberShipsFullRecordByContactId($this->_contact_id);

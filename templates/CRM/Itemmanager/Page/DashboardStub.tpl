@@ -9,10 +9,12 @@
                 <li>{ts domain="org.stadtlandbeides.itemmanager"}Payment relation{/ts} #{$orphan.pay_id} &rarr; Contribution #{$orphan.contribution_id}</li>
             {/foreach}
         </ul>
+        {if $can_change}
         <button type="button" class="crm-button cleanup-orphans-btn" data-url="{$cleanup_url}">
             <i class="crm-i fa-trash"></i>
             {ts domain="org.stadtlandbeides.itemmanager"}Cleanup orphaned relations{/ts}
         </button>
+        {/if}
     </div>
 {/if}
 

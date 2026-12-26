@@ -3,6 +3,7 @@
 <h3>{ts domain="org.stadtlandbeides.itemmanager"}Item Dashboard{/ts}</h3>
 
 <div>
+    {if $can_change}
     <a id="items_renew_extra_button"
        class="button crm-popup"
        href="{crmURL p="civicrm/items/renewperiods" q="action=renew_item_periods&cid=$contact_id"}">
@@ -17,8 +18,10 @@
             <div class="crm-i fa-level-up" style="padding-right:5px;"></div>{ts domain="org.stadtlandbeides.itemmanager"}Update Items{/ts}
         </span>
     </a>
+    {/if}
 
     {* &smartyDebug=1 *}
+    {if $can_link_sepa}
     <a id="items_link_to_sepa_button"
        class="button crm-popup"
        href="{crmURL p="civicrm/items/linksepawrapper" q="action=sepalink&cid=$contact_id"}">
@@ -26,6 +29,7 @@
             <div class="crm-i fa-money" style="padding-right:5px;"></div>{ts domain="org.stadtlandbeides.itemmanager"}Link Sepa Payments{/ts}
         </span>
     </a>
+    {/if}
 
 
 
@@ -43,7 +47,7 @@
 </div>
 
 </br>
-<div class="help">{ts domain="org.stadtlandbeides.itemmanager"}To start with a new set of monthly contributions click Renew Periods{/ts}</div>
+{if $can_change}<div class="help">{ts domain="org.stadtlandbeides.itemmanager"}To start with a new set of monthly contributions click Renew Periods{/ts}</div>{/if}
 
 {if not $data_error}
     {if $member_list}

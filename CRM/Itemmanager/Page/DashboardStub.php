@@ -35,12 +35,20 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
             return;
         }
 
-        // Handle cleanup POST request
+        // Clean up only on a click in the dashboard, not by opening the address
         $cleanup_action = CRM_Utils_Request::retrieve('cleanup_orphans', 'String');
         if ($cleanup_action === '1') {
+            if (!CRM_Itemmanager_Access::isOwnPost() || !CRM_Itemmanager_Access::canChange($contact_id)
+                || !$this->isMembershipOf($membership_id, $contact_id)) {
+                CRM_Itemmanager_Access::refuseContact();
+            }
             $this->cleanupOrphanedPayments($membership_id);
             CRM_Utils_JSON::output(['status' => 'ok']);
             return;
+        }
+
+        if (!CRM_Itemmanager_Access::canView($contact_id)) {
+            CRM_Utils_System::permissionDenied();
         }
 
         $error = FALSE;
@@ -174,6 +182,7 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
         $this->assign('field_data', $field_data);
         $this->assign('data_error', $error);
         $this->assign('orphaned_payments', $orphaned_payments);
+        $this->assign('can_change', CRM_Itemmanager_Access::canChange($contact_id));
         $this->assign('cleanup_url', CRM_Utils_System::url('civicrm/items/tabstub',
             "cid=$contact_id&mid=$membership_id&cleanup_orphans=1"));
 
@@ -194,6 +203,11 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
         $this->assign("detail_member", $membership);
         $this->assign("detail_contribution", $contribution);
         $this->assign("detail_lineitem", $lineitem);
+    }
+
+    private function isMembershipOf(int $membershipId, int $contactId): bool {
+        return (bool) CRM_Core_DAO::singleValueQuery('SELECT 1 FROM civicrm_membership WHERE id = %1 AND contact_id = %2',
+            [1 => [$membershipId, 'Integer'], 2 => [$contactId, 'Integer']]);
     }
 
     /**

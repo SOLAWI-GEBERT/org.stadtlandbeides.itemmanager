@@ -40,7 +40,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 |---|---|
 | Eine durch „Synchronisieren“ neu angelegte Periode ist ausgeblendet, und an ihren Anteilen sind Ignorieren, Extend, Novitiate und Exception gesetzt (A-1b) | Option „Zeigt die ausgeblendeten Perioden“ einschalten, Periode einstellen, Haken entfernen |
 | Leeres Startdatum wird beim Speichern still auf heute gesetzt (A-5) | Startdatum immer ausfüllen |
-| Das Speichern prüft die übergebenen Zeilen nicht: Unvollständig übertragene Formulardaten setzen Nachfolger und Schalter auf 0 (H32, A-10) | nach dem Speichern die Nachfolger kontrollieren |
 | Die Option „Empfangsdatum … beibehalten“ wird nirgends gelesen; das Datum der Rate bleibt immer | – |
 
 ## Verlängern
@@ -68,8 +67,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 
 | Einschränkung | Umgang |
 |---|---|
-| Die Datenendpunkte von Pflege, Zukunftsscan und „Posten aktualisieren“ prüfen kein Formular-Token; ein Aufruf von einer fremden Seite im Namen eines angemeldeten Benutzers wird ausgeführt (H21, S-3) | Verwaltung nur in einem eigenen Browserfenster, danach abmelden |
-| Der Endpunkt des Zukunftsscans ändert Daten mit dem Recht „Zugriff auf CiviCRM“ (H10, S-1) | „Zugriff auf CiviCRM“ nur an vertrauenswürdige Benutzer vergeben |
 | Die eigenen Rechte „add / edit / cancel line item“ werden nicht geprüft; es gilt „Mitgliedschaften bearbeiten“ | – |
 | Die alte Route `civicrm/items/repaircontribution` ist für Administratoren noch erreichbar und legt bei jedem Aufruf einen neuen Zahlungsplan an (H11) | nicht aufrufen |
 

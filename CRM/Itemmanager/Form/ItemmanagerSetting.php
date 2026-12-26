@@ -358,6 +358,11 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
                 }
 
                 $prefix = 'period_' . $field_id . '_field_' . $field_id . '_';
+                // Only rows which were really shown: the successor is always sent, an unchecked box is not.
+                // Without it the row was added or cut off, and saving would reset the whole setting.
+                if (!isset($_POST[$prefix . 'successor'])) {
+                    continue;
+                }
 
                 $successor = (int) ($_POST[$prefix . 'successor'] ?? 0);
                 $ignore = isset($_POST[$prefix . 'ignore']) ? 1 : 0;

@@ -14,6 +14,9 @@ class CRM_Itemmanager_Form_LinkSepaWrapper extends CRM_Core_Form {
 
     public function preProcess() {
         $this->_contact_id = (int) CRM_Utils_Request::retrieve('cid', 'Positive', $this, TRUE);
+        if (!CRM_Itemmanager_Access::canView($this->_contact_id)) {
+            CRM_Utils_System::permissionDenied();
+        }
 
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')

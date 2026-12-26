@@ -273,12 +273,14 @@ function itemmanager_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
 
         }
 
-        $links[] = array(
-            'name' => ts('Renew periods'),
-            'url' => 'civicrm/items/renewperiods',
-            'qs' => 'reset=1&cid=%%cid%%',
-            'title' => ts("Renew Items Periods", array('domain' => 'org.stadtlandbeides.itemmanager')),
-        );
+        if (CRM_Itemmanager_Access::canChange()) {
+            $links[] = array(
+                'name' => ts('Renew periods'),
+                'url' => 'civicrm/items/renewperiods',
+                'qs' => 'reset=1&cid=%%cid%%',
+                'title' => ts("Renew Items Periods", array('domain' => 'org.stadtlandbeides.itemmanager')),
+            );
+        }
     }
 
 
@@ -292,7 +294,7 @@ function itemmanager_civicrm_links($op, $objectName, $objectId, &$links, &$mask,
         );
     } */
 
-    if ($op == 'contribution.selector.row' && $objectName == 'Contribution') {
+    if ($op == 'contribution.selector.row' && $objectName == 'Contribution' && CRM_Itemmanager_Access::canChange()) {
         $links[] = [
             'name' => ts('Scan Future Items', ['domain' => 'org.stadtlandbeides.itemmanager']),
             'url' => 'civicrm/items/futurescan',

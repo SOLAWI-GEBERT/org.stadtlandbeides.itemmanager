@@ -10,6 +10,9 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
 
     public function run() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!CRM_Itemmanager_Access::isOwnPost() || !CRM_Itemmanager_Access::canChange()) {
+                CRM_Itemmanager_Access::refuse(E::ts('You are not allowed to change payments.'));
+            }
             $this->handleUpdate();
         } else {
             $this->handleAnalyze();

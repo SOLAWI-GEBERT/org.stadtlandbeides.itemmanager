@@ -1,7 +1,5 @@
 <?php
 
-use CRM_Itemmanager_ExtensionUtil as E;
-
 /**
  * AJAX endpoint for "Update Items" on a single contact.
  *
@@ -22,12 +20,8 @@ class CRM_Itemmanager_Page_UpdateItemsStub extends CRM_Itemmanager_Page_ItemMain
             $this->contactId = (int) CRM_Utils_Request::retrieve('cid', 'Positive');
         }
 
-        if ($this->contactId <= 0
-            || !CRM_Contact_BAO_Contact_Permission::allow($this->contactId, CRM_Core_Permission::EDIT)) {
-            CRM_Utils_System::setHttpHeader('Content-Type', 'application/json');
-            http_response_code(403);
-            echo json_encode(['is_error' => 1, 'error_message' => E::ts('You are not allowed to change this contact.')]);
-            CRM_Utils_System::civiExit();
+        if (!CRM_Itemmanager_Access::canChange($this->contactId)) {
+            CRM_Itemmanager_Access::refuseContact();
         }
 
         parent::run();
@@ -45,35 +39,9 @@ class CRM_Itemmanager_Page_UpdateItemsStub extends CRM_Itemmanager_Page_ItemMain
      * Keep only line items and membership payments that belong to the contact.
      */
     protected function restrictSelection(array $lineItemIds, array $paymentIds, array $input) {
-        $lineItemIds = array_filter(array_map('intval', $lineItemIds));
-        $paymentIds = array_filter(array_map('intval', $paymentIds));
-
-        $ownLineItems = [];
-        if ($lineItemIds) {
-            $dao = CRM_Core_DAO::executeQuery("
-                SELECT li.id
-                FROM civicrm_line_item li
-                INNER JOIN civicrm_contribution c ON c.id = li.contribution_id
-                WHERE c.contact_id = %1 AND li.id IN (" . implode(',', $lineItemIds) . ")
-            ", [1 => [$this->contactId, 'Integer']]);
-            while ($dao->fetch()) {
-                $ownLineItems[] = (int) $dao->id;
-            }
-        }
-
-        $ownPayments = [];
-        if ($paymentIds) {
-            $dao = CRM_Core_DAO::executeQuery("
-                SELECT mp.id
-                FROM civicrm_membership_payment mp
-                INNER JOIN civicrm_membership m ON m.id = mp.membership_id
-                WHERE m.contact_id = %1 AND mp.id IN (" . implode(',', $paymentIds) . ")
-            ", [1 => [$this->contactId, 'Integer']]);
-            while ($dao->fetch()) {
-                $ownPayments[] = (int) $dao->id;
-            }
-        }
-
-        return [$ownLineItems, $ownPayments];
+        return [
+            CRM_Itemmanager_Access::ownLineItems($this->contactId, $lineItemIds),
+            CRM_Itemmanager_Access::ownMembershipPayments($this->contactId, $paymentIds),
+        ];
     }
 }

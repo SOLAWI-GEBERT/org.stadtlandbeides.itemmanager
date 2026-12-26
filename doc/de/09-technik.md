@@ -76,14 +76,14 @@ Quelle: `settings/Itemmanager.setting.php`.
 | `civicrm/admin/setting/itemmanageroptions` | `Form_ItemmanagerOptions` | administer CiviCRM | Optionen |
 | `civicrm/items/tab` | `Page_Dashboard` | access CiviCRM | Reiter „Anteil Übersicht“ |
 | `civicrm/items/tabstub` | `Page_DashboardStub` | access CiviCRM | Inhalt einer Mitgliedschaft, Bereinigen |
-| `civicrm/items/renewperiods` | `Form_RenewItemperiods` | access CiviCRM | Verlängern |
-| `civicrm/items/update` | `Page_UpdateItems` | access CiviCRM | „Posten aktualisieren“ |
-| `civicrm/items/updatestub` | `Page_UpdateItemsStub` | access CiviCRM | Analyse und Anwenden dazu |
+| `civicrm/items/renewperiods` | `Form_RenewItemperiods` | access CiviCRM + edit contributions | Verlängern |
+| `civicrm/items/update` | `Page_UpdateItems` | access CiviCRM + edit contributions | „Posten aktualisieren“ |
+| `civicrm/items/updatestub` | `Page_UpdateItemsStub` | access CiviCRM + edit contributions | Analyse und Anwenden dazu |
 | `civicrm/items/maintenance` | `Page_ItemMaintenance` | administer CiviCRM | Pflege |
 | `civicrm/items/maintenancestub` | `Page_ItemMaintenanceStub` | administer CiviCRM | Analyse und Anwenden dazu |
-| `civicrm/items/futurescan` | `Page_FutureContributionScan` | access CiviCRM | Zukunftsscan |
-| `civicrm/items/futurescanstub` | `Page_FutureContributionScanStub` | access CiviCRM | Analyse und Anwenden dazu |
-| `civicrm/items/linksepawrapper` | `Form_LinkSepaWrapper` | access CiviCRM | SEPA-Zuordnung eines Kontakts |
+| `civicrm/items/futurescan` | `Page_FutureContributionScan` | access CiviCRM + edit contributions | Zukunftsscan |
+| `civicrm/items/futurescanstub` | `Page_FutureContributionScanStub` | access CiviCRM + edit contributions | Analyse und Anwenden dazu |
+| `civicrm/items/linksepawrapper` | `Form_LinkSepaWrapper` | access CiviContribute | SEPA-Zuordnung eines Kontakts |
 | `civicrm/sepastub` | `Page_LinkSepaPaymentsStub` | access CiviContribute | Abschnitt je Finanzart (GET), Aktionen (POST) |
 | `civicrm/items/sepalinkall` | `Page_SepaLinkAll` | administer CiviCRM | SEPA-Zuordnung für alle |
 | `civicrm/items/sepalinkallstub` | `Page_SepaLinkAllStub` | administer CiviCRM | Analyse und Aktionen dazu |
@@ -92,8 +92,14 @@ Quelle: `settings/Itemmanager.setting.php`.
 | `civicrm/ajax/get-pricefield-info` | `Util_LineItemEditor::getPriceFieldInfo` | edit memberships | Preisangaben für Zusatzzeilen |
 | `civicrm/items/repaircontribution` | `Form_RepairMissingContribution` | access CiviCRM | Altlast, Link ausgeblendet |
 
-Die buchenden SEPA-Endpunkte (`sepastub` per POST, `sepalinkallstub`, `sepaassistantstub`) nehmen nur
-XHR-Aufrufe mit JSON an und prüfen zusätzlich „edit contributions“ sowie, ob der Kontakt bearbeitbar ist.
+Zusätzlich zum Menü prüft der Code (`CRM_Itemmanager_Access`):
+
+- **Ansehen** (Reiter, SEPA-Zuordnung): Der Kontakt muss für den Benutzer sichtbar sein.
+- **Ändern** (Verlängern, „Posten aktualisieren“, Zukunftsscan, Bereinigen, Pflege, SEPA): „edit contributions“ und
+  das Recht, den Kontakt zu bearbeiten. Ohne dieses Recht fehlen die Knöpfe.
+- **Aufruf**: Alle ändernden Endpunkte nehmen nur POST-Aufrufe der eigenen Skripte an (Kennung
+  `X-Requested-With`, die fremde Seiten nicht setzen können). Das gilt auch für Synchronisieren und Bereinigen.
+- **Umfang**: „Posten aktualisieren“ und Zukunftsscan ändern nur Posten des Kontakts, dessen Seite offen ist.
 
 ## Dienst `CRM_Itemmanager_Service_SepaLink`
 

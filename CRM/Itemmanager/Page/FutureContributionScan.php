@@ -16,6 +16,9 @@ class CRM_Itemmanager_Page_FutureContributionScan extends CRM_Core_Page {
 
     public function run() {
         $cid = (int) CRM_Utils_Request::retrieve('cid', 'Integer', $this, TRUE);
+        if (!CRM_Itemmanager_Access::canChange($cid)) {
+            CRM_Utils_System::permissionDenied();
+        }
         $contribId = (int) CRM_Utils_Request::retrieve('contrib_id', 'Integer');
         $psid = (int) CRM_Utils_Request::retrieve('psid', 'Integer');
         $defaultDate = date('Y-m-d');

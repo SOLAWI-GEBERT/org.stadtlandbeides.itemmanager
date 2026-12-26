@@ -29,6 +29,9 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
 
             $this->_contact_id = CRM_Utils_Request::retrieve('cid', 'Integer');
+            if (!CRM_Itemmanager_Access::canChange((int) $this->_contact_id)) {
+                CRM_Utils_System::permissionDenied();
+            }
             $this->assign('contact_id', $this->_contact_id);
 
 

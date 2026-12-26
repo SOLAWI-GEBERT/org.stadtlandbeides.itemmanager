@@ -81,7 +81,8 @@ releases.
 | Page | Permission |
 |---|---|
 | Settings, options, maintenance, SEPA assignment for all members, AI assistant | administer CiviCRM (booking additionally needs edit contributions) |
-| Contact tab, renewal, update items, future scan | access CiviCRM |
+| Contact tab | access CiviCRM, and access to the contact |
+| Renewal, update items, future scan | edit contributions, and the right to edit the contact |
 | SEPA assignment of one contact | access CiviContribute to read, edit contributions to book |
 | Edit and cancel line items | edit memberships |
 
@@ -115,7 +116,6 @@ The most important ones:
   a plan with two memberships is offered twice; the membership start date is overwritten; a negative quantity is
   accepted.
 * The contact tab shows the booked period wrongly ("Apr to Sep" for a full year).
-* The stubs that change data have no form token, and some need only "access CiviCRM".
 * With tax on the financial type the future scan reports line items it does not repair.
 
 ## Development and tests

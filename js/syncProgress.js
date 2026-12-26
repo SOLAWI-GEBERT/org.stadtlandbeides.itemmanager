@@ -42,7 +42,7 @@ CRM.$(function($) {
 
         $.ajax({
             url: syncUrl,
-            type: 'GET',
+            type: 'POST',
             dataType: 'json'
         })
         .done(function(response) {

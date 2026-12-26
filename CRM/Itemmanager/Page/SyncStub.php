@@ -12,6 +12,9 @@ class CRM_Itemmanager_Page_SyncStub extends CRM_Core_Page {
     private $_errormessages = [];
 
     public function run() {
+        if (!CRM_Itemmanager_Access::isOwnPost()) {
+            CRM_Itemmanager_Access::refuse(E::ts('Invalid request.'));
+        }
         $this->syncItemmanager();
 
         $response = [

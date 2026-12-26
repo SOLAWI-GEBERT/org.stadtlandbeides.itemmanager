@@ -12,6 +12,9 @@ class CRM_Itemmanager_Page_UpdateItems extends CRM_Core_Page {
 
     public function run() {
         $contactId = (int) CRM_Utils_Request::retrieve('cid', 'Positive', $this, TRUE);
+        if (!CRM_Itemmanager_Access::canChange($contactId)) {
+            CRM_Utils_System::permissionDenied();
+        }
 
         $contact = \Civi\Api4\Contact::get(FALSE)
             ->addSelect('display_name')

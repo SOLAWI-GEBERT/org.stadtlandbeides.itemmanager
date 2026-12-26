@@ -18,6 +18,11 @@ CRM.$(function($) {
         runBatch(0);
     });
 
+    // the reason given by the server (e.g. missing permission), else the general message
+    function failMessage(xhr) {
+        return (xhr.responseJSON && xhr.responseJSON.error_message) || ts('Connection error. Please try again.');
+    }
+
     function getFilters() {
         return {
             filter_sync: $('#filter_sync').is(':checked') ? 1 : 0,
@@ -73,9 +78,9 @@ CRM.$(function($) {
                 runBatch(response.processed);
             }
         })
-        .fail(function() {
+        .fail(function(xhr) {
             $('#futurescan-progress-bar').css({'width': '100%', 'background': '#f44336'});
-            $('#futurescan-progress-label').text(ts('Connection error. Please try again.'));
+            $('#futurescan-progress-label').text(failMessage(xhr));
             $('#futurescan-start-analysis').prop('disabled', false);
         });
     }
@@ -360,8 +365,8 @@ CRM.$(function($) {
                 CRM.refreshParent('#futurescan-update-btn');
             }
         })
-        .fail(function() {
-            CRM.alert(ts('Connection error. Please try again.'), ts('Error'), 'error');
+        .fail(function(xhr) {
+            CRM.alert(failMessage(xhr), ts('Error'), 'error');
             $btn.prop('disabled', false);
         });
     });

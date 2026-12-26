@@ -9,8 +9,13 @@ use CRM_Itemmanager_ExtensionUtil as E;
 class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
     public function run() {
+        $contactId = (int) CRM_Utils_Request::retrieve('cid', 'Integer');
+        if (!CRM_Itemmanager_Access::canChange($contactId)
+            || ($_SERVER['REQUEST_METHOD'] === 'POST' && !CRM_Itemmanager_Access::isOwnPost())) {
+            CRM_Itemmanager_Access::refuseContact();
+        }
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->handleUpdate();
+            $this->handleUpdate($contactId);
         } else {
             $this->handleAnalyze();
         }
@@ -647,6 +652,25 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Adapted from ItemMaintenanceStub::handleUpdate.
      */
     /**
+     * Keep only what belongs to the contact of the page; other ids in the request are ignored.
+     */
+    private function restrictToContact(int $contactId, array $input): array {
+        foreach (['viewlist', 'cancellist'] as $list) {
+            $input[$list] = CRM_Itemmanager_Access::ownLineItems($contactId, (array) ($input[$list] ?? []));
+        }
+        $input['deletelist'] = CRM_Itemmanager_Access::ownMembershipPayments($contactId, (array) ($input['deletelist'] ?? []));
+
+        $rows = array_filter((array) ($input['syncqtylist'] ?? []), 'is_array');
+        $own = CRM_Itemmanager_Access::ownLineItems($contactId, array_column($rows, 'line_id'));
+        $input['syncqtylist'] = array_values(array_filter($rows, fn($row) => in_array((int) ($row['line_id'] ?? 0), $own, TRUE)));
+
+        $rows = array_filter((array) ($input['addlist'] ?? []), 'is_array');
+        $own = CRM_Itemmanager_Access::ownContributions($contactId, array_column($rows, 'contribution_id'));
+        $input['addlist'] = array_values(array_filter($rows, fn($row) => in_array((int) ($row['contribution_id'] ?? 0), $own, TRUE)));
+        return $input;
+    }
+
+    /**
      * Template for restoring a line of a price field value in a contribution: the active line with this
      * price field value in the nearest instalment of the same membership(s), else the cancelled line itself.
      * Values come from the database only, never from the request (H28).
@@ -694,8 +718,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         ];
     }
 
-    private function handleUpdate() {
-        $input = json_decode(file_get_contents('php://input'), TRUE);
+    private function handleUpdate(int $contactId) {
+        $input = $this->restrictToContact($contactId, json_decode(file_get_contents('php://input'), TRUE) ?: []);
         $filter_sync = (int) ($input['filter_sync'] ?? 0);
         $filter_harmonize = (int) ($input['filter_harmonize'] ?? 0);
         $selected_items = $input['viewlist'] ?? [];
