@@ -88,12 +88,9 @@ msgid "Saved"
 msgstr "Gespeichert"
 
 #: CRM/Itemmanager/Form/ItemmanagerSetting.php
-#: CRM/Itemmanager/Form/LinkSepaWrapper.php
 #: CRM/Itemmanager/Form/RenewItemperiods.php
 #: CRM/Itemmanager/Form/RepairMissingContribution.php
-#: CRM/Itemmanager/Page/DashboardStub.php
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-#: CRM/Itemmanager/Page/UpdateItems.php js/futureContributionScanProgress.js
+#: CRM/Itemmanager/Page/DashboardStub.php js/futureContributionScanProgress.js
 #: js/itemMaintenanceProgress.js
 msgid "Success"
 msgstr "Erfolgreich"
@@ -130,53 +127,21 @@ msgid "Please enter a whole number for quantity"
 msgstr "Bitte eine ganze Zahl für die Menge eingeben"
 
 #: CRM/Itemmanager/Form/LinkSepaWrapper.php
-msgid "Couldn't find contact #%s"
-msgstr "Konnte den Kontakt #%s nicht finden"
-
-#: CRM/Itemmanager/Form/LinkSepaWrapper.php
-#: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-#: CRM/Itemmanager/Page/Dashboard.php CRM/Itemmanager/Page/DashboardStub.php
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-#: CRM/Itemmanager/Page/UpdateItems.php js/futureContributionScanProgress.js
-#: js/itemMaintenanceProgress.js js/syncProgress.js
-#: templates/CRM/Itemmanager/Page/DashboardStub.tpl
-#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Error"
-msgstr "Fehler"
+#: CRM/Itemmanager/Page/UpdateItems.php
+msgid "Couldn't find contact #%1"
+msgstr "Kontakt #%1 konnte nicht gefunden werden"
 
 #: CRM/Itemmanager/Form/LinkSepaWrapper.php
 msgid "Payments relation for"
 msgstr "Zahlungszuordnung für"
 
 #: CRM/Itemmanager/Form/LinkSepaWrapper.php
-#: CRM/Itemmanager/Page/ItemmanagerSettingStub.php
-msgid "Could not get the price field %1"
-msgstr "Preisfeld %1 konnte nicht abgerufen werden"
-
-#: CRM/Itemmanager/Form/LinkSepaWrapper.php
-msgid "Could not get the financial type %1"
-msgstr "Finanztyp %1 konnte nicht abgerufen werden"
-
-#: CRM/Itemmanager/Form/LinkSepaWrapper.php
 msgid "Complete"
 msgstr "Abgeschlossen"
-
-#: CRM/Itemmanager/Form/LinkSepaWrapper.php
-#: CRM/Itemmanager/Form/RenewItemperiods.php
-#: CRM/Itemmanager/Form/RepairMissingContribution.php
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-#: CRM/Itemmanager/Page/UpdateItems.php js/futureContributionScanProgress.js
-#: js/itemMaintenanceProgress.js
-msgid "Info"
-msgstr "Info"
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
 #: CRM/Itemmanager/Form/RepairMissingContribution.php
 #: CRM/Itemmanager/Page/Dashboard.php CRM/Itemmanager/Page/DashboardStub.php
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
 msgid "Retrieve memberships"
 msgstr "Mitgliedschaften abrufen"
 
@@ -203,10 +168,6 @@ msgstr ""
 "werden."
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
-msgid "Membership \"%1\": The latest contribution %2 has no items of this membership. It will not be renewed."
-msgstr "Mitgliedschaft \"%1\": Die letzte Zuwendung %2 enthält keine Posten dieser Mitgliedschaft. Sie wird nicht verlängert."
-
-#: CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "Membership \"%1\": No line items found for the latest contribution %2."
 msgstr ""
 "Mitgliedschaft \"%1\": Keine Posten in der letzten Zuwendung %2 gefunden."
@@ -218,6 +179,14 @@ msgid ""
 msgstr ""
 "Mitgliedschaft \"%1\": Keine Periodenkonfiguration für Preisfeld %2 (\"%3\") "
 "gefunden. Bitte die Itemmanager-Einstellungen prüfen."
+
+#: CRM/Itemmanager/Form/RenewItemperiods.php
+msgid ""
+"Membership \"%1\": The latest contribution %2 has no items of this "
+"membership. It will not be renewed."
+msgstr ""
+"Mitgliedschaft \"%1\": Die letzte Zuwendung %2 enthält keine Posten dieser "
+"Mitgliedschaft. Sie wird nicht verlängert."
 
 #: CRM/Itemmanager/Form/RenewItemperiods.php
 msgid ""
@@ -243,7 +212,6 @@ msgstr "Perioden verlängern für gebuchte Anteile von Kontakt "
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 #: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Item"
 msgstr "Posten"
 
@@ -252,7 +220,6 @@ msgstr "Posten"
 #: templates/CRM/Itemmanager/Page/DashboardStub.tpl
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Quantity"
 msgstr "Menge"
 
@@ -275,6 +242,22 @@ msgstr "Das Preisfeld stammt aus einer anderen Preisgruppe!"
 #: CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "The period count for all items has to be equal"
 msgstr "Die Periodenanzahl muss für alle Posten gleich sein"
+
+#: CRM/Itemmanager/Form/RenewItemperiods.php
+#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: CRM/Itemmanager/Page/Dashboard.php CRM/Itemmanager/Page/DashboardStub.php
+#: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
+#: js/syncProgress.js templates/CRM/Itemmanager/Page/DashboardStub.tpl
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Error"
+msgstr "Fehler"
+
+#: CRM/Itemmanager/Form/RenewItemperiods.php
+#: CRM/Itemmanager/Form/RepairMissingContribution.php
+#: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
+msgid "Info"
+msgstr "Info"
 
 #: CRM/Itemmanager/Form/RepairMissingContribution.php
 msgid "Clone contributions to insert missing data"
@@ -317,6 +300,22 @@ msgstr "Klonen der Zuwendung für Mitgliedschaft \"%1\" fehlgeschlagen."
 msgid "Clone contribution"
 msgstr "Zuwendung klonen"
 
+#: CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Consistency Check"
+msgstr "Konsistenzprüfung"
+
+#: CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Check"
+msgstr "Prüfen"
+
+#: CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Note"
+msgstr "Hinweis"
+
+#: CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Unknown check."
+msgstr "Unbekannte Prüfung."
+
 #: CRM/Itemmanager/Page/Dashboard.php itemmanager.php
 msgid "Items Dashboard"
 msgstr "Anteile Übersicht"
@@ -341,13 +340,18 @@ msgstr "Zuwendung %1 hat kein gültiges Datum"
 msgid "Combine line items"
 msgstr "Posten zusammenfassen"
 
-#: CRM/Itemmanager/Page/DashboardStub.php CRM/Itemmanager/Page/UpdateItems.php
+#: CRM/Itemmanager/Page/DashboardStub.php
 msgid "Deleted %1 orphaned membership payment relation(s)."
 msgstr "%1 verwaiste Zahlungszuordnung(en) gelöscht."
 
 #: CRM/Itemmanager/Page/FutureContributionScan.php
 msgid "Future Item Scan: %1"
 msgstr "Zukünftige Posten prüfen: %1"
+
+#: CRM/Itemmanager/Page/FutureContributionScanStub.php
+#: CRM/Itemmanager/Page/ItemMaintenanceStub.php
+msgid "Instalment missing: %1"
+msgstr "Rate fehlt: %1"
 
 #: CRM/Itemmanager/Page/FutureContributionScanStub.php
 msgid "Missing item: %1"
@@ -401,6 +405,10 @@ msgid "Error updating contribution %1"
 msgstr "Fehler beim Aktualisieren der Zuwendung %1"
 
 #: CRM/Itemmanager/Page/FutureContributionScanStub.php
+msgid "No template found for price field value %1 in contribution %2"
+msgstr "Keine Vorlage für Preisfeldwert %1 in Zuwendung %2 gefunden"
+
+#: CRM/Itemmanager/Page/FutureContributionScanStub.php
 msgid "Error adding line item to contribution %1: %2"
 msgstr "Fehler beim Hinzufügen eines Postens zu Zuwendung %1: %2"
 
@@ -413,12 +421,12 @@ msgid "Error cancelling line item %1: %2"
 msgstr "Fehler beim Stornieren von Posten %1: %2"
 
 #: CRM/Itemmanager/Page/ItemMaintenance.php
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Item Maintenance"
 msgstr "Postenpflege"
 
 #: CRM/Itemmanager/Page/ItemMaintenanceStub.php
-#: CRM/Itemmanager/Page/UpdateItems.php
 msgid "Membership contribution relation %1 is missing"
 msgstr "Zuwendungszuordnung %1 zur Mitgliedschaft fehlt"
 
@@ -427,33 +435,42 @@ msgid "Period not found: %1"
 msgstr "Zeitraum nicht gefunden: %1"
 
 #: CRM/Itemmanager/Page/ItemmanagerSettingStub.php
+msgid "Could not get the price field %1"
+msgstr "Preisfeld %1 konnte nicht abgerufen werden"
+
+#: CRM/Itemmanager/Page/ItemmanagerSettingStub.php
 #: templates/CRM/Itemmanager/Page/ItemmanagerSettingStub.tpl
 msgid "Active"
 msgstr "Aktiv"
 
 #: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Net amount is zero: %1"
-msgstr "Nettobetrag ist null: %1"
+#: CRM/Itemmanager/Page/SepaAssistantStub.php
+#: CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "You are not allowed to change the payments of this contact."
+msgstr "Sie dürfen die Zahlungen dieses Kontakts nicht ändern."
 
 #: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Retrieve payinfo from memberships"
-msgstr "Zahlungsdaten der Mitgliedschaften abrufen"
+msgid "Unknown action."
+msgstr "Unbekannte Aktion."
 
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get the line items for contribution %1"
-msgstr "Posten der Zuwendung %1 konnten nicht abgerufen werden"
+#: CRM/Itemmanager/Page/SepaAssistantStub.php
+#: CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "You are not allowed to change payments."
+msgstr "Sie dürfen keine Zahlungen ändern."
 
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get the payments for contribution %1"
-msgstr "Zahlungen der Zuwendung %1 konnten nicht abgerufen werden"
+#: CRM/Itemmanager/Page/SepaAssistantStub.php
+msgid "The AI assistant is not set up."
+msgstr "Der KI-Assistent ist nicht eingerichtet."
 
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get Itemmanager data for price field value %1"
-msgstr "Itemmanager-Daten für Preisfeld %1 konnten nicht abgerufen werden"
+#: CRM/Itemmanager/Page/SepaAssistantStub.php
+#: CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
 
-#: CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Retrieve SEPA mandate"
-msgstr "SEPA-Mandat abrufen"
+#: CRM/Itemmanager/Page/SepaLinkAll.php
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA Payment Assignment (all members)"
+msgstr "SEPA-Zahlungszuordnung (alle Mitglieder)"
 
 #: CRM/Itemmanager/Page/SyncStub.php
 msgid "Could not get the full record for price field value %1"
@@ -464,44 +481,64 @@ msgid "No Itemmanager periods found for price set %1"
 msgstr "Keine Itemmanager-Zeiträume für Preisgruppe %1 gefunden"
 
 #: CRM/Itemmanager/Page/UpdateItems.php
-#: templates/CRM/Itemmanager/Page/Dashboard.tpl
-#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Update Items"
-msgstr "Posten aktualisieren"
+msgid "Update Items: %1"
+msgstr "Posten aktualisieren: %1"
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Couldn't find contact #%1"
-msgstr "Kontakt #%1 konnte nicht gefunden werden"
+#: CRM/Itemmanager/Page/UpdateItemsStub.php
+msgid "You are not allowed to change this contact."
+msgstr "Sie dürfen diesen Kontakt nicht ändern."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating line items"
-msgstr "Fehler beim Aktualisieren der Posten"
+#: CRM/Itemmanager/Service/SepaAssistant.php
+msgid ""
+"The assistant needed too many steps and was stopped. Please narrow the "
+"question."
+msgstr ""
+"Der Assistent brauchte zu viele Schritte und wurde gestoppt. Bitte grenzen "
+"Sie die Frage ein."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Retrieve financial infos"
-msgstr "Finanzdaten abrufen"
+#: CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service could not be reached."
+msgstr "Der KI-Dienst war nicht erreichbar."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating financeitem"
-msgstr "Fehler beim Aktualisieren des Finanzpostens"
+#: CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service rejected the API key."
+msgstr "Der KI-Dienst hat den API-Schlüssel abgelehnt."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating contribution"
-msgstr "Fehler beim Aktualisieren der Zuwendung"
+#: CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The balance of the AI service account is used up."
+msgstr "Das Guthaben des KI-Dienst-Kontos ist aufgebraucht."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for label for "
-msgstr "Fehler bei Bezeichnung für "
+#: CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service answered with an error (%1). %2"
+msgstr "Der KI-Dienst hat mit einem Fehler geantwortet (%1). %2"
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Items updated"
-msgstr "Posten aktualisiert"
+#: CRM/Itemmanager/Service/SepaLink.php
+msgid "The selected row does not exist any more. Please reload."
+msgstr "Die gewählte Zeile gibt es nicht mehr. Bitte neu laden."
 
-#: CRM/Itemmanager/Page/UpdateItems.php
-msgid "Nothing to be done"
-msgstr "Keine Änderungen nötig"
+#: CRM/Itemmanager/Service/SepaLink.php js/sepaLink.js
+msgid "Please select on both sides a cross link relation."
+msgstr "Bitte auf beiden Seiten eine Querverweis-Zuordnung auswählen."
+
+#: CRM/Itemmanager/Service/SepaLink.php js/sepaLink.js
+msgid "Please select a 1:n or n:1 relation."
+msgstr "Bitte eine 1:n oder n:1 Zuordnung wählen."
+
+#: CRM/Itemmanager/Service/SepaLink.php
+msgid ""
+"Nothing to link: the instalments are paid or the SEPA contributions are used "
+"up."
+msgstr ""
+"Nichts zu verknüpfen: Die Raten sind bezahlt oder die SEPA-Zuwendungen sind "
+"aufgebraucht."
+
+#: CRM/Itemmanager/Service/SepaLink.php
+msgid "The selection does not belong to this contact. Please reload."
+msgstr "Die Auswahl gehört nicht zu diesem Kontakt. Bitte neu laden."
+
+#: CRM/Itemmanager/Service/SepaLink.php
+msgid "Instalment %1: %2"
+msgstr "Rate %1: %2"
 
 #: CRM/Itemmanager/Upgrader.php
 msgid "Migrate managed entities from lineitemedit"
@@ -514,6 +551,431 @@ msgstr "Zusätzliche Preisfelder für Posten erzeugen"
 #: CRM/Itemmanager/Upgrader.php
 msgid "Update contribution net_amount"
 msgstr "Nettobetrag der Zuwendung aktualisieren"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Memberships"
+msgstr "Mitgliedschaften"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contributions"
+msgstr "Zuwendungen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA"
+msgstr "SEPA"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Link to Membership Extras"
+msgstr "Verbindung zu Membership Extras"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "CiviSEPA Dashboard"
+msgstr "CiviSEPA-Übersicht"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Contact"
+msgstr "Kontakt"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Membership"
+msgstr "Mitgliedschaft"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Contribution"
+msgstr "Zuwendung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Recurring contribution"
+msgstr "Dauerauftrag"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Assignment"
+msgstr "Zuordnung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+#: templates/CRM/Itemmanager/Page/Dashboard.tpl
+msgid "Status"
+msgstr "Status"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+msgid "Start"
+msgstr "Start"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+msgid "End"
+msgstr "Ende"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Due"
+msgstr "Fällig"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amount"
+msgstr "Betrag"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Sum of items"
+msgstr "Summe der Posten"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Type"
+msgstr "Art"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Number"
+msgstr "Anzahl"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Total"
+msgstr "Gesamt"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group"
+msgstr "SEPA-Gruppe"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Collection date"
+msgstr "Einzugsdatum"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Mandate"
+msgstr "Mandat"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Amount of the recurring contribution"
+msgstr "Betrag des Dauerauftrags"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Name"
+msgstr "Name"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Value"
+msgstr "Wert"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription line"
+msgstr "Abo-Position"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Line item"
+msgstr "Posten"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment assignment without contribution"
+msgstr "Zahlungszuordnung ohne Zuwendung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A membership is linked to a contribution that no longer exists."
+msgstr ""
+"Eine Mitgliedschaft ist mit einer Zuwendung verknüpft, die es nicht mehr "
+"gibt."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment assignment without membership"
+msgstr "Zahlungszuordnung ohne Mitgliedschaft"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A contribution is linked to a membership that no longer exists."
+msgstr ""
+"Eine Zuwendung ist mit einer Mitgliedschaft verknüpft, die es nicht mehr "
+"gibt."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Status New or Current after the end date"
+msgstr "Status Neu oder Aktuell nach dem Enddatum"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The membership has ended but still carries a status for running memberships. "
+"Usually the status was fixed by hand (override) or no status rule matches "
+"any more."
+msgstr ""
+"Die Mitgliedschaft ist beendet, trägt aber noch einen Status für laufende "
+"Mitgliedschaften. Meist wurde der Status von Hand festgesetzt "
+"(Überschreiben) oder es greift keine Statusregel mehr."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Status Pending after the start date"
+msgstr "Status Wartend nach dem Startdatum"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The membership has started more than %1 days ago and is still Pending. The "
+"daily status job never changes Pending memberships; only a completed payment "
+"or a manual change does."
+msgstr ""
+"Die Mitgliedschaft hat vor mehr als %1 Tagen begonnen und ist noch Wartend "
+"(Pending). Der tägliche Statuslauf ändert wartende Mitgliedschaften nie; das "
+"tut nur eine abgeschlossene Zahlung oder eine Änderung von Hand."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Running membership without any linked contribution"
+msgstr "Laufende Mitgliedschaft ohne verknüpfte Zuwendung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The membership counts as current and has not ended, but no contribution is "
+"linked to it."
+msgstr ""
+"Die Mitgliedschaft gilt als laufend und ist nicht beendet, aber es ist keine "
+"Zuwendung mit ihr verknüpft."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Running membership with a fixed status"
+msgstr "Laufende Mitgliedschaft mit festgesetztem Status"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The status counts as current and is fixed (override). CiviCRM will not "
+"change it when the membership ends."
+msgstr ""
+"Der Status gilt als laufend und ist festgesetzt (Überschreiben). CiviCRM "
+"ändert ihn nicht, wenn die Mitgliedschaft endet."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Two running memberships of the same type with overlapping periods"
+msgstr ""
+"Zwei laufende Mitgliedschaften derselben Art mit überlappendem Zeitraum"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"One contact holds the same membership type twice for the same time, for "
+"example after a renewal was run twice."
+msgstr ""
+"Ein Kontakt hat dieselbe Mitgliedschaftsart zweimal für denselben Zeitraum, "
+"zum Beispiel nach einer doppelt ausgeführten Verlängerung."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Second membership"
+msgstr "Zweite Mitgliedschaft"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution In Progress long after the due date"
+msgstr "Zuwendung lange nach Fälligkeit noch „In Bearbeitung“"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The contribution was due more than %1 days ago and is still In Progress, so "
+"it was never marked as received."
+msgstr ""
+"Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch „In Bearbeitung“ "
+"– sie wurde nie als erhalten gebucht."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution Pending long after the due date"
+msgstr "Zuwendung lange nach Fälligkeit noch offen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The contribution was due more than %1 days ago and is still Pending: not "
+"paid, not assigned or not cancelled."
+msgstr ""
+"Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch offen (Pending): "
+"nicht bezahlt, nicht zugeordnet oder nicht storniert."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution without line items"
+msgstr "Zuwendung ohne Posten"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The contribution has no line items. The item overview, updating items and "
+"renewals work on line items and skip it."
+msgstr ""
+"Die Zuwendung hat keine Posten. Anteil-Übersicht, Pflege und Verlängerung "
+"arbeiten auf Posten und überspringen sie."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Amount of the contribution differs from the sum of its line items"
+msgstr "Betrag der Zuwendung weicht von der Summe ihrer Posten ab"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"Total amount and the sum of the line items (including tax) differ by more "
+"than one cent."
+msgstr ""
+"Gesamtbetrag und Summe der Posten (einschließlich Steuer) weichen um mehr "
+"als einen Cent ab."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open recurring contribution without an open contribution"
+msgstr "Offener Dauerauftrag ohne offene Zuwendung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The recurring contribution (payment plan) is Pending or In Progress, but "
+"none of its contributions is open any more or it has none at all. SEPA "
+"mandates are not listed here."
+msgstr ""
+"Der Dauerauftrag (Ratenplan) ist offen oder in Bearbeitung, aber keine "
+"seiner Zuwendungen ist mehr offen oder er hat gar keine. SEPA-Mandate sind "
+"hier nicht aufgeführt."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group closed, contributions never marked as received"
+msgstr "SEPA-Gruppe geschlossen, Zuwendungen nie als erhalten gebucht"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The group was closed and collected more than %1 days ago, but its "
+"contributions are still In Progress. \"Mark as received\" is missing for "
+"this group."
+msgstr ""
+"Die Gruppe wurde vor mehr als %1 Tagen geschlossen und eingezogen, ihre "
+"Zuwendungen sind aber noch „In Bearbeitung“. Für diese Gruppe fehlt „Zahlung "
+"erhalten“."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contributions In Progress"
+msgstr "Zuwendungen in Bearbeitung"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group still open after its collection date"
+msgstr "SEPA-Gruppe nach dem Einzugsdatum noch offen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The collection date passed more than %1 days ago and the group was never "
+"closed, so its contributions were not sent to the bank."
+msgstr ""
+"Das Einzugsdatum liegt mehr als %1 Tage zurück und die Gruppe wurde nie "
+"geschlossen – ihre Zuwendungen gingen nicht an die Bank."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group with a status CiviSEPA does not use"
+msgstr "SEPA-Gruppe mit einem Status, den CiviSEPA nicht verwendet"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"CiviSEPA knows Open, Closed and Received. A group with another status shows "
+"up neither as open nor as closed on the dashboard."
+msgstr ""
+"CiviSEPA kennt Offen, Geschlossen und Erhalten. Eine Gruppe mit anderem "
+"Status erscheint in der Übersicht weder als offen noch als geschlossen."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Group status exists twice"
+msgstr "Gruppenstatus doppelt vorhanden"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The option list of group statuses contains the same name more than once. "
+"CiviSEPA looks the status up by name and finds only one of them."
+msgstr ""
+"Die Optionsliste der Gruppenstatus enthält denselben Namen mehrfach. "
+"CiviSEPA sucht den Status über den Namen und findet nur einen davon."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Recurring contribution still open although the mandate has ended"
+msgstr "Dauerauftrag noch offen, obwohl das Mandat beendet ist"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The mandate is complete or invalid, but its recurring contribution is still "
+"Pending or In Progress."
+msgstr ""
+"Das Mandat ist abgeschlossen oder ungültig, sein Dauerauftrag ist aber noch "
+"offen oder in Bearbeitung."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open SEPA contribution with another amount than its mandate"
+msgstr "Offene SEPA-Zuwendung mit anderem Betrag als ihr Mandat"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"A pending contribution of a recurring mandate differs from the amount of the "
+"recurring contribution. It would be collected with the old amount."
+msgstr ""
+"Eine offene Zuwendung eines wiederkehrenden Mandats weicht vom Betrag des "
+"Dauerauftrags ab. Sie würde mit dem alten Betrag eingezogen."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "One-off mandate never collected"
+msgstr "Einmalmandat nie eingezogen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The one-off mandate is still waiting (status OOFF) although its contribution "
+"was due more than %1 days ago."
+msgstr ""
+"Das Einmalmandat wartet noch (Status OOFF), obwohl seine Zuwendung vor mehr "
+"als %1 Tagen fällig war."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open payment plan without subscription lines"
+msgstr "Offener Ratenplan ohne Abo-Positionen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The payment plan is open and has contributions for memberships, but "
+"Membership Extras holds no subscription lines for it. Its own pages (future "
+"instalments, edit, cancel) have nothing to work with. SEPA mandates are not "
+"listed here."
+msgstr ""
+"Der Ratenplan ist offen und hat Zuwendungen für Mitgliedschaften, Membership "
+"Extras führt dazu aber keine Abo-Positionen. Dessen eigene Seiten (künftige "
+"Raten, Bearbeiten, Kündigen) haben nichts, womit sie arbeiten können. SEPA-"
+"Mandate sind hier nicht aufgeführt."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment processor"
+msgstr "Zahlungsprozessor"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open payment plan without payment processor"
+msgstr "Offener Ratenplan ohne Zahlungsprozessor"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"The payment plan has open membership instalments but neither a payment "
+"processor nor a SEPA mandate. Membership Extras recognises its plans by the "
+"offline payment processor."
+msgstr ""
+"Der Ratenplan hat offene Raten für Mitgliedschaften, aber weder "
+"Zahlungsprozessor noch SEPA-Mandat. Membership Extras erkennt seine Pläne am "
+"Offline-Zahlungsprozessor."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open contributions"
+msgstr "Offene Zuwendungen"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription line without payment plan or line item"
+msgstr "Abo-Position ohne Ratenplan oder Posten"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"A subscription line of Membership Extras points to a recurring contribution "
+"or a line item that no longer exists."
+msgstr ""
+"Eine Abo-Position von Membership Extras zeigt auf einen Dauerauftrag oder "
+"einen Posten, den es nicht mehr gibt."
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription lines: wrong default for \"removed\""
+msgstr "Abo-Positionen: falscher Vorgabewert für „entfernt“"
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid ""
+"New subscription lines would be created as removed, because the column "
+"default is not 0. Run the pending upgrades of Membership Extras."
+msgstr ""
+"Neue Abo-Positionen würden als entfernt angelegt, weil der Vorgabewert der "
+"Spalte nicht 0 ist. Die ausstehenden Upgrades von Membership Extras "
+"ausführen."
 
 #: CRM/Itemmanager/Util/LineItemEditor.php
 msgid "Edit Line item"
@@ -615,6 +1077,14 @@ msgstr "Zukünftige Zuwendungen auf Basis dieser prüfen"
 msgid "Itemmanager Maintenance"
 msgstr "Itemmanager Pflege"
 
+#: itemmanager.php
+msgid "Itemmanager SEPA Assignment"
+msgstr "Itemmanager SEPA-Zuordnung"
+
+#: itemmanager.php
+msgid "Itemmanager Consistency Check"
+msgstr "Itemmanager Konsistenzprüfung"
+
 #: js/futureContributionScanProgress.js
 msgid "Starting scan..."
 msgstr "Scan wird gestartet..."
@@ -669,12 +1139,10 @@ msgid "No inconsistencies found in future contributions."
 msgstr "Keine Abweichungen in zukünftigen Zuwendungen gefunden."
 
 #: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Delete"
 msgstr "Löschen"
 
 #: js/futureContributionScanProgress.js js/itemMaintenanceProgress.js
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "change to"
 msgstr "ändern zu"
 
@@ -710,56 +1178,13 @@ msgstr "%1 Fehler."
 msgid "Update"
 msgstr "Aktualisieren"
 
-#: js/handlePayment.js
-msgid "Add SEPA payment relation"
-msgstr "SEPA-Zahlungszuordnung hinzufügen"
-
-#: js/handlePayment.js
-msgid "SEPA payment relation added"
-msgstr "SEPA-Zahlungszuordnung hinzugefügt"
-
-#: js/handlePayment.js
-msgid "Delete SEPA payment relation"
-msgstr "SEPA-Zahlungszuordnung löschen"
-
-#: js/handlePayment.js
-msgid "SEPA payment relation deleted"
-msgstr "SEPA-Zahlungszuordnung gelöscht"
-
-#: js/handlePayment.js
-msgid "Update Contribution"
-msgstr "Zuwendung aktualisieren"
-
-#: js/handlePayment.js
-#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Date"
-msgstr "Datum"
-
-#: js/handlePayment.js
-msgid "Contribution updated"
-msgstr "Zuwendung aktualisiert"
-
-#: js/handlePayment.js
-msgid "Try to add/delete the payment failed"
-msgstr "Hinzufügen/Löschen der Zahlung fehlgeschlagen"
-
-#: js/handlePayment.js
-msgid "Please select on both sides a cross link relation."
-msgstr "Bitte auf beiden Seiten eine Querverweis-Zuordnung auswählen."
-
-#: js/handlePayment.js
-msgid "SEPA cross link relation"
-msgstr "SEPA-Querverweis"
-
-#: js/handlePayment.js
-msgid "Please select a 1:n or n:1 relation."
-msgstr "Bitte eine 1:n oder n:1 Zuordnung wählen."
-
-#: js/itemMaintenanceProgress.js
+#: js/itemMaintenanceProgress.js js/sepaLinkAll.js
 msgid "Starting analysis..."
 msgstr "Analyse wird gestartet..."
+
+#: js/itemMaintenanceProgress.js
+msgid "Analyzing..."
+msgstr "Analyse läuft..."
 
 #: js/itemMaintenanceProgress.js
 msgid "Analyzed %1 of %2 contacts..."
@@ -778,6 +1203,137 @@ msgid "No items found that need updating. Try different filter options."
 msgstr ""
 "Keine zu aktualisierenden Posten gefunden. Versuchen Sie andere "
 "Filteroptionen."
+
+#: js/sepaAssistant.js
+msgid "Contact %1"
+msgstr "Kontakt %1"
+
+#: js/sepaAssistant.js
+msgid "The assistant is working..."
+msgstr "Der Assistent arbeitet..."
+
+#: js/sepaAssistant.js
+msgid "The server did not answer the request (%1)."
+msgstr "Der Server hat die Anfrage nicht beantwortet (%1)."
+
+#: js/sepaAssistant.js
+msgid "Please start the analysis first."
+msgstr "Bitte starten Sie zuerst die Analyse."
+
+#: js/sepaAssistant.js
+msgid "Propose links for the contacts I have selected."
+msgstr "Schlage Verknüpfungen für die von mir ausgewählten Kontakte vor."
+
+#: js/sepaAssistant.js
+msgid "Propose links for the contacts in state \"review\"."
+msgstr "Schlage Verknüpfungen für die Kontakte im Zustand „review“ vor."
+
+#: js/sepaAssistant.js js/sepaLink.js
+msgid "%1 payment(s) linked."
+msgstr "%1 Zahlung(en) verknüpft."
+
+#: js/sepaAssistant.js js/sepaLink.js js/sepaLinkAll.js
+msgid "SEPA payment relation added"
+msgstr "SEPA-Zahlungszuordnung hinzugefügt"
+
+#: js/sepaAssistant.js
+msgid "%1 proposal(s) could not be linked; see the list."
+msgstr "%1 Vorschlag/Vorschläge konnten nicht verknüpft werden; siehe Liste."
+
+#: js/sepaAssistant.js js/sepaLink.js js/sepaLinkAll.js
+msgid "SEPA payment relation"
+msgstr "SEPA-Zahlungszuordnung"
+
+#: js/sepaAssistant.js
+msgid "linked"
+msgstr "verknüpft"
+
+#: js/sepaLink.js
+msgid "The server did not answer the request (%1). Please check the payments."
+msgstr ""
+"Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Zahlungen "
+"prüfen."
+
+#: js/sepaLink.js
+msgid "%1 payment(s) removed."
+msgstr "%1 Zahlung(en) entfernt."
+
+#: js/sepaLink.js js/sepaLinkAll.js
+msgid "SEPA payment relation deleted"
+msgstr "SEPA-Zahlungszuordnung gelöscht"
+
+#: js/sepaLink.js
+msgid "SEPA cross link relation"
+msgstr "SEPA-Querverweis"
+
+#: js/sepaLinkAll.js templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable"
+msgstr "Verknüpfbar"
+
+#: js/sepaLinkAll.js templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Review"
+msgstr "Prüfen"
+
+#: js/sepaLinkAll.js templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Open without SEPA"
+msgstr "Offen ohne SEPA"
+
+#: js/sepaLinkAll.js templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Done"
+msgstr "Erledigt"
+
+#: js/sepaLinkAll.js
+msgid "%1 of %2 contacts analysed"
+msgstr "%1 von %2 Kontakten analysiert"
+
+#: js/sepaLinkAll.js
+msgid "The analysis failed: %1"
+msgstr "Die Analyse ist fehlgeschlagen: %1"
+
+#: js/sepaLinkAll.js
+msgid ""
+"Analysis complete: %1 contacts checked, %2 with instalments or SEPA payments."
+msgstr ""
+"Analyse abgeschlossen: %1 Kontakte geprüft, %2 mit Raten oder SEPA-Zahlungen."
+
+#: js/sepaLinkAll.js
+msgid "Show the instalments and SEPA payments of this contact"
+msgstr "Raten und SEPA-Zahlungen dieses Kontakts anzeigen"
+
+#: js/sepaLinkAll.js
+msgid "Details"
+msgstr "Details"
+
+#: js/sepaLinkAll.js
+msgid "Unlink SEPA payments"
+msgstr "SEPA-Zahlungen lösen"
+
+#: js/sepaLinkAll.js
+msgid ""
+"Remove the SEPA links of %1 contact(s) in the chosen months? The instalments "
+"are open again afterwards."
+msgstr ""
+"Die SEPA-Verknüpfungen von %1 Kontakt(en) in den gewählten Monaten "
+"entfernen? Die Raten sind danach wieder offen."
+
+#: js/sepaLinkAll.js
+msgid "Working..."
+msgstr "In Arbeit …"
+
+#: js/sepaLinkAll.js
+msgid ""
+"The server did not answer the request (%1). Please run the analysis again."
+msgstr ""
+"Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Analyse erneut "
+"starten."
+
+#: js/sepaLinkAll.js
+msgid "%1 payment(s) linked for %2 contact(s)."
+msgstr "%1 Zahlung(en) für %2 Kontakt(e) verknüpft."
+
+#: js/sepaLinkAll.js
+msgid "%1 payment(s) removed for %2 contact(s)."
+msgstr "%1 Zahlung(en) für %2 Kontakt(e) entfernt."
 
 #: js/syncProgress.js
 msgid "Synchronizing..."
@@ -1034,6 +1590,55 @@ msgid "Select Yes to to make the hidden periods visible again"
 msgstr "Ja wählen, um ausgeblendete Perioden wieder sichtbar zu machen"
 
 #: settings/Itemmanager.setting.php
+msgid ""
+"API key of the AI service (DeepSeek). Without a key the assistant is "
+"switched off. The saved key is not shown: leave the field empty to keep it, "
+"enter a single minus sign (-) to remove it."
+msgstr ""
+"API-Schlüssel des KI-Dienstes (DeepSeek). Ohne Schlüssel ist der Assistent "
+"abgeschaltet. Der gespeicherte Schlüssel wird nicht angezeigt: Feld leer "
+"lassen, um ihn zu behalten; ein einzelnes Minuszeichen (-) eingeben, um ihn "
+"zu entfernen."
+
+#: settings/Itemmanager.setting.php
+msgid "AI assistant: API key"
+msgstr "KI-Assistent: API-Schlüssel"
+
+#: settings/Itemmanager.setting.php
+msgid "The key stays on the server and is only used to call the AI service."
+msgstr ""
+"Der Schlüssel bleibt auf dem Server und wird nur für den Aufruf des KI-"
+"Dienstes verwendet."
+
+#: settings/Itemmanager.setting.php
+msgid "Address of the AI service, without /chat/completions"
+msgstr "Adresse des KI-Dienstes, ohne /chat/completions"
+
+#: settings/Itemmanager.setting.php
+msgid "AI assistant: address of the service"
+msgstr "KI-Assistent: Adresse des Dienstes"
+
+#: settings/Itemmanager.setting.php
+msgid ""
+"Any service with the chat completion interface of DeepSeek (OpenAI "
+"compatible) works."
+msgstr ""
+"Jeder Dienst mit der Chat-Completion-Schnittstelle von DeepSeek (OpenAI-"
+"kompatibel) funktioniert."
+
+#: settings/Itemmanager.setting.php
+msgid "Name of the model, for example deepseek-chat"
+msgstr "Name des Modells, zum Beispiel deepseek-chat"
+
+#: settings/Itemmanager.setting.php
+msgid "AI assistant: model"
+msgstr "KI-Assistent: Modell"
+
+#: settings/Itemmanager.setting.php
+msgid "The model must support tool calls."
+msgstr "Das Modell muss Tool-Aufrufe unterstützen."
+
+#: settings/Itemmanager.setting.php
 msgid "Maximum additional line items"
 msgstr "Maximale Anzahl zusätzlicher Posten"
 
@@ -1129,26 +1734,8 @@ msgid "Contribution Type"
 msgstr "Zuwendungstyp"
 
 #: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-msgid "Membership"
-msgstr "Mitgliedschaft"
-
-#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-#: templates/CRM/Itemmanager/Page/Dashboard.tpl
-msgid "Status"
-msgstr "Status"
-
-#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
 msgid "Skip"
 msgstr "Überspringen"
-
-#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-msgid "Start"
-msgstr "Start"
-
-#: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-msgid "End"
-msgstr "Ende"
 
 #: templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
 msgid "Interval"
@@ -1209,12 +1796,53 @@ msgstr ""
 msgid "Lineitem"
 msgstr "Posten"
 
-#: templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl
-#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Total"
-msgstr "Gesamt"
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid ""
+"This page only displays. Nothing is changed here. Use the linked tools for "
+"repairs."
+msgstr ""
+"Diese Seite zeigt nur an. Hier wird nichts geändert. Für Reparaturen die "
+"verlinkten Werkzeuge nutzen."
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Back to overview"
+msgstr "Zurück zur Übersicht"
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Tool for this:"
+msgstr "Werkzeug dazu:"
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Only the first %1 records are shown."
+msgstr "Es werden nur die ersten %1 Datensätze gezeigt."
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "%1 checks, nothing found."
+msgstr "%1 Prüfungen, nichts gefunden."
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "%1 checks, %2 of them with findings."
+msgstr "%1 Prüfungen, davon %2 mit Funden."
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Level"
+msgstr "Stufe"
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "What is checked"
+msgstr "Prüfung"
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Found"
+msgstr "Funde"
+
+#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Tool"
+msgstr "Werkzeug"
 
 #: templates/CRM/Itemmanager/Page/Dashboard.tpl
 msgid "Item Dashboard"
@@ -1223,6 +1851,12 @@ msgstr "Anteil Übersicht"
 #: templates/CRM/Itemmanager/Page/Dashboard.tpl
 msgid "Renew Periods"
 msgstr "Solawi Verlängerung"
+
+#: templates/CRM/Itemmanager/Page/Dashboard.tpl
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Update Items"
+msgstr "Posten aktualisieren"
 
 #: templates/CRM/Itemmanager/Page/Dashboard.tpl
 msgid "Link Sepa Payments"
@@ -1257,7 +1891,6 @@ msgstr "Zahlungszuordnung"
 #: templates/CRM/Itemmanager/Page/DashboardStub.tpl
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Cleanup orphaned relations"
 msgstr "Verwaiste Zuordnungen bereinigen"
 
@@ -1299,13 +1932,11 @@ msgstr "Ab Datum"
 
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Sync price items"
 msgstr "Preise abgleichen"
 
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Harmonize date"
 msgstr "Datum angleichen"
 
@@ -1324,21 +1955,31 @@ msgstr "Statistik"
 
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Found items to be updated"
 msgstr "Zu aktualisierende Posten gefunden"
 
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
+msgid "Date"
+msgstr "Datum"
+
+#: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Unit price"
 msgstr "Einzelpreis"
 
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Tax"
 msgstr "Steuer"
+
+#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid ""
+"Analyze and update the line items of %1. Select filters and a start date, "
+"then run the analysis."
+msgstr ""
+"Posten von %1 prüfen und aktualisieren. Filter und Startdatum wählen, dann "
+"die Analyse starten."
 
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid ""
@@ -1349,10 +1990,12 @@ msgstr ""
 "Filter und Startdatum wählen, dann Analyse starten."
 
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "Exclude Tags"
 msgstr "Tags ausschließen"
 
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "No tags available"
 msgstr "Keine Tags verfügbar"
 
@@ -1361,15 +2004,11 @@ msgid "Start Analysis"
 msgstr "Analyse starten"
 
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-msgid "Contact"
-msgstr "Kontakt"
-
-#: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "Tags"
 msgstr "Tags"
 
 #: templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
 msgid "Referred to"
 msgstr "Bezug auf"
 
@@ -1402,8 +2041,16 @@ msgid "No price field items found for this period."
 msgstr "Keine Preisfeld-Posten für diese Periode gefunden."
 
 #: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
-msgid "Contribution"
-msgstr "Zuwendung"
+msgid "Link the selected instalments with the selected SEPA payments"
+msgstr "Ausgewählte Raten mit den ausgewählten SEPA-Zahlungen verknüpfen"
+
+#: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Cross Link"
+msgstr "Kreuzweise verknüpfen"
+
+#: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Link or unlink all rows"
+msgstr "Alle Zeilen verknüpfen oder lösen"
 
 #: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
 msgid "Payments"
@@ -1413,13 +2060,253 @@ msgstr "Bezahlungen"
 msgid "view payments"
 msgstr "Zahlungen anzeigen"
 
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Preview"
-msgstr "Vorschau"
+#: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "%1 left"
+msgstr "%1 frei"
 
-#: templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Nothing there for updating. Please use filter options to see more."
-msgstr "Keine Einträge zum Aktualisieren. Bitte Filteroptionen verwenden."
+#: templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Nothing to show. Change the filters to see paid or future instalments."
+msgstr ""
+"Nichts anzuzeigen. Filter ändern, um bezahlte oder künftige Raten zu sehen."
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid ""
+"Shows for every member which SEPA payments can be linked to the instalments "
+"of the payment plan. Choose the financial type and the months, run the "
+"analysis, select contacts and link them. Rows marked \"Review\" have amounts "
+"that do not match; open the details to decide."
+msgstr ""
+"Zeigt für jedes Mitglied, welche SEPA-Zahlungen sich den Raten des "
+"Ratenplans zuordnen lassen. Finanzart und Monate wählen, Analyse starten, "
+"Kontakte auswählen und verknüpfen. Bei Zeilen mit „Prüfen“ passen die "
+"Beträge nicht; dort die Details öffnen und entscheiden."
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Financial type"
+msgstr "Finanzart"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Months from"
+msgstr "Monate von"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "to"
+msgstr "bis"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Ask the AI assistant for link proposals"
+msgstr "KI-Assistenten nach Verknüpfungsvorschlägen fragen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "AI assistant"
+msgstr "KI-Assistent"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Start analysis"
+msgstr "Analyse starten"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "No financial types are managed by the Itemmanager yet."
+msgstr "Der Itemmanager verwaltet noch keine Finanzarten."
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid ""
+"The assistant only sees ids, dates, amounts and states - no names or bank "
+"data. What you type is sent as it is, so do not type names. It proposes "
+"links; nothing is booked until you confirm."
+msgstr ""
+"Der Assistent sieht nur IDs, Daten, Beträge und Zustände - keine Namen oder "
+"Bankdaten. Ihre Eingabe wird unverändert gesendet, geben Sie daher keine "
+"Namen ein. Er schlägt Verknüpfungen vor; gebucht wird erst nach Ihrer "
+"Bestätigung."
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Your question, e.g.: Propose links for the selected contacts"
+msgstr ""
+"Ihre Frage, z. B.: Schlage Verknüpfungen für die ausgewählten Kontakte vor"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Send"
+msgstr "Senden"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid ""
+"Asks for proposals for the selected contacts, or for all contacts marked "
+"Review"
+msgstr ""
+"Fragt Vorschläge für die ausgewählten Kontakte an oder für alle mit „Prüfen“ "
+"markierten Kontakte"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Propose links"
+msgstr "Verknüpfungen vorschlagen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "New conversation"
+msgstr "Neue Unterhaltung"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Proposals"
+msgstr "Vorschläge"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Instalment"
+msgstr "Rate"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA payment"
+msgstr "SEPA-Zahlung"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Reason"
+msgstr "Begründung"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link confirmed proposals"
+msgstr "Bestätigte Vorschläge verknüpfen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Discard proposals"
+msgstr "Vorschläge verwerfen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "All"
+msgstr "Alle"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA payments match the open instalments exactly"
+msgstr "SEPA-Zahlungen passen genau zu den offenen Raten"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amounts differ, or SEPA payments without an instalment"
+msgstr "Beträge weichen ab oder SEPA-Zahlungen ohne Rate"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Open instalments without a SEPA payment"
+msgstr "Offene Raten ohne SEPA-Zahlung"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Everything is linked or paid"
+msgstr "Alles verknüpft oder bezahlt"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Search name"
+msgstr "Name suchen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable (exact)"
+msgstr "Verknüpfbar (genau)"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable (amount differs)"
+msgstr "Verknüpfbar (Betrag weicht ab)"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA without instalment"
+msgstr "SEPA ohne Rate"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linked"
+msgstr "Verknüpft"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link only months whose SEPA payments give exactly the open amount"
+msgstr ""
+"Nur Monate verknüpfen, deren SEPA-Zahlungen genau den offenen Betrag ergeben"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Only matching amounts"
+msgstr "Nur passende Beträge"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link selected"
+msgstr "Ausgewählte verknüpfen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Unlink selected"
+msgstr "Ausgewählte lösen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Select all shown contacts"
+msgstr "Alle angezeigten Kontakte auswählen"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "State"
+msgstr "Zustand"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amount differs"
+msgstr "Betrag weicht ab"
+
+#: templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "No contacts for this filter."
+msgstr "Keine Kontakte für diesen Filter."
+
+#~ msgid "Couldn't find contact #%s"
+#~ msgstr "Konnte den Kontakt #%s nicht finden"
+
+#~ msgid "Could not get the financial type %1"
+#~ msgstr "Finanztyp %1 konnte nicht abgerufen werden"
+
+#~ msgid "Net amount is zero: %1"
+#~ msgstr "Nettobetrag ist null: %1"
+
+#~ msgid "Retrieve payinfo from memberships"
+#~ msgstr "Zahlungsdaten der Mitgliedschaften abrufen"
+
+#~ msgid "Could not get the line items for contribution %1"
+#~ msgstr "Posten der Zuwendung %1 konnten nicht abgerufen werden"
+
+#~ msgid "Could not get the payments for contribution %1"
+#~ msgstr "Zahlungen der Zuwendung %1 konnten nicht abgerufen werden"
+
+#~ msgid "Could not get Itemmanager data for price field value %1"
+#~ msgstr "Itemmanager-Daten für Preisfeld %1 konnten nicht abgerufen werden"
+
+#~ msgid "Retrieve SEPA mandate"
+#~ msgstr "SEPA-Mandat abrufen"
+
+#~ msgid "Error for updating line items"
+#~ msgstr "Fehler beim Aktualisieren der Posten"
+
+#~ msgid "Retrieve financial infos"
+#~ msgstr "Finanzdaten abrufen"
+
+#~ msgid "Error for updating financeitem"
+#~ msgstr "Fehler beim Aktualisieren des Finanzpostens"
+
+#~ msgid "Error for updating contribution"
+#~ msgstr "Fehler beim Aktualisieren der Zuwendung"
+
+#~ msgid "Error for label for "
+#~ msgstr "Fehler bei Bezeichnung für "
+
+#~ msgid "Items updated"
+#~ msgstr "Posten aktualisiert"
+
+#~ msgid "Nothing to be done"
+#~ msgstr "Keine Änderungen nötig"
+
+#~ msgid "Add SEPA payment relation"
+#~ msgstr "SEPA-Zahlungszuordnung hinzufügen"
+
+#~ msgid "Delete SEPA payment relation"
+#~ msgstr "SEPA-Zahlungszuordnung löschen"
+
+#~ msgid "Update Contribution"
+#~ msgstr "Zuwendung aktualisieren"
+
+#~ msgid "Contribution updated"
+#~ msgstr "Zuwendung aktualisiert"
+
+#~ msgid "Try to add/delete the payment failed"
+#~ msgstr "Hinzufügen/Löschen der Zahlung fehlgeschlagen"
+
+#~ msgid "Preview"
+#~ msgstr "Vorschau"
+
+#~ msgid "Nothing there for updating. Please use filter options to see more."
+#~ msgstr "Keine Einträge zum Aktualisieren. Bitte Filteroptionen verwenden."
 
 #~ msgid "Retrieve Contributions"
 #~ msgstr "Zuwendungen abrufen"
@@ -1427,453 +2314,5 @@ msgstr "Keine Einträge zum Aktualisieren. Bitte Filteroptionen verwenden."
 #~ msgid "Missing contribution relation to membership"
 #~ msgstr "Fehlende Zuwendungszuordnung zur Mitgliedschaft"
 
-msgid "Instalment missing: %1"
-msgstr "Rate fehlt: %1"
-
-msgid "No template found for price field value %1 in contribution %2"
-msgstr "Keine Vorlage für Preisfeldwert %1 in Zuwendung %2 gefunden"
-
-msgid "Update Items: %1"
-msgstr "Posten aktualisieren: %1"
-
-msgid "Analyze and update the line items of %1. Select filters and a start date, then run the analysis."
-msgstr "Posten von %1 prüfen und aktualisieren. Filter und Startdatum wählen, dann die Analyse starten."
-
-msgid "Analyzing..."
-msgstr "Analyse läuft..."
-
-msgid "You are not allowed to change this contact."
-msgstr "Sie dürfen diesen Kontakt nicht ändern."
-
-msgid "Link the selected instalments with the selected SEPA payments"
-msgstr "Ausgewählte Raten mit den ausgewählten SEPA-Zahlungen verknüpfen"
-
-msgid "Link or unlink all rows"
-msgstr "Alle Zeilen verknüpfen oder lösen"
-
-msgid "%1 left"
-msgstr "%1 frei"
-
-msgid "Nothing to show. Change the filters to see paid or future instalments."
-msgstr "Nichts anzuzeigen. Filter ändern, um bezahlte oder künftige Raten zu sehen."
-
-msgid "The selected row does not exist any more. Please reload."
-msgstr "Die gewählte Zeile gibt es nicht mehr. Bitte neu laden."
-
-msgid "The selection does not belong to this contact. Please reload."
-msgstr "Die Auswahl gehört nicht zu diesem Kontakt. Bitte neu laden."
-
-msgid "Instalment %1: %2"
-msgstr "Rate %1: %2"
-
-msgid "Nothing to link: the instalments are paid or the SEPA contributions are used up."
-msgstr "Nichts zu verknüpfen: Die Raten sind bezahlt oder die SEPA-Zuwendungen sind aufgebraucht."
-
-msgid "You are not allowed to change the payments of this contact."
-msgstr "Sie dürfen die Zahlungen dieses Kontakts nicht ändern."
-
-msgid "Unknown action."
-msgstr "Unbekannte Aktion."
-
-msgid "%1 payment(s) linked."
-msgstr "%1 Zahlung(en) verknüpft."
-
-msgid "%1 payment(s) removed."
-msgstr "%1 Zahlung(en) entfernt."
-
-msgid "SEPA payment relation"
-msgstr "SEPA-Zahlungszuordnung"
-
-msgid "The server did not answer the request (%1). Please check the payments."
-msgstr "Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Zahlungen prüfen."
-
-msgid "SEPA Payment Assignment (all members)"
-msgstr "SEPA-Zahlungszuordnung (alle Mitglieder)"
-
-msgid "Itemmanager SEPA Assignment"
-msgstr "Itemmanager SEPA-Zuordnung"
-
-msgid "Link SEPA payments to the instalments of all members"
-msgstr "SEPA-Zahlungen den Raten aller Mitglieder zuordnen"
-
-msgid "Shows for every member which SEPA payments can be linked to the instalments of the payment plan. Choose the financial type and the months, run the analysis, select contacts and link them. Rows marked \"Review\" have amounts that do not match; open the details to decide."
-msgstr "Zeigt für jedes Mitglied, welche SEPA-Zahlungen sich den Raten des Ratenplans zuordnen lassen. Finanzart und Monate wählen, Analyse starten, Kontakte auswählen und verknüpfen. Bei Zeilen mit „Prüfen“ passen die Beträge nicht; dort die Details öffnen und entscheiden."
-
-msgid "Financial type"
-msgstr "Finanzart"
-
-msgid "Months from"
-msgstr "Monate von"
-
-msgid "to"
-msgstr "bis"
-
-msgid "Start analysis"
-msgstr "Analyse starten"
-
-msgid "No financial types are managed by the Itemmanager yet."
-msgstr "Der Itemmanager verwaltet noch keine Finanzarten."
-
-msgid "All"
-msgstr "Alle"
-
-msgid "Linkable"
-msgstr "Verknüpfbar"
-
-msgid "Review"
-msgstr "Prüfen"
-
-msgid "Open without SEPA"
-msgstr "Offen ohne SEPA"
-
-msgid "Done"
-msgstr "Erledigt"
-
-msgid "SEPA payments match the open instalments exactly"
-msgstr "SEPA-Zahlungen passen genau zu den offenen Raten"
-
-msgid "Amounts differ, or SEPA payments without an instalment"
-msgstr "Beträge weichen ab oder SEPA-Zahlungen ohne Rate"
-
-msgid "Open instalments without a SEPA payment"
-msgstr "Offene Raten ohne SEPA-Zahlung"
-
-msgid "Everything is linked or paid"
-msgstr "Alles verknüpft oder bezahlt"
-
-msgid "Search name"
-msgstr "Name suchen"
-
-msgid "Linkable (exact)"
-msgstr "Verknüpfbar (genau)"
-
-msgid "Linkable (amount differs)"
-msgstr "Verknüpfbar (Betrag weicht ab)"
-
-msgid "SEPA without instalment"
-msgstr "SEPA ohne Rate"
-
-msgid "Linked"
-msgstr "Verknüpft"
-
-msgid "Amount differs"
-msgstr "Betrag weicht ab"
-
-msgid "State"
-msgstr "Zustand"
-
-msgid "Link only months whose SEPA payments give exactly the open amount"
-msgstr "Nur Monate verknüpfen, deren SEPA-Zahlungen genau den offenen Betrag ergeben"
-
-msgid "Only matching amounts"
-msgstr "Nur passende Beträge"
-
-msgid "Link selected"
-msgstr "Ausgewählte verknüpfen"
-
-msgid "Unlink selected"
-msgstr "Ausgewählte lösen"
-
-msgid "Select all shown contacts"
-msgstr "Alle angezeigten Kontakte auswählen"
-
-msgid "No contacts for this filter."
-msgstr "Keine Kontakte für diesen Filter."
-
-msgid "%1 of %2 contacts analysed"
-msgstr "%1 von %2 Kontakten analysiert"
-
-msgid "The analysis failed: %1"
-msgstr "Die Analyse ist fehlgeschlagen: %1"
-
-msgid "Analysis complete: %1 contacts checked, %2 with instalments or SEPA payments."
-msgstr "Analyse abgeschlossen: %1 Kontakte geprüft, %2 mit Raten oder SEPA-Zahlungen."
-
-msgid "Show the instalments and SEPA payments of this contact"
-msgstr "Raten und SEPA-Zahlungen dieses Kontakts anzeigen"
-
-msgid "Details"
-msgstr "Details"
-
-msgid "Unlink SEPA payments"
-msgstr "SEPA-Zahlungen lösen"
-
-msgid "Remove the SEPA links of %1 contact(s) in the chosen months? The instalments are open again afterwards."
-msgstr "Die SEPA-Verknüpfungen von %1 Kontakt(en) in den gewählten Monaten entfernen? Die Raten sind danach wieder offen."
-
-msgid "Working..."
-msgstr "In Arbeit …"
-
-msgid "%1 payment(s) linked for %2 contact(s)."
-msgstr "%1 Zahlung(en) für %2 Kontakt(e) verknüpft."
-
-msgid "%1 payment(s) removed for %2 contact(s)."
-msgstr "%1 Zahlung(en) für %2 Kontakt(e) entfernt."
-
-msgid "The server did not answer the request (%1). Please run the analysis again."
-msgstr "Der Server hat die Anfrage nicht beantwortet (%1). Bitte die Analyse erneut starten."
-
-msgid "You are not allowed to change payments."
-msgstr "Sie dürfen keine Zahlungen ändern."
-
-msgid "Invalid request."
-msgstr "Ungültige Anfrage."
-
-#: CRM/Itemmanager/Util/ConsistencyCheck.php
-#: templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
-msgid "Memberships"
-msgstr "Mitgliedschaften"
-
-msgid "Contributions"
-msgstr "Zuwendungen"
-
-msgid "SEPA"
-msgstr "SEPA"
-
-msgid "Link to Membership Extras"
-msgstr "Verbindung zu Membership Extras"
-
-msgid "CiviSEPA Dashboard"
-msgstr "CiviSEPA-Übersicht"
-
-msgid "Recurring contribution"
-msgstr "Dauerauftrag"
-
-msgid "Assignment"
-msgstr "Zuordnung"
-
-msgid "Due"
-msgstr "Fällig"
-
-msgid "Amount"
-msgstr "Betrag"
-
-msgid "Sum of items"
-msgstr "Summe der Posten"
-
-msgid "Type"
-msgstr "Art"
-
-msgid "Number"
-msgstr "Anzahl"
-
-msgid "SEPA group"
-msgstr "SEPA-Gruppe"
-
-msgid "Collection date"
-msgstr "Einzugsdatum"
-
-msgid "Mandate"
-msgstr "Mandat"
-
-msgid "Amount of the recurring contribution"
-msgstr "Betrag des Dauerauftrags"
-
-msgid "Name"
-msgstr "Name"
-
-msgid "Value"
-msgstr "Wert"
-
-msgid "Subscription line"
-msgstr "Abo-Position"
-
-msgid "Line item"
-msgstr "Posten"
-
-msgid "Payment assignment without contribution"
-msgstr "Zahlungszuordnung ohne Zuwendung"
-
-msgid "A membership is linked to a contribution that no longer exists."
-msgstr "Eine Mitgliedschaft ist mit einer Zuwendung verknüpft, die es nicht mehr gibt."
-
-msgid "Payment assignment without membership"
-msgstr "Zahlungszuordnung ohne Mitgliedschaft"
-
-msgid "A contribution is linked to a membership that no longer exists."
-msgstr "Eine Zuwendung ist mit einer Mitgliedschaft verknüpft, die es nicht mehr gibt."
-
-msgid "Status New or Current after the end date"
-msgstr "Status Neu oder Aktuell nach dem Enddatum"
-
-msgid "The membership has ended but still carries a status for running memberships. Usually the status was fixed by hand (override) or no status rule matches any more."
-msgstr "Die Mitgliedschaft ist beendet, trägt aber noch einen Status für laufende Mitgliedschaften. Meist wurde der Status von Hand festgesetzt (Überschreiben) oder es greift keine Statusregel mehr."
-
-msgid "Status Pending after the start date"
-msgstr "Status Wartend nach dem Startdatum"
-
-msgid "The membership has started more than %1 days ago and is still Pending. The daily status job never changes Pending memberships; only a completed payment or a manual change does."
-msgstr "Die Mitgliedschaft hat vor mehr als %1 Tagen begonnen und ist noch Wartend (Pending). Der tägliche Statuslauf ändert wartende Mitgliedschaften nie; das tut nur eine abgeschlossene Zahlung oder eine Änderung von Hand."
-
-msgid "Running membership without any linked contribution"
-msgstr "Laufende Mitgliedschaft ohne verknüpfte Zuwendung"
-
-msgid "The membership counts as current and has not ended, but no contribution is linked to it."
-msgstr "Die Mitgliedschaft gilt als laufend und ist nicht beendet, aber es ist keine Zuwendung mit ihr verknüpft."
-
-msgid "Running membership with a fixed status"
-msgstr "Laufende Mitgliedschaft mit festgesetztem Status"
-
-msgid "The status counts as current and is fixed (override). CiviCRM will not change it when the membership ends."
-msgstr "Der Status gilt als laufend und ist festgesetzt (Überschreiben). CiviCRM ändert ihn nicht, wenn die Mitgliedschaft endet."
-
-msgid "Two running memberships of the same type with overlapping periods"
-msgstr "Zwei laufende Mitgliedschaften derselben Art mit überlappendem Zeitraum"
-
-msgid "One contact holds the same membership type twice for the same time, for example after a renewal was run twice."
-msgstr "Ein Kontakt hat dieselbe Mitgliedschaftsart zweimal für denselben Zeitraum, zum Beispiel nach einer doppelt ausgeführten Verlängerung."
-
-msgid "Second membership"
-msgstr "Zweite Mitgliedschaft"
-
-msgid "Contribution In Progress long after the due date"
-msgstr "Zuwendung lange nach Fälligkeit noch „In Bearbeitung“"
-
-msgid "The contribution was due more than %1 days ago and is still In Progress, so it was never marked as received."
-msgstr "Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch „In Bearbeitung“ – sie wurde nie als erhalten gebucht."
-
-msgid "Contribution Pending long after the due date"
-msgstr "Zuwendung lange nach Fälligkeit noch offen"
-
-msgid "The contribution was due more than %1 days ago and is still Pending: not paid, not assigned or not cancelled."
-msgstr "Die Zuwendung war vor mehr als %1 Tagen fällig und ist noch offen (Pending): nicht bezahlt, nicht zugeordnet oder nicht storniert."
-
-msgid "Contribution without line items"
-msgstr "Zuwendung ohne Posten"
-
-msgid "The contribution has no line items. The item overview, updating items and renewals work on line items and skip it."
-msgstr "Die Zuwendung hat keine Posten. Anteil-Übersicht, Pflege und Verlängerung arbeiten auf Posten und überspringen sie."
-
-msgid "Amount of the contribution differs from the sum of its line items"
-msgstr "Betrag der Zuwendung weicht von der Summe ihrer Posten ab"
-
-msgid "Total amount and the sum of the line items (including tax) differ by more than one cent."
-msgstr "Gesamtbetrag und Summe der Posten (einschließlich Steuer) weichen um mehr als einen Cent ab."
-
-msgid "Open recurring contribution without an open contribution"
-msgstr "Offener Dauerauftrag ohne offene Zuwendung"
-
-msgid "The recurring contribution (payment plan) is Pending or In Progress, but none of its contributions is open any more or it has none at all. SEPA mandates are not listed here."
-msgstr "Der Dauerauftrag (Ratenplan) ist offen oder in Bearbeitung, aber keine seiner Zuwendungen ist mehr offen oder er hat gar keine. SEPA-Mandate sind hier nicht aufgeführt."
-
-msgid "SEPA group closed, contributions never marked as received"
-msgstr "SEPA-Gruppe geschlossen, Zuwendungen nie als erhalten gebucht"
-
-msgid "The group was closed and collected more than %1 days ago, but its contributions are still In Progress. \"Mark as received\" is missing for this group."
-msgstr "Die Gruppe wurde vor mehr als %1 Tagen geschlossen und eingezogen, ihre Zuwendungen sind aber noch „In Bearbeitung“. Für diese Gruppe fehlt „Zahlung erhalten“."
-
-msgid "Contributions In Progress"
-msgstr "Zuwendungen in Bearbeitung"
-
-msgid "SEPA group still open after its collection date"
-msgstr "SEPA-Gruppe nach dem Einzugsdatum noch offen"
-
-msgid "The collection date passed more than %1 days ago and the group was never closed, so its contributions were not sent to the bank."
-msgstr "Das Einzugsdatum liegt mehr als %1 Tage zurück und die Gruppe wurde nie geschlossen – ihre Zuwendungen gingen nicht an die Bank."
-
-msgid "SEPA group with a status CiviSEPA does not use"
-msgstr "SEPA-Gruppe mit einem Status, den CiviSEPA nicht verwendet"
-
-msgid "CiviSEPA knows Open, Closed and Received. A group with another status shows up neither as open nor as closed on the dashboard."
-msgstr "CiviSEPA kennt Offen, Geschlossen und Erhalten. Eine Gruppe mit anderem Status erscheint in der Übersicht weder als offen noch als geschlossen."
-
-msgid "Group status exists twice"
-msgstr "Gruppenstatus doppelt vorhanden"
-
-msgid "The option list of group statuses contains the same name more than once. CiviSEPA looks the status up by name and finds only one of them."
-msgstr "Die Optionsliste der Gruppenstatus enthält denselben Namen mehrfach. CiviSEPA sucht den Status über den Namen und findet nur einen davon."
-
-msgid "Recurring contribution still open although the mandate has ended"
-msgstr "Dauerauftrag noch offen, obwohl das Mandat beendet ist"
-
-msgid "The mandate is complete or invalid, but its recurring contribution is still Pending or In Progress."
-msgstr "Das Mandat ist abgeschlossen oder ungültig, sein Dauerauftrag ist aber noch offen oder in Bearbeitung."
-
-msgid "Open SEPA contribution with another amount than its mandate"
-msgstr "Offene SEPA-Zuwendung mit anderem Betrag als ihr Mandat"
-
-msgid "A pending contribution of a recurring mandate differs from the amount of the recurring contribution. It would be collected with the old amount."
-msgstr "Eine offene Zuwendung eines wiederkehrenden Mandats weicht vom Betrag des Dauerauftrags ab. Sie würde mit dem alten Betrag eingezogen."
-
-msgid "One-off mandate never collected"
-msgstr "Einmalmandat nie eingezogen"
-
-msgid "The one-off mandate is still waiting (status OOFF) although its contribution was due more than %1 days ago."
-msgstr "Das Einmalmandat wartet noch (Status OOFF), obwohl seine Zuwendung vor mehr als %1 Tagen fällig war."
-
-msgid "Open payment plan without subscription lines"
-msgstr "Offener Ratenplan ohne Abo-Positionen"
-
-msgid "The payment plan is open and has contributions for memberships, but Membership Extras holds no subscription lines for it. Its own pages (future instalments, edit, cancel) have nothing to work with. SEPA mandates are not listed here."
-msgstr "Der Ratenplan ist offen und hat Zuwendungen für Mitgliedschaften, Membership Extras führt dazu aber keine Abo-Positionen. Dessen eigene Seiten (künftige Raten, Bearbeiten, Kündigen) haben nichts, womit sie arbeiten können. SEPA-Mandate sind hier nicht aufgeführt."
-
-msgid "Payment processor"
-msgstr "Zahlungsprozessor"
-
-msgid "Open payment plan without payment processor"
-msgstr "Offener Ratenplan ohne Zahlungsprozessor"
-
-msgid "The payment plan has open membership instalments but neither a payment processor nor a SEPA mandate. Membership Extras recognises its plans by the offline payment processor."
-msgstr "Der Ratenplan hat offene Raten für Mitgliedschaften, aber weder Zahlungsprozessor noch SEPA-Mandat. Membership Extras erkennt seine Pläne am Offline-Zahlungsprozessor."
-
-msgid "Open contributions"
-msgstr "Offene Zuwendungen"
-
-msgid "Subscription line without payment plan or line item"
-msgstr "Abo-Position ohne Ratenplan oder Posten"
-
-msgid "A subscription line of Membership Extras points to a recurring contribution or a line item that no longer exists."
-msgstr "Eine Abo-Position von Membership Extras zeigt auf einen Dauerauftrag oder einen Posten, den es nicht mehr gibt."
-
-msgid "Subscription lines: wrong default for \"removed\""
-msgstr "Abo-Positionen: falscher Vorgabewert für „entfernt“"
-
-msgid "New subscription lines would be created as removed, because the column default is not 0. Run the pending upgrades of Membership Extras."
-msgstr "Neue Abo-Positionen würden als entfernt angelegt, weil der Vorgabewert der Spalte nicht 0 ist. Die ausstehenden Upgrades von Membership Extras ausführen."
-
-msgid "Consistency Check"
-msgstr "Konsistenzprüfung"
-
-msgid "Check"
-msgstr "Prüfen"
-
-msgid "Note"
-msgstr "Hinweis"
-
-msgid "Unknown check."
-msgstr "Unbekannte Prüfung."
-
-msgid "This page only displays. Nothing is changed here. Use the linked tools for repairs."
-msgstr "Diese Seite zeigt nur an. Hier wird nichts geändert. Für Reparaturen die verlinkten Werkzeuge nutzen."
-
-msgid "Back to overview"
-msgstr "Zurück zur Übersicht"
-
-msgid "Tool for this:"
-msgstr "Werkzeug dazu:"
-
-msgid "Nothing found."
-msgstr "Nichts gefunden."
-
-msgid "Only the first %1 records are shown."
-msgstr "Es werden nur die ersten %1 Datensätze gezeigt."
-
-msgid "%1 checks, nothing found."
-msgstr "%1 Prüfungen, nichts gefunden."
-
-msgid "%1 checks, %2 of them with findings."
-msgstr "%1 Prüfungen, davon %2 mit Funden."
-
-msgid "Level"
-msgstr "Stufe"
-
-msgid "Found"
-msgstr "Funde"
-
-msgid "Tool"
-msgstr "Werkzeug"
-
-msgid "Itemmanager Consistency Check"
-msgstr "Itemmanager Konsistenzprüfung"
-msgid "What is checked"
-msgstr "Prüfung"
+#~ msgid "Link SEPA payments to the instalments of all members"
+#~ msgstr "SEPA-Zahlungen den Raten aller Mitglieder zuordnen"

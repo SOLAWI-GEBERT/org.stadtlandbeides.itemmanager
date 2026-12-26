@@ -58,7 +58,7 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php ./CRM/Itemmanager/Form/LinkSepaWrapper.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/DashboardStub.php ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php ./CRM/Itemmanager/Page/UpdateItems.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
+#: ./CRM/Itemmanager/Form/ItemmanagerSetting.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "Success"
 msgstr ""
 
@@ -86,35 +86,19 @@ msgstr ""
 msgid "Please enter a whole number for quantity"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php
-msgid "Couldn't find contact #%s"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php ./CRM/Itemmanager/Page/UpdateItems.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./js/syncProgress.js ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Error"
+#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php ./CRM/Itemmanager/Page/UpdateItems.php
+msgid "Couldn't find contact #%1"
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/LinkSepaWrapper.php
 msgid "Payments relation for"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php ./CRM/Itemmanager/Page/ItemmanagerSettingStub.php
-msgid "Could not get the price field %1"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php
-msgid "Could not get the financial type %1"
-msgstr ""
-
 #: ./CRM/Itemmanager/Form/LinkSepaWrapper.php
 msgid "Complete"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/LinkSepaWrapper.php ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php ./CRM/Itemmanager/Page/UpdateItems.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
-msgid "Info"
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php
 msgid "Retrieve memberships"
 msgstr ""
 
@@ -135,15 +119,15 @@ msgid "Membership \"%1\": Could not retrieve line items for contribution %2."
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/RenewItemperiods.php
-msgid "Membership \"%1\": The latest contribution %2 has no items of this membership. It will not be renewed."
-msgstr ""
-
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "Membership \"%1\": No line items found for the latest contribution %2."
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "Membership \"%1\": No period configuration found for price field value %2 (\"%3\"). Check the Itemmanager settings."
+msgstr ""
+
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php
+msgid "Membership \"%1\": The latest contribution %2 has no items of this membership. It will not be renewed."
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/RenewItemperiods.php
@@ -158,11 +142,11 @@ msgstr ""
 msgid "Renew periods for booked items for contact "
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./managed/LineItemsSavedSearch.mgd.php ./templates/CRM/Itemmanager/Form/AddLineItems.tpl ./templates/CRM/Itemmanager/Form/LineItemEdit.tpl ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./managed/LineItemsSavedSearch.mgd.php ./templates/CRM/Itemmanager/Form/AddLineItems.tpl ./templates/CRM/Itemmanager/Form/LineItemEdit.tpl ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
 msgid "Item"
 msgstr ""
 
-#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Quantity"
 msgstr ""
 
@@ -184,6 +168,14 @@ msgstr ""
 
 #: ./CRM/Itemmanager/Form/RenewItemperiods.php
 msgid "The period count for all items has to be equal"
+msgstr ""
+
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./CRM/Itemmanager/Page/Dashboard.php ./CRM/Itemmanager/Page/DashboardStub.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./js/syncProgress.js ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Error"
+msgstr ""
+
+#: ./CRM/Itemmanager/Form/RenewItemperiods.php ./CRM/Itemmanager/Form/RepairMissingContribution.php ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
+msgid "Info"
 msgstr ""
 
 #: ./CRM/Itemmanager/Form/RepairMissingContribution.php
@@ -226,6 +218,22 @@ msgstr ""
 msgid "Clone contribution"
 msgstr ""
 
+#: ./CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Consistency Check"
+msgstr ""
+
+#: ./CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Check"
+msgstr ""
+
+#: ./CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Note"
+msgstr ""
+
+#: ./CRM/Itemmanager/Page/ConsistencyCheck.php
+msgid "Unknown check."
+msgstr ""
+
 #: ./CRM/Itemmanager/Page/Dashboard.php ./itemmanager.php
 msgid "Items Dashboard"
 msgstr ""
@@ -250,12 +258,16 @@ msgstr ""
 msgid "Combine line items"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/DashboardStub.php ./CRM/Itemmanager/Page/UpdateItems.php
+#: ./CRM/Itemmanager/Page/DashboardStub.php
 msgid "Deleted %1 orphaned membership payment relation(s)."
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/FutureContributionScan.php
 msgid "Future Item Scan: %1"
+msgstr ""
+
+#: ./CRM/Itemmanager/Page/FutureContributionScanStub.php ./CRM/Itemmanager/Page/ItemMaintenanceStub.php
+msgid "Instalment missing: %1"
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/FutureContributionScanStub.php
@@ -303,6 +315,10 @@ msgid "Error updating contribution %1"
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/FutureContributionScanStub.php
+msgid "No template found for price field value %1 in contribution %2"
+msgstr ""
+
+#: ./CRM/Itemmanager/Page/FutureContributionScanStub.php
 msgid "Error adding line item to contribution %1: %2"
 msgstr ""
 
@@ -314,11 +330,11 @@ msgstr ""
 msgid "Error cancelling line item %1: %2"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/ItemMaintenance.php ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./CRM/Itemmanager/Page/ItemMaintenance.php ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Item Maintenance"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/ItemMaintenanceStub.php ./CRM/Itemmanager/Page/UpdateItems.php
+#: ./CRM/Itemmanager/Page/ItemMaintenanceStub.php
 msgid "Membership contribution relation %1 is missing"
 msgstr ""
 
@@ -326,32 +342,36 @@ msgstr ""
 msgid "Period not found: %1"
 msgstr ""
 
+#: ./CRM/Itemmanager/Page/ItemmanagerSettingStub.php
+msgid "Could not get the price field %1"
+msgstr ""
+
 #: ./CRM/Itemmanager/Page/ItemmanagerSettingStub.php ./templates/CRM/Itemmanager/Page/ItemmanagerSettingStub.tpl
 msgid "Active"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Net amount is zero: %1"
+#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php ./CRM/Itemmanager/Page/SepaAssistantStub.php ./CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "You are not allowed to change the payments of this contact."
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Retrieve payinfo from memberships"
+msgid "Unknown action."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get the line items for contribution %1"
+#: ./CRM/Itemmanager/Page/SepaAssistantStub.php ./CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "You are not allowed to change payments."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get the payments for contribution %1"
+#: ./CRM/Itemmanager/Page/SepaAssistantStub.php
+msgid "The AI assistant is not set up."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Could not get Itemmanager data for price field value %1"
+#: ./CRM/Itemmanager/Page/SepaAssistantStub.php ./CRM/Itemmanager/Page/SepaLinkAllStub.php
+msgid "Invalid request."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/LinkSepaPaymentsStub.php
-msgid "Retrieve SEPA mandate"
+#: ./CRM/Itemmanager/Page/SepaLinkAll.php ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA Payment Assignment (all members)"
 msgstr ""
 
 #: ./CRM/Itemmanager/Page/SyncStub.php
@@ -362,40 +382,56 @@ msgstr ""
 msgid "No Itemmanager periods found for price set %1"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php ./templates/CRM/Itemmanager/Page/Dashboard.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Update Items"
+#: ./CRM/Itemmanager/Page/UpdateItems.php
+msgid "Update Items: %1"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Couldn't find contact #%1"
+#: ./CRM/Itemmanager/Page/UpdateItemsStub.php
+msgid "You are not allowed to change this contact."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating line items"
+#: ./CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The assistant needed too many steps and was stopped. Please narrow the question."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Retrieve financial infos"
+#: ./CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service could not be reached."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating financeitem"
+#: ./CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service rejected the API key."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for updating contribution"
+#: ./CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The balance of the AI service account is used up."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Error for label for "
+#: ./CRM/Itemmanager/Service/SepaAssistant.php
+msgid "The AI service answered with an error (%1). %2"
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Items updated"
+#: ./CRM/Itemmanager/Service/SepaLink.php
+msgid "The selected row does not exist any more. Please reload."
 msgstr ""
 
-#: ./CRM/Itemmanager/Page/UpdateItems.php
-msgid "Nothing to be done"
+#: ./CRM/Itemmanager/Service/SepaLink.php ./js/sepaLink.js
+msgid "Please select on both sides a cross link relation."
+msgstr ""
+
+#: ./CRM/Itemmanager/Service/SepaLink.php ./js/sepaLink.js
+msgid "Please select a 1:n or n:1 relation."
+msgstr ""
+
+#: ./CRM/Itemmanager/Service/SepaLink.php
+msgid "Nothing to link: the instalments are paid or the SEPA contributions are used up."
+msgstr ""
+
+#: ./CRM/Itemmanager/Service/SepaLink.php
+msgid "The selection does not belong to this contact. Please reload."
+msgstr ""
+
+#: ./CRM/Itemmanager/Service/SepaLink.php
+msgid "Instalment %1: %2"
 msgstr ""
 
 #: ./CRM/Itemmanager/Upgrader.php
@@ -408,6 +444,314 @@ msgstr ""
 
 #: ./CRM/Itemmanager/Upgrader.php
 msgid "Update contribution net_amount"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Memberships"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contributions"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Link to Membership Extras"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "CiviSEPA Dashboard"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Contact"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
+msgid "Membership"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Recurring contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Assignment"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl ./templates/CRM/Itemmanager/Page/Dashboard.tpl
+msgid "Status"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+msgid "Start"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
+msgid "End"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Due"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amount"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Sum of items"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Type"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Number"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Total"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Collection date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Mandate"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Amount of the recurring contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Name"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Value"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription line"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Line item"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment assignment without contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A membership is linked to a contribution that no longer exists."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment assignment without membership"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A contribution is linked to a membership that no longer exists."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Status New or Current after the end date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The membership has ended but still carries a status for running memberships. Usually the status was fixed by hand (override) or no status rule matches any more."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Status Pending after the start date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The membership has started more than %1 days ago and is still Pending. The daily status job never changes Pending memberships; only a completed payment or a manual change does."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Running membership without any linked contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The membership counts as current and has not ended, but no contribution is linked to it."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Running membership with a fixed status"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The status counts as current and is fixed (override). CiviCRM will not change it when the membership ends."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Two running memberships of the same type with overlapping periods"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "One contact holds the same membership type twice for the same time, for example after a renewal was run twice."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Second membership"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution In Progress long after the due date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The contribution was due more than %1 days ago and is still In Progress, so it was never marked as received."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution Pending long after the due date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The contribution was due more than %1 days ago and is still Pending: not paid, not assigned or not cancelled."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contribution without line items"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The contribution has no line items. The item overview, updating items and renewals work on line items and skip it."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Amount of the contribution differs from the sum of its line items"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Total amount and the sum of the line items (including tax) differ by more than one cent."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open recurring contribution without an open contribution"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The recurring contribution (payment plan) is Pending or In Progress, but none of its contributions is open any more or it has none at all. SEPA mandates are not listed here."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group closed, contributions never marked as received"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The group was closed and collected more than %1 days ago, but its contributions are still In Progress. \"Mark as received\" is missing for this group."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Contributions In Progress"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group still open after its collection date"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The collection date passed more than %1 days ago and the group was never closed, so its contributions were not sent to the bank."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "SEPA group with a status CiviSEPA does not use"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "CiviSEPA knows Open, Closed and Received. A group with another status shows up neither as open nor as closed on the dashboard."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Group status exists twice"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The option list of group statuses contains the same name more than once. CiviSEPA looks the status up by name and finds only one of them."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Recurring contribution still open although the mandate has ended"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The mandate is complete or invalid, but its recurring contribution is still Pending or In Progress."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open SEPA contribution with another amount than its mandate"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A pending contribution of a recurring mandate differs from the amount of the recurring contribution. It would be collected with the old amount."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "One-off mandate never collected"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The one-off mandate is still waiting (status OOFF) although its contribution was due more than %1 days ago."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open payment plan without subscription lines"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The payment plan is open and has contributions for memberships, but Membership Extras holds no subscription lines for it. Its own pages (future instalments, edit, cancel) have nothing to work with. SEPA mandates are not listed here."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Payment processor"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open payment plan without payment processor"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The payment plan has open membership instalments but neither a payment processor nor a SEPA mandate. Membership Extras recognises its plans by the offline payment processor."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Open contributions"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription line without payment plan or line item"
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "A subscription line of Membership Extras points to a recurring contribution or a line item that no longer exists."
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Subscription lines: wrong default for \"removed\""
+msgstr ""
+
+#: ./CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "New subscription lines would be created as removed, because the column default is not 0. Run the pending upgrades of Membership Extras."
 msgstr ""
 
 #: ./CRM/Itemmanager/Util/LineItemEditor.php
@@ -506,6 +850,14 @@ msgstr ""
 msgid "Itemmanager Maintenance"
 msgstr ""
 
+#: ./itemmanager.php
+msgid "Itemmanager SEPA Assignment"
+msgstr ""
+
+#: ./itemmanager.php
+msgid "Itemmanager Consistency Check"
+msgstr ""
+
 #: ./js/futureContributionScanProgress.js
 msgid "Starting scan..."
 msgstr ""
@@ -558,11 +910,11 @@ msgstr ""
 msgid "No inconsistencies found in future contributions."
 msgstr ""
 
-#: ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "Delete"
 msgstr ""
 
-#: ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./js/futureContributionScanProgress.js ./js/itemMaintenanceProgress.js
 msgid "change to"
 msgstr ""
 
@@ -598,52 +950,12 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-#: ./js/handlePayment.js
-msgid "Add SEPA payment relation"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "SEPA payment relation added"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Delete SEPA payment relation"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "SEPA payment relation deleted"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Update Contribution"
-msgstr ""
-
-#: ./js/handlePayment.js ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Date"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Contribution updated"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Try to add/delete the payment failed"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Please select on both sides a cross link relation."
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "SEPA cross link relation"
-msgstr ""
-
-#: ./js/handlePayment.js
-msgid "Please select a 1:n or n:1 relation."
+#: ./js/itemMaintenanceProgress.js ./js/sepaLinkAll.js
+msgid "Starting analysis..."
 msgstr ""
 
 #: ./js/itemMaintenanceProgress.js
-msgid "Starting analysis..."
+msgid "Analyzing..."
 msgstr ""
 
 #: ./js/itemMaintenanceProgress.js
@@ -660,6 +972,126 @@ msgstr ""
 
 #: ./js/itemMaintenanceProgress.js
 msgid "No items found that need updating. Try different filter options."
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "Contact %1"
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "The assistant is working..."
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "The server did not answer the request (%1)."
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "Please start the analysis first."
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "Propose links for the contacts I have selected."
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "Propose links for the contacts in state \"review\"."
+msgstr ""
+
+#: ./js/sepaAssistant.js ./js/sepaLink.js
+msgid "%1 payment(s) linked."
+msgstr ""
+
+#: ./js/sepaAssistant.js ./js/sepaLink.js ./js/sepaLinkAll.js
+msgid "SEPA payment relation added"
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "%1 proposal(s) could not be linked; see the list."
+msgstr ""
+
+#: ./js/sepaAssistant.js ./js/sepaLink.js ./js/sepaLinkAll.js
+msgid "SEPA payment relation"
+msgstr ""
+
+#: ./js/sepaAssistant.js
+msgid "linked"
+msgstr ""
+
+#: ./js/sepaLink.js
+msgid "The server did not answer the request (%1). Please check the payments."
+msgstr ""
+
+#: ./js/sepaLink.js
+msgid "%1 payment(s) removed."
+msgstr ""
+
+#: ./js/sepaLink.js ./js/sepaLinkAll.js
+msgid "SEPA payment relation deleted"
+msgstr ""
+
+#: ./js/sepaLink.js
+msgid "SEPA cross link relation"
+msgstr ""
+
+#: ./js/sepaLinkAll.js ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable"
+msgstr ""
+
+#: ./js/sepaLinkAll.js ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Review"
+msgstr ""
+
+#: ./js/sepaLinkAll.js ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Open without SEPA"
+msgstr ""
+
+#: ./js/sepaLinkAll.js ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Done"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "%1 of %2 contacts analysed"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "The analysis failed: %1"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Analysis complete: %1 contacts checked, %2 with instalments or SEPA payments."
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Show the instalments and SEPA payments of this contact"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Details"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Unlink SEPA payments"
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Remove the SEPA links of %1 contact(s) in the chosen months? The instalments are open again afterwards."
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "Working..."
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "The server did not answer the request (%1). Please run the analysis again."
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "%1 payment(s) linked for %2 contact(s)."
+msgstr ""
+
+#: ./js/sepaLinkAll.js
+msgid "%1 payment(s) removed for %2 contact(s)."
 msgstr ""
 
 #: ./js/syncProgress.js
@@ -903,6 +1335,42 @@ msgid "Select Yes to to make the hidden periods visible again"
 msgstr ""
 
 #: ./settings/Itemmanager.setting.php
+msgid "API key of the AI service (DeepSeek). Without a key the assistant is switched off. The saved key is not shown: leave the field empty to keep it, enter a single minus sign (-) to remove it."
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "AI assistant: API key"
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "The key stays on the server and is only used to call the AI service."
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "Address of the AI service, without /chat/completions"
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "AI assistant: address of the service"
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "Any service with the chat completion interface of DeepSeek (OpenAI compatible) works."
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "Name of the model, for example deepseek-chat"
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "AI assistant: model"
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
+msgid "The model must support tool calls."
+msgstr ""
+
+#: ./settings/Itemmanager.setting.php
 msgid "Maximum additional line items"
 msgstr ""
 
@@ -974,24 +1442,8 @@ msgstr ""
 msgid "Contribution Type"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
-msgid "Membership"
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl ./templates/CRM/Itemmanager/Page/Dashboard.tpl
-msgid "Status"
-msgstr ""
-
 #: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
 msgid "Skip"
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-msgid "Start"
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
-msgid "End"
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Form/RenewItemperiods.tpl
@@ -1046,8 +1498,48 @@ msgstr ""
 msgid "Lineitem"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Form/RepairMissingContribution.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Total"
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "This page only displays. Nothing is changed here. Use the linked tools for repairs."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Back to overview"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Tool for this:"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Nothing found."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Only the first %1 records are shown."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "%1 checks, nothing found."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "%1 checks, %2 of them with findings."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Level"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "What is checked"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Found"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ConsistencyCheck.tpl
+msgid "Tool"
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/Dashboard.tpl
@@ -1056,6 +1548,10 @@ msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/Dashboard.tpl
 msgid "Renew Periods"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/Dashboard.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Update Items"
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/Dashboard.tpl
@@ -1082,7 +1578,7 @@ msgstr ""
 msgid "Payment relation"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/DashboardStub.tpl ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Cleanup orphaned relations"
 msgstr ""
 
@@ -1114,11 +1610,11 @@ msgstr ""
 msgid "From date"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Sync price items"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Harmonize date"
 msgstr ""
 
@@ -1134,27 +1630,35 @@ msgstr ""
 msgid "Statistics"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Found items to be updated"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Date"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Unit price"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/FutureContributionScan.tpl ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Tax"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+msgid "Analyze and update the line items of %1. Select filters and a start date, then run the analysis."
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Analyze and update line items across all contacts with memberships. Select filters and a start date, then run the analysis."
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "Exclude Tags"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "No tags available"
 msgstr ""
 
@@ -1162,15 +1666,11 @@ msgstr ""
 msgid "Start Analysis"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
-msgid "Contact"
-msgstr ""
-
-#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
+#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
 msgid "Tags"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
+#: ./templates/CRM/Itemmanager/Page/ItemMaintenance.tpl
 msgid "Referred to"
 msgstr ""
 
@@ -1203,7 +1703,15 @@ msgid "No price field items found for this period."
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
-msgid "Contribution"
+msgid "Link the selected instalments with the selected SEPA payments"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Cross Link"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Link or unlink all rows"
 msgstr ""
 
 #: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
@@ -1214,11 +1722,163 @@ msgstr ""
 msgid "view payments"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Preview"
+#: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "%1 left"
 msgstr ""
 
-#: ./templates/CRM/Itemmanager/Page/UpdateItems.tpl
-msgid "Nothing there for updating. Please use filter options to see more."
+#: ./templates/CRM/Itemmanager/Page/LinkSepaPaymentsStub.tpl
+msgid "Nothing to show. Change the filters to see paid or future instalments."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Shows for every member which SEPA payments can be linked to the instalments of the payment plan. Choose the financial type and the months, run the analysis, select contacts and link them. Rows marked \"Review\" have amounts that do not match; open the details to decide."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Financial type"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Months from"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "to"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Ask the AI assistant for link proposals"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "AI assistant"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Start analysis"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "No financial types are managed by the Itemmanager yet."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "The assistant only sees ids, dates, amounts and states - no names or bank data. What you type is sent as it is, so do not type names. It proposes links; nothing is booked until you confirm."
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Your question, e.g.: Propose links for the selected contacts"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Send"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Asks for proposals for the selected contacts, or for all contacts marked Review"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Propose links"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "New conversation"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Proposals"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Instalment"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA payment"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Reason"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link confirmed proposals"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Discard proposals"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "All"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA payments match the open instalments exactly"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amounts differ, or SEPA payments without an instalment"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Open instalments without a SEPA payment"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Everything is linked or paid"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Search name"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable (exact)"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linkable (amount differs)"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "SEPA without instalment"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Linked"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link only months whose SEPA payments give exactly the open amount"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Only matching amounts"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Link selected"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Unlink selected"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Select all shown contacts"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "State"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "Amount differs"
+msgstr ""
+
+#: ./templates/CRM/Itemmanager/Page/SepaLinkAll.tpl
+msgid "No contacts for this filter."
 msgstr ""
 
