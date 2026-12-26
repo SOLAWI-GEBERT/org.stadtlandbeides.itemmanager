@@ -139,9 +139,32 @@ class CRM_Itemmanager_Upgrader extends CRM_Extension_Upgrader_Base {
      */
     public function upgrade_4300() {
         $this->ctx->log->info('Applying update 4300');
-        // this path is relative to the extension base dir
-        $this->executeSqlFile('sql/upgrade_4300.sql');
+        // Not executeSqlFile('sql/upgrade_4300.sql'): sites exist where the
+        // columns are already present while the recorded revision is still
+        // 4210, and a plain ADD COLUMN fails there with a duplicate column
+        // error. MySQL has no ADD COLUMN IF NOT EXISTS, hence the check.
+        $this->addColumnIfMissing('civicrm_itemmanager_periods', 'reverse',
+            "tinyint DEFAULT FALSE COMMENT 'Reverse the period.'");
+        $this->addColumnIfMissing('civicrm_itemmanager_settings', 'bidding',
+            "tinyint DEFAULT FALSE COMMENT 'Item is bidding round'");
         return TRUE;
+    }
+
+    /**
+     * Add a column unless the table already has it.
+     *
+     * @param string $table
+     * @param string $column
+     * @param string $definition column definition following the column name
+     */
+    protected function addColumnIfMissing(string $table, string $column, string $definition): void {
+        if (CRM_Core_BAO_SchemaHandler::checkIfFieldExists($table, $column, FALSE)) {
+            return;
+        }
+        CRM_Core_DAO::executeQuery(
+            "ALTER TABLE `{$table}` ADD COLUMN `{$column}` {$definition}",
+            [], TRUE, NULL, FALSE, FALSE
+        );
     }
 
     /**
