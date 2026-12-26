@@ -887,7 +887,7 @@ ORDER BY  ps.id, pf.weight ;
           $properties = array(
             'entity' => 'LineItem',
             'name' => $fieldName,
-            'context' => 'add',
+            'context' => 'create',
             'action' => 'create',
           );
           if ($fieldName == 'financial_type_id') {

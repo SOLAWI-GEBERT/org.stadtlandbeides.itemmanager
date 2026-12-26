@@ -106,7 +106,7 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       $properties = array(
         'entity' => 'LineItem',
         'name' => $fieldName,
-        'context' => 'edit',
+        'context' => 'create',
         'action' => 'create',
       );
       if ($fieldName == 'financial_type_id') {
