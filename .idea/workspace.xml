@@ -9,7 +9,8 @@
   <component name="ChangeListManager">
     <list default="true" id="8a4e2072-c43d-4029-bc01-730e5001dde6" name="Default Changelist" comment="FIX unit test for claude">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/info.xml" beforeDir="false" afterPath="$PROJECT_DIR$/info.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CRM/Itemmanager/Form/LineItemEdit.php" beforeDir="false" afterPath="$PROJECT_DIR$/CRM/Itemmanager/Form/LineItemEdit.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/CRM/Itemmanager/Util/LineItemEditor.php" beforeDir="false" afterPath="$PROJECT_DIR$/CRM/Itemmanager/Util/LineItemEditor.php" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -254,7 +255,7 @@
       <workItem from="1773500288608" duration="2515000" />
       <workItem from="1798290028657" duration="120000" />
       <workItem from="1798290262314" duration="131000" />
-      <workItem from="1798291027343" duration="3716000" />
+      <workItem from="1798291027343" duration="5463000" />
     </task>
     <task id="LOCAL-00006" summary="ENH Redesign Itemmanager dashboard">
       <created>1645023684110</created>
