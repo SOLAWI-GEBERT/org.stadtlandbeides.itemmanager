@@ -15,8 +15,8 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 
 | Schalter | Findet | Ändert beim Anwenden |
 |---|---|---|
-| **Preise abgleichen** | Einzelpreis der Position weicht vom Sollpreis ab (Jahrespreis / Perioden, mit Ausnahme und „Umkehren“; im Zukunftsscan: Preis der Ausgangsrate) | Einzelpreis, Gesamtbetrag und Steuer der Position, die Buchungen, den Betrag der Rate und den Planbetrag des Zahlungsplans (Summe der Positionen ohne Steuer, auf zwei Stellen) |
-| **Datum angleichen** | Tag der Rate weicht vom Tag des Periodenstarts ab | Datum der Rate; der Monat bleibt, die Uhrzeit wird 0:00 |
+| **Preise abgleichen** | Einzelpreis, Gesamtbetrag oder Steuer der Position weicht vom Soll ab (Jahrespreis / Perioden, mit Ausnahme und „Umkehren“; im Zukunftsscan: Preis der Ausgangsrate). Posten, deren Preisfeldwert gelöscht ist, werden nicht gemeldet | Einzelpreis, Gesamtbetrag und Steuer der Position, die Buchungen, den Betrag der Rate und den Planbetrag des Zahlungsplans (Summe der Positionen mit Steuer, auf zwei Stellen) |
+| **Datum angleichen** | Tag der Rate weicht vom Tag des Periodenstarts ab | Datum der Rate; der Monat bleibt (beginnt die Periode am 29.–31., gilt in kürzeren Monaten der letzte Tag), die Uhrzeit wird 0:00 |
 | **Verwaiste Zuordnungen bereinigen** | Zahlungsverknüpfungen auf gelöschte Zuwendungen; fehlende Raten im Plan | löscht die verwaiste Verknüpfung. Angehakte fehlende Raten werden angelegt |
 | **Zusammensetzung prüfen** (nur Zukunftsscan) | fehlende, stornierte und überzählige Positionen sowie abweichende Menge gegenüber der Vorlage | legt die Position an bzw. stellt sie wieder her, storniert die überzählige, setzt die Menge |
 | ohne Schalter, immer | Bezeichnung der Position weicht vom Preisfeldwert ab (Zukunftsscan: von der Ausgangsrate) | Bezeichnung |

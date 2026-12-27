@@ -20,14 +20,10 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 | Einschränkung | Umgang |
 |---|---|
 | Sondervereinbarungen: Pflege und „Posten aktualisieren“ schlagen den Preis des Preissets vor (H49; der Zukunftsscan nicht) | Diese Raten nicht anhaken |
-| Kein Statusfilter: Auch bezahlte, an die Bank gegebene und stornierte Raten werden als Fund angeboten und beim Anwenden geändert (H2; P-3, D-5, K-2) | Mit „Ab Datum“ die abgerechneten Monate ausschließen; bezahlte Raten nicht anhaken |
+| Auch bezahlte und an die Bank gegebene Raten werden als Fund angeboten und beim Anwenden geändert; das ist gewollt (P-3, D-5, K-2) | Mit „Ab Datum“ die abgerechneten Monate ausschließen; bezahlte Raten nicht anhaken |
 | Bei einer bezahlten Rate wird dabei auch die Zahlungsbuchung auf den neuen Betrag umgeschrieben (H3, P-9) | wie oben |
 | Die Vorlagepositionen des Zahlungsplans in Membership Extras folgen einer Preisänderung nicht (H8; P-10, K-4b) | ohne Wirkung auf die Raten; die Anzeige im Reiter „Zahlungsplan“ von Membership Extras zeigt den alten Preis |
-| Steueranzeige in der Analyse: Ohne Steuer an der Finanzart zeigt die Spalte „Steuer“ einen Wert mit 1 %; angewendet wird 0 (H7; P-8, UI-3) | Anzeige ignorieren |
 | Hat eine Position nach einer früheren Bearbeitung mehrere Buchungszeilen, setzt der Preisabgleich jede davon auf den vollen Betrag (H23, P-11) | Buchungen solcher Raten prüfen |
-| Datum angleichen mit Starttag 29 bis 31: Die Februar-Rate rutscht in den März (H9, D-6) | Starttag 1 bis 28 wählen |
-| Gelöschter Preisfeldwert: Die Analyse schlägt „Preis 0 €“ vor (H29, U-7) | Fund nicht anwenden; Preisfeldwerte deaktivieren statt löschen |
-| Mit Steuer an der Finanzart meldet der Zukunftsscan Positionen, deren Steuer oder Summe abweicht, ändert beim Anwenden aber nur bei abweichendem Einzelpreis. Solche Funde erscheinen bei jedem Lauf wieder; die Pflege meldet sie gar nicht (H38; RU-0, RU-T, RU-Ws, RU-Zs) | wiederkehrende Funde dieser Art sind kein Bedienfehler |
 | Die Pflege prüft auch Kontakte im Papierkorb (H30) | Funde solcher Kontakte nicht anhaken |
 
 ## Einstellungen
