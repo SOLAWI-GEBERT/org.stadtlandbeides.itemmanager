@@ -988,20 +988,6 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $this->assertSame(['total_amount' => 50, 'financial_type_id' => 2], $plain, 'without rows nothing changes');
   }
 
-  /** Financial type with 19 % sales tax. */
-  private function taxedFinancialType(): int {
-    Civi::settings()->set('invoicing', TRUE);
-    $account = \Civi\Api4\FinancialAccount::create(FALSE)->setValues(['name' => 'Unit Tax ' . uniqid(), 'financial_account_type_id:name' => 'Liability',
-      'is_tax' => TRUE, 'tax_rate' => 19, 'is_active' => TRUE, 'contact_id' => 1])->execute()->first()['id'];
-    $type = \Civi\Api4\FinancialType::create(FALSE)->setValues(['name' => 'Unit Taxed ' . uniqid(), 'is_active' => TRUE])->execute()->first()['id'];
-    \Civi\Api4\EntityFinancialAccount::create(FALSE)->setValues(['entity_table' => 'civicrm_financial_type', 'entity_id' => $type,
-      'account_relationship:name' => 'Sales Tax Account is', 'financial_account_id' => $account])->execute();
-    Civi::cache('metadata')->clear();
-    CRM_Core_PseudoConstant::flush();
-    unset(Civi::$statics['CRM_Core_PseudoConstant']);
-    return (int) $type;
-  }
-
   /** Sum of the transactions of a contribution: payments or adjustments of the receivable. */
   private function trxnSum(int $contribId, int $isPayment): float {
     return (float) CRM_Core_DAO::singleValueQuery("SELECT SUM(ft.total_amount) FROM civicrm_financial_trxn ft

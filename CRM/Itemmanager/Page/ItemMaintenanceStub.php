@@ -164,16 +164,12 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                 price_field.active_on As item_startdate,
                 price_field.expire_on As item_enddate,
                 price_field.help_pre As item_help,
-                price_field_value.label As field_label,
-                price_field_value.amount As field_amount,
-                price_field_value.financial_type_id As field_finance_type,
                 contribution.receive_date As contrib_date,
                 price_set.id As set_id,
                 price_set.name As set_name,
                 price_set.is_active As set_active,
                 price_set.help_pre As set_help
             FROM civicrm_line_item line_item
-                 LEFT JOIN civicrm_price_field_value price_field_value ON line_item.price_field_value_id = price_field_value.id
                  LEFT JOIN civicrm_price_field price_field ON line_item.price_field_id = price_field.id
                  LEFT JOIN civicrm_contribution contribution ON line_item.contribution_id = contribution.id
                  LEFT JOIN civicrm_price_set price_set ON price_field.price_set_id = price_set.id
@@ -251,41 +247,16 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                     continue;
                 }
 
-                $line_timestamp = date_create($line_items->contrib_date);
-                $line_date = $line_timestamp->format('Y-m-d H:i:s');
-                $change_timestamp = $line_items->contrib_date;
-                $periods = 1;
-
-                try {
-                    $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
-                    $valid = $manager_item->get('price_field_value_id', $line_items->field_value_id);
-
-                    $period_item = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
-                    $valid = $period_item->get('id', $manager_item->itemmanager_periods_id);
-
-                    $periods = $period_item->periods;
-                    if ($manager_item->enable_period_exception)
-                        $periods = $manager_item->exception_periods;
-                    if (!$valid or $periods == 0 or $period_item->reverse) $periods = 1;
-
-                    $change_timestamp = $period_item->period_start_on;
-                    if (!$valid) $change_timestamp = $line_items->contrib_date;
-                } catch (\Civi\API\Exception\UnauthorizedException $e) {
-                } catch (API_Exception $e) {
-                } catch (CRM_Core_Exception $e) {
-                }
-
-                $raw_date = date_create($change_timestamp);
-                $new_date = new DateTime($line_timestamp->format('Y-m') . $raw_date->format('-d'));
-                $new_date->setTime(0, 0);
-                $changed_date = $new_date->format('Y-m-d H:i:s');
-
-                $change_unit_price = $line_items->field_amount / $periods;
-                $tax = 1.0;
-                if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType($line_items->field_finance_type))
-                    $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType($line_items->field_finance_type);
-                $changed_total = $line_items->item_quantity * $change_unit_price;
-                $changed_tax = $line_items->item_quantity * $change_unit_price * $tax / 100.0;
+                $line_date = date_create($line_items->contrib_date)->format('Y-m-d H:i:s');
+                $target = CRM_Itemmanager_Service_TargetValues::forLine([
+                    'price_field_value_id' => $line_items->field_value_id,
+                    'label' => $line_items->item_label,
+                    'qty' => $line_items->item_quantity,
+                    'unit_price' => $line_items->item_price,
+                    'line_total' => $line_items->item_total,
+                    'tax_amount' => $line_items->item_tax,
+                    'financial_type_id' => $line_items->item_ftype,
+                ], $line_items->contrib_date);
 
                 $base = [
                     'contact_id' => $contact_id,
@@ -300,17 +271,16 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                     'item_price' => (float) $line_items->item_price,
                     'item_total' => (float) $line_items->item_total,
                     'item_tax' => (float) $line_items->item_tax,
-                    'periods' => $periods,
+                    'periods' => $target['periods'],
                     'contrib_date' => $line_date,
-                    'update_date' => $line_date != $changed_date && $filter_harmonize == 1,
-                    'change_date' => $changed_date,
-                    'update_label' => $line_items->item_label != $line_items->field_label,
-                    'change_label' => $line_items->field_label,
-                    'update_price' => !CRM_Itemmanager_Util::moneyEquals($line_items->item_price, $change_unit_price)
-                        && $filter_sync == 1,
-                    'change_price' => $change_unit_price,
-                    'change_total' => $changed_total,
-                    'change_tax' => $changed_tax,
+                    'update_date' => $line_date != $target['date'] && $filter_harmonize == 1,
+                    'change_date' => $target['date'],
+                    'update_label' => $line_items->item_label != $target['label'],
+                    'change_label' => $target['label'],
+                    'update_price' => $target['price_differs'] && $filter_sync == 1,
+                    'change_price' => $target['unit_price'],
+                    'change_total' => $target['line_total'],
+                    'change_tax' => $target['tax_amount'],
                     'empty_relation_id' => null,
                     'change_error' => null,
                 ];
@@ -446,7 +416,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         $update_date_query = "UPDATE " . $contribution_table . " SET receive_date = %1 WHERE id = %2";
         $update_label_query = "UPDATE " . $line_item_table . " SET label = %1 WHERE id = %2";
         $update_financial_item = "UPDATE " . $financial_item_table . " SET amount = %1 WHERE id = %2";
-        $update_contribution_query = "UPDATE " . $contribution_table . " SET total_amount = %1, net_amount = %1 WHERE id = %2";
+        $update_contribution_query = "UPDATE " . $contribution_table . " SET total_amount = %1, net_amount = %1, tax_amount = %3 WHERE id = %2";
         $update_lineitem_query = "UPDATE " . $line_item_table . " SET unit_price = %1, line_total = %2, tax_amount = %3 WHERE id = %4";
         $update_financial_transaktion_query = "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2";
 
@@ -457,9 +427,6 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         try {
             $lineitemInfo = \Civi\Api4\LineItem::get(FALSE)
                 ->addWhere('id', '=', (int) $line_item)
-                ->execute()->single();
-            $priceFieldValueInfo = \Civi\Api4\PriceFieldValue::get(FALSE)
-                ->addWhere('id', '=', (int) $lineitemInfo['price_field_value_id'])
                 ->execute()->single();
             $contributionInfo = \Civi\Api4\Contribution::get(FALSE)
                 ->addWhere('id', '=', (int) $lineitemInfo['contribution_id'])
@@ -473,42 +440,16 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
             return FALSE;
         }
 
-        $line_timestamp = date_create($contributionInfo['receive_date']);
-        $line_date = $line_timestamp->format('Y-m-d H:i:s');
-
-        $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
-        $valid = $manager_item->get('price_field_value_id', (int) $lineitemInfo['price_field_value_id']);
-
-        $period_item = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
-        $valid = $period_item->get('id', $manager_item->itemmanager_periods_id);
-
-        $periods = (int) $period_item->periods;
-        if ($manager_item->enable_period_exception)
-            $periods = $manager_item->exception_periods;
-        if (!$valid or $periods == 0 or $period_item->reverse) $periods = 1;
-
-        $change_timestamp = $period_item->period_start_on;
-        if (!$valid) $change_timestamp = $contributionInfo['receive_date'];
-
-        $raw_date = date_create($change_timestamp);
-        $new_date = new DateTime($line_timestamp->format('Y-m') . $raw_date->format('-d'));
-        $new_date->setTime(0, 0);
-        $changed_date = $new_date->format('Y-m-d H:i:s');
-
-        $change_unit_price = $priceFieldValueInfo['amount'] / $periods;
-        $tax = 0.0;
-        if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType((int) $priceFieldValueInfo['financial_type_id']))
-            $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType((int) $priceFieldValueInfo['financial_type_id']);
-        $changed_total = $lineitemInfo['qty'] * $change_unit_price;
-        $changed_tax = $lineitemInfo['qty'] * $change_unit_price * $tax / 100.0;
+        $line_date = date_create($contributionInfo['receive_date'])->format('Y-m-d H:i:s');
+        $target = CRM_Itemmanager_Service_TargetValues::forLine($lineitemInfo, $contributionInfo['receive_date']);
 
         // Update date
-        if ($line_date != $changed_date && $filter_harmonize == 1) {
+        if ($line_date != $target['date'] && $filter_harmonize == 1) {
             $update_contribution = TRUE;
             try {
                 CRM_Core_DAO::executeUnbufferedQuery(
                     CRM_Core_DAO::composeQuery($update_date_query, [
-                        1 => [$changed_date, 'String'],
+                        1 => [$target['date'], 'String'],
                         2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
                     ])
                 );
@@ -518,12 +459,12 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         }
 
         // Update label
-        if ($lineitemInfo['label'] != $priceFieldValueInfo['label']) {
+        if ($lineitemInfo['label'] != $target['label']) {
             $update_label = TRUE;
             try {
                 CRM_Core_DAO::executeUnbufferedQuery(
                     CRM_Core_DAO::composeQuery($update_label_query, [
-                        1 => [$priceFieldValueInfo['label'], 'String'],
+                        1 => [$target['label'], 'String'],
                         2 => [(int) $line_item, 'Integer'],
                     ])
                 );
@@ -533,15 +474,15 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         }
 
         // Update price
-        if (!CRM_Itemmanager_Util::moneyEquals($lineitemInfo['unit_price'], $change_unit_price) && $filter_sync == 1) {
+        if ($target['price_differs'] && $filter_sync == 1) {
             $update_price = TRUE;
 
             try {
                 CRM_Core_DAO::executeUnbufferedQuery(
                     CRM_Core_DAO::composeQuery($update_lineitem_query, [
-                        1 => [$change_unit_price, 'Float'],
-                        2 => [$changed_total, 'Float'],
-                        3 => [$changed_tax, 'Float'],
+                        1 => [$target['unit_price'], 'Float'],
+                        2 => [$target['line_total'], 'Float'],
+                        3 => [$target['tax_amount'], 'Float'],
                         4 => [(int) $line_item, 'Integer'],
                     ])
                 );
@@ -557,7 +498,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
 
             foreach ($financeitems['values'] as $financeitem) {
                 try {
-                    $amount = $financeitem['accountinfo']['is_tax'] ? $changed_tax : $changed_total;
+                    $amount = $financeitem['accountinfo']['is_tax'] ? $target['tax_amount'] : $target['line_total'];
 
                     CRM_Core_DAO::executeUnbufferedQuery(
                         CRM_Core_DAO::composeQuery($update_financial_item, [
@@ -593,7 +534,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
             if (isset($contributionInfo['contribution_recur_id'])) {
                 \Civi\Api4\ContributionRecur::update(FALSE)
                     ->addWhere('id', '=', (int) $contributionInfo['contribution_recur_id'])
-                    ->addValue('amount', round((float) $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
+                    ->addValue('amount', round($tax_total + $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
                     ->execute();
             }
 
@@ -602,6 +543,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                     CRM_Core_DAO::composeQuery($update_contribution_query, [
                         1 => [$tax_total + $total, 'Float'],
                         2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
+                        3 => [$tax_total, 'Float'],
                     ])
                 );
 

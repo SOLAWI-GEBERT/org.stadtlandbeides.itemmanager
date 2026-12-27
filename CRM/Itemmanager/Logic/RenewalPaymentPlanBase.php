@@ -354,25 +354,12 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
       $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
       $valid=$manager_item->get('id',(int) $itemmanagerID);
 
-      $period_item = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
-      $valid = $period_item->get('id',$manager_item->itemmanager_periods_id);
-
       $pricefieldvalue = civicrm_api3('PriceFieldValue', 'getsingle',
           array('id' => (int)$manager_item->price_field_value_id));
 
-      $periods = (int)$period_item->periods;
-      if ($manager_item->enable_period_exception)
-          $periods = $manager_item->exception_periods;
-      if (!$valid or $periods == 0 or $period_item->reverse) $periods = 1;
-
-      //calculate the interval price
-      $unit_price = $pricefieldvalue['amount']/$periods;
-
-      $tax = 0.0;
-      if(CRM_Itemmanager_Util::isTaxEnabledInFinancialType((int) $pricefieldvalue['financial_type_id']))
-          $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType((int) $pricefieldvalue['financial_type_id']);
-      $total = $quantity * $unit_price;
-      $new_tax = $quantity * $unit_price * $tax/100.0;
+      $target = CRM_Itemmanager_Service_TargetValues::forPriceFieldValue((int)$pricefieldvalue['id']);
+      $amounts = CRM_Itemmanager_Service_TargetValues::getAmounts(
+          $quantity, $target['unit_price'], $target['financial_type_id']);
 
       // API3 omits the key for a price field value without membership type (PHP 8: undefined key)
       if (($pricefieldvalue['membership_type_id'] ?? NULL) != 'NULL')
@@ -392,9 +379,9 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
           'price_field_id' => (int)$pricefieldvalue['price_field_id'],
           'label' => $pricefieldvalue['label'],
           'qty' => $quantity,
-          'unit_price' => $unit_price,
-          'line_total' => $total,
-          'tax_amount' => $new_tax,
+          'unit_price' => $amounts['unit_price'],
+          'line_total' => $amounts['line_total'],
+          'tax_amount' => $amounts['tax_amount'],
           'price_field_value_id' => (int)$pricefieldvalue['id'],
           'financial_type_id' => (int)$pricefieldvalue['financial_type_id'],
           'non_deductible_amount' => (int)$pricefieldvalue['non_deductible_amount'],
