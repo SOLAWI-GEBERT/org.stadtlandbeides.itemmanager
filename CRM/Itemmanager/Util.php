@@ -22,6 +22,20 @@ class CRM_Itemmanager_Util
 {
 
     /**
+     * Status ids of instalments which are cancelled or never came into effect; repairs leave them as they are.
+     * Paid and submitted instalments do not belong here, they must stay correctable.
+     *
+     * @return int[]
+     */
+    public static function getCancelledContributionStatusIds(): array
+    {
+        return array_map(
+            fn($name) => (int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $name),
+            ['Cancelled', 'Failed', 'Refunded', 'Chargeback']
+        );
+    }
+
+    /**
      * Precision for internal money calculations (4 decimal places).
      */
     const MONEY_PRECISION = 4;

@@ -253,11 +253,7 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
       2 => [(int) $this->_id, 'Integer'],
       3 => [$contribution->receive_date, 'String'],
-      // Paid instalments must stay correctable; excluded are the same statuses as in MissingInstalment::findTemplate()
-      4 => [implode(',', array_map(
-        fn($name) => (int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $name),
-        ['Cancelled', 'Failed', 'Refunded', 'Chargeback']
-      )), 'CommaSeparatedIntegers'],
+      4 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
       5 => [(int) $contribution->contact_id, 'Integer'],
     ];
     // A cancelled item (quantity 0) stays cancelled, unless the edit starts from a cancelled one to restore it

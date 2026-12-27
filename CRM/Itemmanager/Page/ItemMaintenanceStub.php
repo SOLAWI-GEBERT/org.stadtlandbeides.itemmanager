@@ -178,6 +178,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                  LEFT JOIN civicrm_contribution contribution ON line_item.contribution_id = contribution.id
                  LEFT JOIN civicrm_price_set price_set ON price_field.price_set_id = price_set.id
             WHERE line_item.contribution_id = %1
+              AND contribution.contribution_status_id NOT IN (%2)
             ORDER BY contribution.receipt_date DESC
         ";
 
@@ -241,6 +242,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
 
             $line_items = CRM_Core_DAO::executeQuery($item_query, [
                 1 => [$base_items->contrib_id, 'Integer'],
+                2 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
             ]);
 
             while ($line_items->fetch()) {
@@ -464,6 +466,11 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
                 ->execute()->single();
         } catch (\CRM_Core_Exception $e) {
             throw new CRM_Core_Exception(E::ts('Could not load data for line item %1', [1 => $line_item]));
+        }
+
+        // cancelled since the analysis
+        if (in_array((int) $contributionInfo['contribution_status_id'], CRM_Itemmanager_Util::getCancelledContributionStatusIds(), TRUE)) {
+            return FALSE;
         }
 
         $line_timestamp = date_create($contributionInfo['receive_date']);

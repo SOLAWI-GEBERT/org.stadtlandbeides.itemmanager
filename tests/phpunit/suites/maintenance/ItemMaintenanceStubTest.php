@@ -426,6 +426,43 @@ class CRM_Itemmanager_Test_ItemMaintenanceStubTest extends CRM_Itemmanager_Test_
   }
 
   /**
+   * Cancelled instalments are neither offered nor changed, paid ones are.
+   *
+   * @dataProvider contributionStatuses
+   */
+  public function testOnlyCancelledInstalmentsAreLeftOut(string $status, bool $offered): void {
+    $fixture = $this->buildAnalysisFixture();
+    $lineId = (int) $fixture['line_item_id'];
+    $contributionId = (int) CRM_Core_DAO::getFieldValue('CRM_Price_DAO_LineItem', $lineId, 'contribution_id');
+    $contactId = (int) CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $contributionId, 'contact_id');
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_line_item SET label = 'Wrong Label For Test' WHERE id = %1", [1 => [$lineId, 'Integer']]);
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_status_id = %1 WHERE id = %2', [
+      1 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $status), 'Integer'],
+      2 => [$contributionId, 'Integer'],
+    ]);
+
+    $stub = new CRM_Itemmanager_Page_ItemMaintenanceStub();
+    $found = array_column($this->invokePrivateMethod($stub, 'analyzeContact', [$contactId, 0, 0, 0, '2000-01-01']), 'line_id');
+    $this->assertSame($offered, in_array($lineId, array_map('intval', $found), TRUE));
+
+    $answer = $this->simulateJsonPost($stub, ['viewlist' => [$lineId]]);
+    $this->assertSame([], $answer['errors']);
+    $this->assertSame($offered ? 1 : 0, $answer['updated']);
+  }
+
+  public static function contributionStatuses(): array {
+    return [
+      'open' => ['Pending', TRUE],
+      'submitted' => ['In Progress', TRUE],
+      'paid' => ['Completed', TRUE],
+      'cancelled' => ['Cancelled', FALSE],
+      'failed' => ['Failed', FALSE],
+      'refunded' => ['Refunded', FALSE],
+      'charged back' => ['Chargeback', FALSE],
+    ];
+  }
+
+  /**
    * An error in the middle of an item leaves it as it was: no price without the matching contribution total.
    */
   public function testHandleUpdateRollsBackAnItemWithAnError(): void {
