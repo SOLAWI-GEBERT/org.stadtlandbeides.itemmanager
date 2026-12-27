@@ -117,10 +117,21 @@ class ConsistencyCheckTest extends CRM_Itemmanager_Test_SeededTestCase {
     ]);
   }
 
-  /** A sound contribution: line items add up to the amount. */
+  protected function booking(int $lineItemId, float $amount, string $table = 'civicrm_line_item'): int {
+    return $this->insert('civicrm_financial_item', [
+      'entity_table' => $table,
+      'entity_id' => $lineItemId,
+      'contact_id' => $this->contactId,
+      'transaction_date' => date('YmdHis'),
+      'amount' => $amount,
+      'currency' => 'EUR',
+    ]);
+  }
+
+  /** A sound contribution: line items add up to the amount and are booked. */
   protected function soundContribution(string $status, string $due, float $amount = 100.0, ?int $recurId = NULL): int {
     $id = $this->contribution($status, $due, $amount, $recurId);
-    $this->lineItem($id, $amount);
+    $this->booking($this->lineItem($id, $amount), $amount);
     return $id;
   }
 
@@ -396,6 +407,51 @@ class ConsistencyCheckTest extends CRM_Itemmanager_Test_SeededTestCase {
     $this->assertSame($before + 1, $this->number('contribution_amount_mismatch'));
     $row = $this->assertDetailHas('contribution_amount_mismatch', 'contribution_id', $wrong);
     $this->assertEquals(90.0, (float) $row['items']);
+  }
+
+  /** Umbauplan 4.0: the bookings of a line item add up to its amount. */
+  public function testLineItemBookingMismatch(): void {
+    $before = $this->number('line_item_booking_mismatch');
+
+    // corrected line item whose rows were all set to the full amount (190 instead of 95)
+    $doubled = $this->lineItem($this->contribution('Pending', '-1 month', 95.0), 95.0);
+    $this->booking($doubled, 95.0);
+    $this->booking($doubled, 95.0);
+    // tax was not booked
+    $noTax = $this->lineItem($this->contribution('Completed', '-1 month', 119.0), 100.0, 19.0);
+    $this->booking($noTax, 100.0);
+    // no booking at all
+    $bare = $this->lineItem($this->contribution('Pending', '-1 month', 20.0), 20.0);
+
+    // sound: correction, tax, rounding to cents, reversal of a cancelled line item
+    $corrected = $this->lineItem($this->contribution('Pending', '-1 month', 95.0), 95.0);
+    $this->booking($corrected, 79.17);
+    $this->booking($corrected, 15.83);
+    $taxed = $this->lineItem($this->contribution('Completed', '-1 month', 119.0), 100.0, 19.0);
+    $this->booking($taxed, 100.0);
+    $this->booking($taxed, 19.0);
+    $rounded = $this->lineItem($this->contribution('Pending', '-1 month', 83.33), 83.3333);
+    $this->booking($rounded, 83.33);
+    $removed = $this->lineItem($this->contribution('Pending', '-1 month', 0.0), 0.0);
+    $this->booking($removed, 50.0);
+    $this->booking($removed, -50.0);
+    // bookings of reversed contributions add up to zero on purpose
+    foreach (['Cancelled', 'Failed', 'Refunded', 'Chargeback'] as $status) {
+      $line = $this->lineItem($this->contribution($status, '-1 month', 40.0), 40.0);
+      $this->booking($line, 40.0);
+      $this->booking($line, -40.0);
+    }
+    // same id in another table must not count
+    $this->booking($corrected, 7.0, 'civicrm_financial_trxn');
+
+    $this->assertSame($before + 3, $this->number('line_item_booking_mismatch'));
+    $row = $this->assertDetailHas('line_item_booking_mismatch', 'line_item_id', $doubled);
+    $this->assertEquals(95.0, (float) $row['amount']);
+    $this->assertEquals(190.0, (float) $row['booked']);
+    $this->assertEquals(2, (int) $row['number']);
+    $this->assertDetailHas('line_item_booking_mismatch', 'line_item_id', $noTax);
+    $row = $this->assertDetailHas('line_item_booking_mismatch', 'line_item_id', $bare);
+    $this->assertEquals(0, (int) $row['number']);
   }
 
   public function testRecurOpenWithoutOpenContribution(): void {

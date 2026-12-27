@@ -41,6 +41,7 @@ Ein Klick auf die Fundzahl öffnet die Einzelansicht mit den ersten 200 Datensä
 | Zuwendung ohne Posten | Prüfen | Reiter, Pflege und Verlängerung überspringen sie. |
 | Betrag der Zuwendung weicht von der Summe ihrer Posten ab | Prüfen | mehr als ein Cent Unterschied. Reparatur: Pflege. |
 | Zuwendung lange nach Fälligkeit noch offen | Hinweis | über 60 Tage fällig und noch „Pending“. |
+| Buchungen eines Postens ergeben nicht seinen Betrag | Hinweis | mehr als ein Cent Unterschied zwischen dem Posten (mit Steuer) und der Summe seiner Buchungszeilen, auch wenn Buchungszeilen ganz fehlen. Betrifft nur die Buchhaltung in CiviCRM, nicht den Betrag der Zuwendung. Stornierte, fehlgeschlagene und erstattete Zuwendungen zählen nicht. |
 | Offener Dauerauftrag ohne offene Zuwendung | Hinweis | Ratenplan steht offen, alle Raten sind erledigt oder es gibt keine. Ohne SEPA-Mandate. |
 
 ### SEPA (nur mit CiviSEPA)

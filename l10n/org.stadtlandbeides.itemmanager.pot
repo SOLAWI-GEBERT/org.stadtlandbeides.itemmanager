@@ -1868,3 +1868,19 @@ msgstr ""
 
 msgid "Finished rows are greyed out, the rest is still selected. Click \"Update Items\" again to continue with the rest."
 msgstr ""
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Sum of bookings"
+msgstr ""
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Bookings"
+msgstr ""
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "Bookings of a line item do not add up to its amount"
+msgstr ""
+
+#: CRM/Itemmanager/Util/ConsistencyCheck.php
+msgid "The financial items of a line item and its amount (including tax) differ by more than one cent. This only concerns the accounting of CiviCRM; the amount of the contribution is not affected."
+msgstr ""

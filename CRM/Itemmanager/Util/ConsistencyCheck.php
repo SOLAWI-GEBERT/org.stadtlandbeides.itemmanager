@@ -56,6 +56,16 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
   }
 
   /**
+   * Comma separated ids of the statuses whose bookings are reversed or never counted.
+   * CiviCRM keeps the amount of the line items there, so bookings and items differ on purpose.
+   */
+  protected static function reversedStatuses(): string {
+    $ids = array_filter(array_map([self::class, 'contributionStatus'],
+      ['Cancelled', 'Failed', 'Refunded', 'Chargeback', 'Template']));
+    return implode(',', $ids ?: [0]);
+  }
+
+  /**
    * All checks that apply to this installation.
    *
    * Keys of one check: key, group, level, title, description, tool (label, url) or NULL,
@@ -68,6 +78,7 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
     $pending = self::contributionStatus('Pending');
     $inProgress = self::contributionStatus('In Progress');
     $cancelled = self::contributionStatus('Cancelled');
+    $reversed = self::reversedStatuses();
     $open = self::openStatuses();
     $overdue = (int) self::DAYS_OVERDUE;
     $groupDays = (int) self::DAYS_GROUP;
@@ -99,6 +110,7 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
       'due' => E::ts('Due'),
       'amount' => E::ts('Amount'),
       'items' => E::ts('Sum of items'),
+      'booked' => E::ts('Sum of bookings'),
       'type' => E::ts('Type'),
       'number' => E::ts('Number'),
       'total' => E::ts('Total'),
@@ -271,6 +283,27 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
           GROUP BY c.id
           HAVING ABS(c.total_amount - items) > 0.01) x",
       'select' => 'x.contact_id AS contact_id, x.id AS contribution_id, DATE(x.receive_date) AS due, x.total_amount AS amount, x.items AS items',
+      'order_by' => 'x.receive_date, x.id',
+    ];
+    $checks[] = [
+      'key' => 'line_item_booking_mismatch',
+      'group' => 'contribution',
+      'level' => self::LEVEL_NOTE,
+      'title' => E::ts('Bookings of a line item do not add up to its amount'),
+      'description' => E::ts('The financial items of a line item and its amount (including tax) differ by more than one cent. This only concerns the accounting of CiviCRM; the amount of the contribution is not affected.'),
+      'tool' => NULL,
+      'from' => "(SELECT li.id, c.contact_id, c.id AS contribution_id, c.receive_date, li.label,
+            li.line_total + IFNULL(li.tax_amount, 0) AS amount,
+            IFNULL(SUM(fi.amount), 0) AS booked, COUNT(fi.id) AS bookings
+          FROM civicrm_line_item li
+          JOIN civicrm_contribution c ON c.id = li.contribution_id
+          LEFT JOIN civicrm_financial_item fi ON fi.entity_id = li.id AND fi.entity_table = 'civicrm_line_item'
+          WHERE c.is_test = 0 AND c.contribution_status_id NOT IN ($reversed)
+          GROUP BY li.id
+          HAVING ABS(amount - booked) > 0.01) x",
+      'select' => 'x.contact_id AS contact_id, x.contribution_id AS contribution_id, x.id AS line_item_id, x.label AS name,
+        DATE(x.receive_date) AS due, x.amount AS amount, x.booked AS booked, x.bookings AS number',
+      'columns' => ['number' => E::ts('Bookings')],
       'order_by' => 'x.receive_date, x.id',
     ];
 
