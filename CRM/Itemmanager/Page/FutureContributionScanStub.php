@@ -139,10 +139,12 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
             WHERE m.contact_id = %1
             AND c.receive_date >= %2
+            AND c.contribution_status_id NOT IN (%4)
         ";
         $params = [
             1 => [$cid, 'Integer'],
             2 => [$date_from, 'String'],
+            4 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
         ];
         if ($psid > 0) {
             $query .= "
@@ -169,12 +171,14 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
             WHERE m.contact_id = %1
             AND c.receive_date >= %4
+            AND c.contribution_status_id NOT IN (%6)
         ";
         $params = [
             1 => [$cid, 'Integer'],
             2 => [$limit, 'Integer'],
             3 => [$offset, 'Integer'],
             4 => [$date_from, 'String'],
+            6 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
         ];
         if ($psid > 0) {
             $query .= "
@@ -360,12 +364,14 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             FROM civicrm_contribution c
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
-            WHERE m.contact_id = %1 AND (c.receive_date >= %2 OR c.id = %4)
+            WHERE m.contact_id = %1
+              AND (c.id = %4 OR (c.receive_date >= %2 AND c.contribution_status_id NOT IN (%5)))
         ";
         $params = [
             1 => [$cid, 'Integer'],
             2 => [$date_from, 'String'],
             4 => [$templateId, 'Integer'],
+            5 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
         ];
         if ($psid > 0) {
             $query .= "
@@ -689,24 +695,21 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
     }
 
     /**
-     * Handle update of selected line items.
-     * Adapted from ItemMaintenanceStub::handleUpdate.
-     */
-    /**
-     * Keep only what belongs to the contact of the page; other ids in the request are ignored.
+     * Keep only what belongs to the contact of the page; other ids in the request are ignored,
+     * and so are instalments cancelled since the analysis.
      */
     private function restrictToContact(int $contactId, array $input): array {
         foreach (['viewlist', 'cancellist'] as $list) {
-            $input[$list] = CRM_Itemmanager_Access::ownLineItems($contactId, (array) ($input[$list] ?? []));
+            $input[$list] = CRM_Itemmanager_Access::ownLineItems($contactId, (array) ($input[$list] ?? []), TRUE);
         }
         $input['deletelist'] = CRM_Itemmanager_Access::ownMembershipPayments($contactId, (array) ($input['deletelist'] ?? []));
 
         $rows = array_filter((array) ($input['syncqtylist'] ?? []), 'is_array');
-        $own = CRM_Itemmanager_Access::ownLineItems($contactId, array_column($rows, 'line_id'));
+        $own = CRM_Itemmanager_Access::ownLineItems($contactId, array_column($rows, 'line_id'), TRUE);
         $input['syncqtylist'] = array_values(array_filter($rows, fn($row) => in_array((int) ($row['line_id'] ?? 0), $own, TRUE)));
 
         $rows = array_filter((array) ($input['addlist'] ?? []), 'is_array');
-        $own = CRM_Itemmanager_Access::ownContributions($contactId, array_column($rows, 'contribution_id'));
+        $own = CRM_Itemmanager_Access::ownContributions($contactId, array_column($rows, 'contribution_id'), TRUE);
         $input['addlist'] = array_values(array_filter($rows, fn($row) => in_array((int) ($row['contribution_id'] ?? 0), $own, TRUE)));
         return $input;
     }
@@ -725,10 +728,15 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_contribution target ON target.id = %1
             WHERE li.price_field_value_id = %2 AND li.qty > 0 AND c.id != %1
+              AND c.contribution_status_id NOT IN (%3)
               AND mp.membership_id IN (SELECT membership_id FROM civicrm_membership_payment WHERE contribution_id = %1)
             ORDER BY ABS(DATEDIFF(c.receive_date, target.receive_date)), c.receive_date
             LIMIT 1
-        ", [1 => [$contribId, 'Integer'], 2 => [$pfvId, 'Integer']]);
+        ", [
+            1 => [$contribId, 'Integer'],
+            2 => [$pfvId, 'Integer'],
+            3 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
+        ]);
         if ($dao->fetch()) {
             return [
                 'label' => $dao->label,
@@ -759,6 +767,10 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         ];
     }
 
+    /**
+     * Handle update of selected line items.
+     * Adapted from ItemMaintenanceStub::handleUpdate.
+     */
     private function handleUpdate(int $contactId) {
         $input = $this->restrictToContact($contactId, json_decode(file_get_contents('php://input'), TRUE) ?: []);
         $filter_sync = (int) ($input['filter_sync'] ?? 0);

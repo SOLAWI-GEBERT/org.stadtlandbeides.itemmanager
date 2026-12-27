@@ -21,7 +21,7 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 | **Zusammensetzung prüfen** (nur Zukunftsscan) | fehlende, stornierte und überzählige Positionen sowie abweichende Menge gegenüber der Vorlage | legt die Position an bzw. stellt sie wieder her, storniert die überzählige, setzt die Menge |
 | ohne Schalter, immer | Bezeichnung der Position weicht vom Preisfeldwert ab (Zukunftsscan: von der Ausgangsrate) | Bezeichnung |
 
-Pflege und „Posten aktualisieren“ lassen stornierte, fehlgeschlagene und erstattete Raten aus.
+Alle drei Seiten lassen stornierte, fehlgeschlagene und erstattete Raten aus.
 
 „Ab Datum“ begrenzt die Prüfung auf Raten ab diesem Tag. Die Pflege schlägt heute vor einem Jahr vor.
 

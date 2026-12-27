@@ -146,6 +146,26 @@ class CRM_Itemmanager_Test_AccessTest extends CRM_Itemmanager_Test_MembershipSee
       $this->assertSame([], $foreign[$list], $list);
     }
 
+    // paid instalments can be corrected, cancelled ones stay as they are; analysis and applying agree
+    $count = new \ReflectionMethod($stub, 'getTotalContributionCount');
+    $batch = new \ReflectionMethod($stub, 'getContributionBatch');
+    $reference = new \ReflectionMethod($stub, 'buildReferenceLineItems');
+    foreach (['Completed' => TRUE, 'Cancelled' => FALSE, 'Pending' => TRUE] as $status => $kept) {
+      CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_status_id = %1 WHERE id = %2', [
+        1 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $status), 'Integer'],
+        2 => [$contribId, 'Integer'],
+      ]);
+      $own = $restrict->invoke($stub, $cid, $input);
+      foreach (['viewlist', 'cancellist', 'syncqtylist', 'addlist'] as $list) {
+        $this->assertCount($kept ? 1 : 0, $own[$list], "$status: $list");
+      }
+      if ($payId) {
+        $this->assertSame($kept, in_array($contribId, array_column($batch->invoke($stub, $cid, 0, 100, '2000-01-01'), 'contribution_id'), TRUE), $status);
+        $this->assertSame(count($batch->invoke($stub, $cid, 0, 100, '2000-01-01')), $count->invoke($stub, $cid, '2000-01-01'), $status);
+        $this->assertSame($kept, $reference->invoke($stub, $cid, '2000-01-01') !== [], "$status: template");
+      }
+    }
+
     // a contribution paid by somebody else for a membership of the contact belongs to the page, too
     if ($payId) {
       CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contact_id = %1 WHERE id = %2', [1 => [$other, 'Integer'], 2 => [$contribId, 'Integer']]);

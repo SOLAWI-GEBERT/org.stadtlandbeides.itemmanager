@@ -52,20 +52,20 @@ class CRM_Itemmanager_Access {
      *
      * @return int[]
      */
-    public static function ownContributions(int $contactId, array $contributionIds): array {
+    public static function ownContributions(int $contactId, array $contributionIds, bool $skipCancelled = FALSE): array {
         return self::filter($contributionIds, "
             SELECT c.id FROM civicrm_contribution c
-            WHERE c.id IN (%IDS%) AND " . self::BELONGS_TO_CONTACT, $contactId);
+            WHERE c.id IN (%IDS%) AND " . self::BELONGS_TO_CONTACT . self::skipCancelled($skipCancelled), $contactId);
     }
 
     /**
      * @return int[]
      */
-    public static function ownLineItems(int $contactId, array $lineItemIds): array {
+    public static function ownLineItems(int $contactId, array $lineItemIds, bool $skipCancelled = FALSE): array {
         return self::filter($lineItemIds, "
             SELECT li.id FROM civicrm_line_item li
             INNER JOIN civicrm_contribution c ON c.id = li.contribution_id
-            WHERE li.id IN (%IDS%) AND " . self::BELONGS_TO_CONTACT, $contactId);
+            WHERE li.id IN (%IDS%) AND " . self::BELONGS_TO_CONTACT . self::skipCancelled($skipCancelled), $contactId);
     }
 
     /**
@@ -76,6 +76,11 @@ class CRM_Itemmanager_Access {
             SELECT mp.id FROM civicrm_membership_payment mp
             INNER JOIN civicrm_membership m ON m.id = mp.membership_id
             WHERE mp.id IN (%IDS%) AND m.contact_id = %1", $contactId);
+    }
+
+    /** Condition which leaves out line items and contributions of cancelled instalments. */
+    private static function skipCancelled(bool $skip): string {
+        return $skip ? ' AND c.contribution_status_id NOT IN (' . implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()) . ')' : '';
     }
 
     private const BELONGS_TO_CONTACT = "(c.contact_id = %1 OR EXISTS (
