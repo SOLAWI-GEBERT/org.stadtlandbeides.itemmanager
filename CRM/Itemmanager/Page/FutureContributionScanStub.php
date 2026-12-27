@@ -72,7 +72,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
         // Check for orphaned membership payments (only in first batch)
         if ($offset === 0 && $filter_orphan == 1) {
-            $orphans = $this->findOrphanedPayments($cid);
+            $orphans = CRM_Itemmanager_Util_OrphanedPayment::getRows($cid);
             $items = array_merge($items, $orphans);
             $contactName = \Civi\Api4\Contact::get(FALSE)->addSelect('display_name')->addWhere('id', '=', $cid)->execute()->first()['display_name'] ?? '';
             foreach (CRM_Itemmanager_Util_MissingInstalment::find($cid, $date_from, $useInstalment ? $this->getTemplateContributionId($cid) : 0) as $gap) {
@@ -115,7 +115,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * Whether the composition check lists the line with a different quantity; that row carries the price, too.
      */
     private function hasQtyRow($qty, ?array $ref): bool {
-        return $ref && (int) $qty > 0 && (int) $qty !== $ref['qty'];
+        return $ref && (float) $qty > 0 && (float) $qty !== $ref['qty'];
     }
 
     /**
@@ -135,75 +135,60 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
     }
 
     /**
-     * Count future contributions linked to memberships for this contact.
-     * Optionally scoped to a specific price set.
+     * The instalments of the contact's memberships the scan works with: from the given date on, without
+     * cancelled ones, optionally only those with items of a price set. A template instalment always belongs to them.
+     *
+     * @return array [FROM and WHERE clause (c = contribution, m = membership), parameters 1 to 5]
      */
-    private function getTotalContributionCount($cid, $date_from, $psid = 0) {
-        $query = "
-            SELECT COUNT(DISTINCT c.id)
+    private function getInstalmentsClause($cid, $date_from, $psid = 0, int $templateId = 0): array {
+        $clause = "
             FROM civicrm_contribution c
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_membership m ON mp.membership_id = m.id
             WHERE m.contact_id = %1
-            AND c.receive_date >= %2
-            AND c.contribution_status_id NOT IN (%4)
+              AND (c.id = %2 OR (c.receive_date >= %3 AND c.contribution_status_id NOT IN (%4)))
         ";
         $params = [
             1 => [$cid, 'Integer'],
-            2 => [$date_from, 'String'],
+            2 => [$templateId, 'Integer'],
+            3 => [$date_from, 'String'],
             4 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
         ];
         if ($psid > 0) {
-            $query .= "
-            AND EXISTS (
+            $clause .= "
+              AND EXISTS (
                 SELECT 1 FROM civicrm_line_item li
                 INNER JOIN civicrm_price_field pf ON li.price_field_id = pf.id
-                WHERE li.contribution_id = c.id AND pf.price_set_id = %3
-            )";
-            $params[3] = [$psid, 'Integer'];
+                WHERE li.contribution_id = c.id AND pf.price_set_id = %5
+              )
+            ";
+            $params[5] = [$psid, 'Integer'];
         }
-        return (int) CRM_Core_DAO::singleValueQuery($query, $params);
+        return [$clause, $params];
+    }
+
+    /**
+     * Count future contributions linked to memberships for this contact.
+     */
+    private function getTotalContributionCount($cid, $date_from, $psid = 0) {
+        [$clause, $params] = $this->getInstalmentsClause($cid, $date_from, $psid);
+        return (int) CRM_Core_DAO::singleValueQuery("SELECT COUNT(DISTINCT c.id) $clause", $params);
     }
 
     /**
      * Get a batch of future contribution IDs for the contact.
-     * Optionally scoped to a specific price set.
      */
     private function getContributionBatch($cid, $offset, $limit, $date_from, $psid = 0) {
-        $query = "
-            SELECT c.id AS contribution_id, c.receive_date,
-                   MIN(m.id) AS membership_id
-            FROM civicrm_contribution c
-            INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
-            INNER JOIN civicrm_membership m ON mp.membership_id = m.id
-            WHERE m.contact_id = %1
-            AND c.receive_date >= %4
-            AND c.contribution_status_id NOT IN (%6)
-        ";
-        $params = [
-            1 => [$cid, 'Integer'],
-            2 => [$limit, 'Integer'],
-            3 => [$offset, 'Integer'],
-            4 => [$date_from, 'String'],
-            6 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
-        ];
-        if ($psid > 0) {
-            $query .= "
-            AND EXISTS (
-                SELECT 1 FROM civicrm_line_item li
-                INNER JOIN civicrm_price_field pf ON li.price_field_id = pf.id
-                WHERE li.contribution_id = c.id AND pf.price_set_id = %5
-            )";
-            $params[5] = [$psid, 'Integer'];
-        }
+        [$clause, $params] = $this->getInstalmentsClause($cid, $date_from, $psid);
         // One row per contribution, even if it pays several memberships (H24); matches
         // getTotalContributionCount (COUNT DISTINCT c.id) so the batches line up.
-        $query .= "
+        $dao = CRM_Core_DAO::executeQuery("
+            SELECT c.id AS contribution_id, c.receive_date, MIN(m.id) AS membership_id
+            $clause
             GROUP BY c.id, c.receive_date
             ORDER BY c.receive_date ASC, c.id ASC
-            LIMIT %2 OFFSET %3
-        ";
-        $dao = CRM_Core_DAO::executeQuery($query, $params);
+            LIMIT %6 OFFSET %7
+        ", $params + [6 => [$limit, 'Integer'], 7 => [$offset, 'Integer']]);
 
         $results = [];
         while ($dao->fetch()) {
@@ -320,32 +305,12 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      * @return array membership_id => [price_set_id => [price_field_value_id => [...item data]]]
      */
     private function buildReferenceLineItems($cid, $date_from, $psid = 0, int $templateId = 0) {
-        $query = "
-            SELECT m.id AS membership_id, c.id AS contribution_id,
-                   c.receive_date
-            FROM civicrm_contribution c
-            INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
-            INNER JOIN civicrm_membership m ON mp.membership_id = m.id
-            WHERE m.contact_id = %1
-              AND (c.id = %4 OR (c.receive_date >= %2 AND c.contribution_status_id NOT IN (%5)))
-        ";
-        $params = [
-            1 => [$cid, 'Integer'],
-            2 => [$date_from, 'String'],
-            4 => [$templateId, 'Integer'],
-            5 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
-        ];
-        if ($psid > 0) {
-            $query .= "
-            AND EXISTS (
-                SELECT 1 FROM civicrm_line_item li
-                INNER JOIN civicrm_price_field pf ON li.price_field_id = pf.id
-                WHERE li.contribution_id = c.id AND pf.price_set_id = %3
-            )";
-            $params[3] = [$psid, 'Integer'];
-        }
-        $query .= " ORDER BY c.id = %4 DESC, c.receive_date ASC, c.id ASC";
-        $dao = CRM_Core_DAO::executeQuery($query, $params);
+        [$clause, $params] = $this->getInstalmentsClause($cid, $date_from, $psid, $templateId);
+        $dao = CRM_Core_DAO::executeQuery("
+            SELECT m.id AS membership_id, c.id AS contribution_id
+            $clause
+            ORDER BY c.id = %2 DESC, c.receive_date ASC, c.id ASC
+        ", $params);
 
         // Pick the first contribution per membership AND price set as reference (H6): after a renewal the
         // instalments of the new year belong to a new price set and are compared with the first instalment
@@ -386,7 +351,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                     if ($pfvId > 0) {
                         $reference[$mid][$setId][$pfvId] = [
                             'label' => $liDao->label,
-                            'qty' => (int) $liDao->qty,
+                            'qty' => (float) $liDao->qty,
                             'unit_price' => CRM_Itemmanager_Util::roundMoney($liDao->unit_price),
                             'line_total' => CRM_Itemmanager_Util::roundMoney($liDao->line_total),
                             'tax_amount' => CRM_Itemmanager_Util::roundMoney($liDao->tax_amount),
@@ -437,14 +402,14 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             $pfvId = (int) $liDao->price_field_value_id;
             if ($pfvId > 0) {
                 $sets[(int) $liDao->price_set_id] = TRUE;
-                if (isset($currentItems[$pfvId]) && $currentItems[$pfvId]['qty'] > 0 && (int) $liDao->qty == 0) {
+                if (isset($currentItems[$pfvId]) && $currentItems[$pfvId]['qty'] > 0 && (float) $liDao->qty == 0) {
                     continue;
                 }
                 $currentPfvIds[$pfvId] = TRUE;
                 $currentItems[$pfvId] = [
                     'line_id' => (int) $liDao->id,
                     'label' => $liDao->label,
-                    'qty' => (int) $liDao->qty,
+                    'qty' => (float) $liDao->qty,
                     'unit_price' => $liDao->unit_price,
                     'financial_type_id' => (int) $liDao->financial_type_id,
                     'set_id' => (int) $liDao->price_set_id,
@@ -606,59 +571,6 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
     }
 
     /**
-     * Find orphaned membership payment records (contribution missing).
-     */
-    private function findOrphanedPayments($cid) {
-        $query = "
-            SELECT mp.id AS pay_id, mt.name AS member_name
-            FROM civicrm_membership_payment mp
-            INNER JOIN civicrm_membership m ON mp.membership_id = m.id
-            LEFT JOIN civicrm_membership_type mt ON mt.id = m.membership_type_id
-            LEFT JOIN civicrm_contribution c ON mp.contribution_id = c.id
-            WHERE m.contact_id = %1
-            AND c.id IS NULL
-        ";
-        $dao = CRM_Core_DAO::executeQuery($query, [
-            1 => [$cid, 'Integer'],
-        ]);
-
-        $contact = \Civi\Api4\Contact::get(FALSE)
-            ->addSelect('display_name')
-            ->addWhere('id', '=', $cid)
-            ->execute()->first();
-
-        $items = [];
-        while ($dao->fetch()) {
-            $items[] = [
-                'contact_id' => $cid,
-                'display_name' => $contact['display_name'] ?? '',
-                'member_name' => $dao->member_name,
-                'line_id' => null,
-                'set_id' => null,
-                'field_id' => null,
-                'item_label' => null,
-                'item_quantity' => null,
-                'item_price' => null,
-                'item_total' => null,
-                'item_tax' => null,
-                'periods' => null,
-                'contrib_date' => null,
-                'update_date' => null,
-                'change_date' => null,
-                'update_label' => null,
-                'change_label' => null,
-                'update_price' => null,
-                'change_price' => null,
-                'change_total' => null,
-                'change_tax' => null,
-                'empty_relation_id' => (int) $dao->pay_id,
-                'change_error' => 'membership contribution relation ' . (int) $dao->pay_id . ' is missing',
-            ];
-        }
-        return $items;
-    }
-
-    /**
      * Keep only what belongs to the contact of the page; other ids in the request are ignored,
      * and so are instalments cancelled since the analysis.
      */
@@ -704,7 +616,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         if ($dao->fetch()) {
             return [
                 'label' => $dao->label,
-                'qty' => (int) $dao->qty,
+                'qty' => (float) $dao->qty,
                 'unit_price' => $dao->unit_price,
                 'financial_type_id' => (int) $dao->financial_type_id,
                 'price_field_id' => (int) $dao->price_field_id,
@@ -720,7 +632,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
      */
     private function computeLineValues($qty, $unitPrice, $financialTypeId) {
         $amounts = CRM_Itemmanager_Service_TargetValues::getAmounts($qty, $unitPrice, $financialTypeId);
-        return ['qty' => (int) $qty, 'financial_type_id' => (int) $financialTypeId]
+        return ['qty' => (float) $qty, 'financial_type_id' => (int) $financialTypeId]
             + array_map([CRM_Itemmanager_Util::class, 'toMachineMoney'], $amounts);
     }
 
@@ -759,29 +671,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         );
 
         // Handle orphan deletions
-        foreach ($delete_list as $pay_id) {
-            $pay_id = (int) $pay_id;
-            if ($pay_id <= 0) continue;
-
-            $payment = CRM_Core_DAO::executeQuery(
-                "SELECT id, contribution_id FROM civicrm_membership_payment WHERE id = %1",
-                [1 => [$pay_id, 'Integer']]
-            );
-            if (!$payment->fetch()) continue;
-
-            $contribCount = \Civi\Api4\Contribution::get(FALSE)
-                ->addWhere('id', '=', (int) $payment->contribution_id)
-                ->selectRowCount()
-                ->execute()
-                ->countMatched();
-            if ($contribCount > 0) continue;
-
-            CRM_Core_DAO::executeQuery(
-                "DELETE FROM civicrm_membership_payment WHERE id = %1",
-                [1 => [$pay_id, 'Integer']]
-            );
-            $results['deleted']++;
-        }
+        $results['deleted'] = CRM_Itemmanager_Util_OrphanedPayment::delete((array) $delete_list);
 
         // Handle line item updates
         $contribution_table = CRM_Contribute_DAO_Contribution::getTableName();
@@ -1039,14 +929,14 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
 
                 // Only the target quantity comes from the request (H28); the price is that of the template
                 // instalment if prices are compared with it, otherwise that of the stored line.
-                $targetQty = max(0, (int) ($syncItem['target_qty'] ?? 0));
+                $targetQty = max(0.0, (float) ($syncItem['target_qty'] ?? 0));
                 $ref = $filter_sync == 1 ? $this->findReference($referenceItems, $contribId, (int) ($previousLineItem['price_field_value_id'] ?? 0)) : NULL;
                 $values = $this->computeLineValues($targetQty, $ref['unit_price'] ?? $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
                 $unitPrice = (float) $values['unit_price'];
                 $lineTotal = (float) $values['line_total'];
                 $taxAmount = (float) $values['tax_amount'];
 
-                if ($targetQty === 0) {
+                if ($targetQty === 0.0) {
                     // Qty=0 → follow LineItemCancel::postProcess() pattern
                     // Only cancel entity when no other active line items reference it.
                     if (!empty($previousLineItem['entity_id']) && !empty($previousLineItem['entity_table'])) {
@@ -1094,7 +984,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                     CRM_Core_DAO::executeQuery(
                         "UPDATE " . $line_item_table . " SET qty = %1, unit_price = %2, line_total = %3, tax_amount = %4 WHERE id = %5",
                         [
-                            1 => [$targetQty, 'Integer'],
+                            1 => [$targetQty, 'Float'],
                             2 => [CRM_Itemmanager_Util::toMachineMoney($unitPrice), 'Money'],
                             3 => [CRM_Itemmanager_Util::toMachineMoney($lineTotal), 'Money'],
                             4 => [CRM_Itemmanager_Util::toMachineMoney($taxAmount), 'Money'],

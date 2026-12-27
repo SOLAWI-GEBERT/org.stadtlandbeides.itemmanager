@@ -122,6 +122,77 @@ class CRM_Itemmanager_Test_AccessTest extends CRM_Itemmanager_Test_MembershipSee
     $this->assertSame(0, $orphans());
   }
 
+  public function testOrphanedPayments(): void {
+    $cid = $this->contactId();
+    $membershipId = (int) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_membership WHERE contact_id = %1 LIMIT 1', [1 => [$cid, 'Integer']]);
+    $kept = (int) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_membership_payment WHERE membership_id = %1 LIMIT 1', [1 => [$membershipId, 'Integer']]);
+    $this->assertGreaterThan(0, $kept);
+    $this->assertSame([], CRM_Itemmanager_Util_OrphanedPayment::getRows($cid));
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 0');
+    CRM_Core_DAO::executeQuery('INSERT INTO civicrm_membership_payment (membership_id, contribution_id) VALUES (%1, 99999998), (%1, 99999999)', [1 => [$membershipId, 'Integer']]);
+    CRM_Core_DAO::executeQuery('SET FOREIGN_KEY_CHECKS = 1');
+
+    $rows = CRM_Itemmanager_Util_OrphanedPayment::getRows($cid);
+    $this->assertCount(2, $rows);
+    $this->assertNotContains($kept, array_column($rows, 'empty_relation_id'));
+    $stub = new CRM_Itemmanager_Page_ItemMaintenanceStub();
+    $analyze = new \ReflectionMethod($stub, 'analyzeContact');
+    $found = fn(int $filter) => array_values(array_filter(array_column($analyze->invoke($stub, $cid, 0, 0, $filter, '2000-01-01'), 'empty_relation_id')));
+    $this->assertSame(array_column($rows, 'empty_relation_id'), $found(1), 'reported by the maintenance');
+    $this->assertSame([], $found(0), 'only with the filter');
+
+    $this->assertSame(1, CRM_Itemmanager_Util_OrphanedPayment::delete([(string) $rows[0]['empty_relation_id'], $rows[0]['empty_relation_id'], $kept, 0, 'x']));
+    $this->assertSame(1, CRM_Itemmanager_Util_OrphanedPayment::deleteOfMembership($membershipId));
+    $this->assertSame([], CRM_Itemmanager_Util_OrphanedPayment::getRows($cid));
+    $this->assertSame($kept, (int) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_membership_payment WHERE id = %1', [1 => [$kept, 'Integer']]), 'payment with contribution stays');
+  }
+
+  /** Quantities below 1 are active items, not cancelled ones (H51). */
+  public function testFutureScanWithDecimalQuantity(): void {
+    $cid = $this->contactId();
+    $contribId = (int) $this->seedIds['order'][0];
+    $line = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addWhere('price_field_value_id', 'IS NOT NULL')->addSelect('id', 'price_field_id.price_set_id', 'price_field_value_id')->execute()->first();
+    $set = fn($qty) => CRM_Core_DAO::executeQuery('UPDATE civicrm_line_item SET qty = %1, line_total = %1 * unit_price WHERE id = %2', [1 => [$qty, 'Float'], 2 => [$line['id'], 'Integer']]);
+    $membershipId = (int) CRM_Core_DAO::singleValueQuery('SELECT MIN(membership_id) FROM civicrm_membership_payment WHERE contribution_id = %1', [1 => [$contribId, 'Integer']]);
+    $stub = new CRM_Itemmanager_Page_FutureContributionScanStub();
+    $reference = fn() => (new \ReflectionMethod($stub, 'buildReferenceLineItems'))->invoke($stub, $cid, '2000-01-01')[$membershipId];
+    $check = fn(array $ref) => array_values(array_filter(
+      (new \ReflectionMethod($stub, 'analyzeComposition'))->invoke($stub, $cid, ['contribution_id' => $contribId, 'membership_id' => $membershipId, 'receive_date' => '2027-01-01'], $ref),
+      fn($item) => (int) $item['line_id'] === (int) $line['id']
+    ));
+
+    $set(0.5);
+    $half = $reference();
+    $this->assertSame(0.5, $half[$line['price_field_id.price_set_id']][$line['price_field_value_id']]['qty']);
+    $this->assertSame([], $check($half), 'same quantity as the template');
+    $set(1);
+    $found = $check($half);
+    $this->assertCount(1, $found);
+    $this->assertSame(0.5, $found[0]['qty_sync']['target_qty']);
+    $whole = $reference();
+    $set(0.5);
+    $this->assertSame(1.0, $check($whole)[0]['qty_sync']['target_qty']);
+    $set(0);
+    $this->assertNotEmpty($check($whole)[0]['missing_item'], 'cancelled');
+
+    // applying takes over the decimal quantity
+    $set(1);
+    ob_start();
+    try {
+      (new \ReflectionMethod($stub, 'handleUpdate'))->invoke($stub, $cid, ['basis' => 'priceset', 'syncqtylist' => [['line_id' => $line['id'], 'target_qty' => 0.5]]]);
+      $this->fail('no answer');
+    }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      $this->assertSame([[], 1], [$e->errorData['errors'], $e->errorData['synced']]);
+    }
+    finally {
+      ob_end_clean();
+    }
+    $after = \Civi\Api4\LineItem::get(FALSE)->addWhere('id', '=', $line['id'])->addSelect('qty', 'unit_price', 'line_total')->execute()->first();
+    $this->assertEquals(0.5, $after['qty']);
+    $this->assertEqualsWithDelta(0.5 * $after['unit_price'], $after['line_total'], 0.0001);
+  }
+
   public function testFutureScanOnlyTouchesTheContactOfThePage(): void {
     $cid = $this->contactId();
     $contribId = (int) $this->seedIds['order'][0];

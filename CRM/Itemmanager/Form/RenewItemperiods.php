@@ -210,10 +210,8 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                                 }
 
 
-                                $pricefieldvalue = civicrm_api3('PriceFieldValue', 'getsingle',
-                                    array('id' => (int)$item_setting['price_field_value_id']));
-                                $pricefield = civicrm_api3('PriceField', 'getsingle', array('id' => (int)$pricefieldvalue['price_field_id']));
-                                $priceset = civicrm_api3('PriceSet', 'getsingle', array('id' => (int)$pricefield['price_set_id']));
+                                [$pricefieldvalue, $pricefield, $priceset] =
+                                    CRM_Itemmanager_Util::getPriceFieldValueRecords((int)$item_setting['price_field_value_id']);
 
                                 // In case of an extension we want entries
                                 $quantity = 0;

@@ -51,7 +51,7 @@ class CRM_Itemmanager_Page_SyncStub extends CRM_Core_Page {
             foreach ($itemmanager_price_set_ids as $itemmanager_price_set_id) {
                 if (!in_array((int) $itemmanager_price_set_id, $priceset_ids)) {
                     \Civi\Api4\ItemmanagerPeriods::delete()
-                        ->addWhere('id', '=', $itemmanager_price_set_id)
+                        ->addWhere('price_set_id', '=', $itemmanager_price_set_id)
                         ->setCheckPermissions(FALSE)
                         ->execute();
                 }
@@ -88,7 +88,7 @@ class CRM_Itemmanager_Page_SyncStub extends CRM_Core_Page {
             foreach ($itemmanager_price_fields_ids as $field_id) {
                 if (!in_array((int) $field_id, $pricefield_value_ids)) {
                     \Civi\Api4\ItemmanagerSettings::delete()
-                        ->addWhere('id', '=', "$field_id")
+                        ->addWhere('price_field_value_id', '=', $field_id)
                         ->setCheckPermissions(FALSE)
                         ->execute();
                 }

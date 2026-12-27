@@ -215,29 +215,7 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
      * where the linked contribution no longer exists.
      */
     private function cleanupOrphanedPayments($membership_id) {
-        $dao = CRM_Core_DAO::executeQuery(
-            "SELECT mp.id, mp.contribution_id
-             FROM civicrm_membership_payment mp
-             WHERE mp.membership_id = %1",
-            [1 => [$membership_id, 'Integer']]
-        );
-
-        $deleted = 0;
-        while ($dao->fetch()) {
-            $contribCount = \Civi\Api4\Contribution::get(FALSE)
-                ->addWhere('id', '=', (int) $dao->contribution_id)
-                ->selectRowCount()
-                ->execute()
-                ->countMatched();
-
-            if ($contribCount == 0) {
-                CRM_Core_DAO::executeQuery(
-                    "DELETE FROM civicrm_membership_payment WHERE id = %1",
-                    [1 => [(int) $dao->id, 'Integer']]
-                );
-                $deleted++;
-            }
-        }
+        $deleted = CRM_Itemmanager_Util_OrphanedPayment::deleteOfMembership((int) $membership_id);
 
         CRM_Core_Session::setStatus(
             E::ts('Deleted %1 orphaned membership payment relation(s).', [1 => $deleted]),

@@ -59,61 +59,48 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
     }
 
     protected function getTotalContactCount($date_from, $exclude_tag_ids = []) {
-        $tagWhere = '';
-        if (!empty($exclude_tag_ids)) {
-            $tagPlaceholders = implode(',', $exclude_tag_ids);
-            $tagWhere = "AND membership.contact_id NOT IN (
-                SELECT et.entity_id FROM civicrm_entity_tag et
-                WHERE et.entity_table = 'civicrm_contact'
-                AND et.tag_id IN ($tagPlaceholders)
-            )";
-        }
-
-        $query = "
-            SELECT COUNT(DISTINCT membership.contact_id)
-            FROM civicrm_membership membership
-            INNER JOIN civicrm_membership_payment mp ON mp.membership_id = membership.id
-            LEFT JOIN civicrm_contribution c ON mp.contribution_id = c.id
-            WHERE (c.receive_date >= %1 OR c.id IS NULL)
-            $tagWhere
-        ";
-        return (int) CRM_Core_DAO::singleValueQuery($query, [
-            1 => [$date_from, 'String'],
-        ]);
+        [$clause, $params] = $this->getContactsClause($date_from, $exclude_tag_ids);
+        return (int) CRM_Core_DAO::singleValueQuery("SELECT COUNT(DISTINCT membership.contact_id) $clause", $params);
     }
 
     protected function getContactBatch($date_from, $offset, $limit, $exclude_tag_ids = []) {
-        $tagWhere = '';
-        if (!empty($exclude_tag_ids)) {
-            $tagPlaceholders = implode(',', $exclude_tag_ids);
-            $tagWhere = "AND membership.contact_id NOT IN (
-                SELECT et.entity_id FROM civicrm_entity_tag et
-                WHERE et.entity_table = 'civicrm_contact'
-                AND et.tag_id IN ($tagPlaceholders)
-            )";
-        }
-
-        $query = "
+        [$clause, $params] = $this->getContactsClause($date_from, $exclude_tag_ids);
+        $dao = CRM_Core_DAO::executeQuery("
             SELECT DISTINCT membership.contact_id
-            FROM civicrm_membership membership
-            INNER JOIN civicrm_membership_payment mp ON mp.membership_id = membership.id
-            LEFT JOIN civicrm_contribution c ON mp.contribution_id = c.id
-            WHERE (c.receive_date >= %1 OR c.id IS NULL)
-            $tagWhere
+            $clause
             ORDER BY membership.contact_id
             LIMIT %2 OFFSET %3
-        ";
-        $dao = CRM_Core_DAO::executeQuery($query, [
-            1 => [$date_from, 'String'],
-            2 => [$limit, 'Integer'],
-            3 => [$offset, 'Integer'],
-        ]);
+        ", $params + [2 => [$limit, 'Integer'], 3 => [$offset, 'Integer']]);
 
         $ids = [];
         while ($dao->fetch()) {
             $ids[] = (int) $dao->contact_id;
         }
         return $ids;
+    }
+
+    /**
+     * Contacts with an instalment from the given date on or with an orphaned payment, without those with an excluded tag.
+     *
+     * @return array [FROM and WHERE clause, parameter 1]
+     */
+    private function getContactsClause($date_from, array $exclude_tag_ids): array {
+        $clause = "
+            FROM civicrm_membership membership
+            INNER JOIN civicrm_membership_payment mp ON mp.membership_id = membership.id
+            LEFT JOIN civicrm_contribution c ON mp.contribution_id = c.id
+            WHERE (c.receive_date >= %1 OR c.id IS NULL)
+        ";
+        if ($exclude_tag_ids) {
+            $clause .= "
+              AND membership.contact_id NOT IN (
+                SELECT et.entity_id FROM civicrm_entity_tag et
+                WHERE et.entity_table = 'civicrm_contact'
+                AND et.tag_id IN (" . implode(',', array_map('intval', $exclude_tag_ids)) . ")
+              )
+            ";
+        }
+        return [$clause, [1 => [$date_from, 'String']]];
     }
 
     /**
@@ -135,18 +122,13 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         $contactTags = $this->getContactTags($contact_id);
 
         $base_query = "
-            SELECT
-                member_type.name AS member_name,
-                member_pay.contribution_id AS contrib_id,
-                membership.start_date as member_start,
-                membership.end_date as member_end,
-                membership.status_id as member_status,
-                member_pay.id as pay_id
+            SELECT member_type.name AS member_name, contribution.id AS contrib_id
             FROM civicrm_membership membership
-             LEFT JOIN civicrm_membership_payment member_pay ON member_pay.membership_id = membership.id
-             LEFT JOIN civicrm_contribution contribution ON contribution.contact_id = %1 AND member_pay.contribution_id = contribution.id
+             INNER JOIN civicrm_membership_payment member_pay ON member_pay.membership_id = membership.id
+             INNER JOIN civicrm_contribution contribution ON contribution.id = member_pay.contribution_id
              LEFT JOIN civicrm_membership_type member_type ON member_type.id = membership.membership_type_id
             WHERE membership.contact_id = %1
+            ORDER BY membership.id, member_pay.id
         ";
 
         $item_query = "
@@ -186,49 +168,6 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         $seenContributions = [];
 
         while ($base_items->fetch()) {
-            // Skip memberships with no payment record (valid state after contribution deletion)
-            if (empty($base_items->pay_id)) {
-                continue;
-            }
-
-            $testcount = \Civi\Api4\Contribution::get(FALSE)
-                ->addWhere('id', '=', (int) $base_items->contrib_id)
-                ->selectRowCount()
-                ->execute()
-                ->countMatched();
-
-            if ($testcount == 0) {
-                if ($filter_orphan == 1) {
-                    $items[] = [
-                        'contact_id' => $contact_id,
-                        'display_name' => $display_name,
-                        'tags' => $contactTags,
-                        'line_id' => null,
-                        'set_id' => null,
-                        'field_id' => null,
-                        'member_name' => $base_items->member_name,
-                        'item_label' => null,
-                        'item_quantity' => null,
-                        'item_price' => null,
-                        'item_total' => null,
-                        'item_tax' => null,
-                        'periods' => null,
-                        'contrib_date' => null,
-                        'update_date' => null,
-                        'change_date' => null,
-                        'update_label' => null,
-                        'change_label' => null,
-                        'update_price' => null,
-                        'change_price' => null,
-                        'change_total' => null,
-                        'change_tax' => null,
-                        'empty_relation_id' => (int) $base_items->pay_id,
-                        'change_error' => E::ts('Membership contribution relation %1 is missing', [1 => (int) $base_items->pay_id]),
-                    ];
-                }
-                continue;
-            }
-
             // A contribution paying two memberships (e.g. share + donation) is listed once per
             // membership; analyse its line items only once (H24).
             if (isset($seenContributions[(int) $base_items->contrib_id])) {
@@ -291,8 +230,11 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
             }
         }
 
-        // Missing instalments (gaps in a payment plan), reported with the orphan check (test plan 4.7)
+        // Orphaned payments and missing instalments (gaps in a payment plan, test plan 4.7)
         if ($filter_orphan == 1) {
+            foreach (CRM_Itemmanager_Util_OrphanedPayment::getRows((int) $contact_id) as $orphan) {
+                $items[] = $orphan + ['tags' => $contactTags];
+            }
             foreach (CRM_Itemmanager_Util_MissingInstalment::find((int) $contact_id, $date_from) as $gap) {
                 $items[] = [
                     'contact_id' => $contact_id,
@@ -348,29 +290,7 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         );
 
         // Handle orphan deletions
-        foreach ($delete_list as $pay_id) {
-            $pay_id = (int) $pay_id;
-            if ($pay_id <= 0) continue;
-
-            $payment = CRM_Core_DAO::executeQuery(
-                "SELECT id, contribution_id FROM civicrm_membership_payment WHERE id = %1",
-                [1 => [$pay_id, 'Integer']]
-            );
-            if (!$payment->fetch()) continue;
-
-            $contribCount = \Civi\Api4\Contribution::get(FALSE)
-                ->addWhere('id', '=', (int) $payment->contribution_id)
-                ->selectRowCount()
-                ->execute()
-                ->countMatched();
-            if ($contribCount > 0) continue;
-
-            CRM_Core_DAO::executeQuery(
-                "DELETE FROM civicrm_membership_payment WHERE id = %1",
-                [1 => [$pay_id, 'Integer']]
-            );
-            $results['deleted']++;
-        }
+        $results['deleted'] = CRM_Itemmanager_Util_OrphanedPayment::delete((array) $delete_list);
 
         // Handle line item updates
         foreach ($selected_items as $line_item) {

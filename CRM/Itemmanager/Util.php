@@ -391,9 +391,7 @@ class CRM_Itemmanager_Util
 
             foreach ($lineitems['values'] As $lineitem)
             {
-                $pricefieldvalue = civicrm_api3('PriceFieldValue', 'getsingle', array('id' => (int) $lineitem['price_field_value_id']));
-                $pricefield = civicrm_api3('PriceField', 'getsingle', array('id' => (int) $lineitem['price_field_id']));
-                $priceset = civicrm_api3('PriceSet', 'getsingle', array('id' => (int) $pricefield['price_set_id']));
+                [$pricefieldvalue, $pricefield, $priceset] = self::getPriceFieldValueRecords((int) $lineitem['price_field_value_id']);
 
                 $itemcollection = array(
                     'linedata' => $lineitem,
@@ -672,49 +670,31 @@ class CRM_Itemmanager_Util
 
 
     /**
+     * Price field value with its price field and price set.
+     *
+     * @return array [price field value, price field, price set]
+     * @throws CRM_Core_Exception if one of them does not exist
+     */
+    public static function getPriceFieldValueRecords(int $priceFieldValueId): array
+    {
+        $value = civicrm_api3('PriceFieldValue', 'getsingle', ['id' => $priceFieldValueId]);
+        $field = civicrm_api3('PriceField', 'getsingle', ['id' => (int) $value['price_field_id']]);
+        $set = civicrm_api3('PriceSet', 'getsingle', ['id' => (int) $field['price_set_id']]);
+        return [$value, $field, $set];
+    }
+
+    /**
      *  Returns an the id of the price set given by the field value id
      *
      * @param $fielvaluedid Id ot the Price Field Value
-     * @return array Related Priceset, Related Price Field, Price Field Value
+     * @return array iserror and price_id or error
      */
     public static function getPriceSetRefByFieldValueId($fielvaluedid){
-
         try {
-            $pricefieldvalue = civicrm_api3('PriceFieldValue', 'getsingle',
-                array('id' => (int)$fielvaluedid,'return' => ['id','price_field_id']));
-            if (!isset($pricefieldvalue)) {
-                return array(
-                    'iserror' => 1,
-                    'error'=>'Could not get the price field value '.$fielvaluedid );
-            }
-            $pricefield = civicrm_api3('PriceField', 'getsingle',
-                array('id' => (int)$pricefieldvalue['price_field_id'],'return' => ['id','price_set_id']));
-            if (!isset($pricefield)) {
-                return array(
-                    'iserror' => 1,
-                    'error'=>'Could not get the price field '.(int)$pricefieldvalue['price_field_id']);
-            }
-            $priceset = civicrm_api3('PriceSet', 'getsingle',
-                array('id' => (int)$pricefield['price_set_id'],'return' =>'id'));
-            if (!isset($priceset)) {
-                return array(
-                    'iserror' => 1,
-                    'error'=>'Could not get the price set '.(int)$pricefield['price_set_id']);
-            }
-
-            return array(
-                'iserror' => 0,
-                'price_id' => $priceset['id'],
-
-            );
-
-
-        } catch (CiviCRM_API3_Exception $e) {
-            return array(
-                'iserror' => 1,
-                'error'=>$e->getMessage());
+            return array('iserror' => 0, 'price_id' => self::getPriceFieldValueRecords((int)$fielvaluedid)[2]['id']);
+        } catch (CRM_Core_Exception $e) {
+            return array('iserror' => 1, 'error' => $e->getMessage());
         }
-
     }
 
 
@@ -773,21 +753,7 @@ class CRM_Itemmanager_Util
         }
 
         try {
-            $pricefieldvalue = civicrm_api3('PriceFieldValue', 'getsingle', array('id' => (int)$fielvaluedid));//In case of an error
-            if (!isset($pricefieldvalue)) {
-                self::addEmptyChoice($choices, $index, 'Can no find the related Price Field Value');
-                return;
-            }
-            $pricefield = civicrm_api3('PriceField', 'getsingle', array('id' => (int)$pricefieldvalue['price_field_id']));//In case of an error
-            if (!isset($pricefield)) {
-                self::addEmptyChoice($choices, $index, 'Can no find the related Price Field');
-                return;
-            }
-            $priceset = civicrm_api3('PriceSet', 'getsingle', array('id' => (int)$pricefield['price_set_id']));//In case of an error
-            if (!isset($priceset)) {
-                self::addEmptyChoice($choices, $index, 'Can no find the related Price Field');
-                return;
-            }
+            [$pricefieldvalue, $pricefield, $priceset] = self::getPriceFieldValueRecords((int)$fielvaluedid);
         } catch (CiviCRM_API3_Exception $e) {
             self::addEmptyChoice($choices, $index, $e->getMessage());
             return;
