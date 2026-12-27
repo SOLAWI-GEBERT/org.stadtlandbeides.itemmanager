@@ -18,9 +18,6 @@
  * https://civicrm.org/extensions/membership-extras
 */
 
-use CRM_MembershipExtras_Service_MoneyUtilities as MoneyUtilities;
-use CRM_MembershipExtras_Service_InstallmentReceiveDateCalculator as InstallmentReceiveDateCalculator;
-
 /**
  * Renews the payment plan and the related memberships if it paid by once and
  * not using installments.
@@ -30,14 +27,6 @@ use CRM_MembershipExtras_Service_InstallmentReceiveDateCalculator as Installment
  * contribution.
  */
 class CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan extends CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
-
-  /**
-   * List of line items to be renewed.
-   *
-   * @var array
-   */
-  private $linesToBeRenewed = [];
-
 
   /**
    * @inheritdoc
@@ -60,9 +49,6 @@ class CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan extends CRM_Itemmanager
    */
   private function setNewRecurringContribution() {
     $this->newRecurringContributionID = $this->currentRecurContributionID;
-    $this->newRecurringContribution = civicrm_api3('ContributionRecur', 'getsingle', [
-      'id' => $this->newRecurringContributionID,
-    ]);
   }
 
 

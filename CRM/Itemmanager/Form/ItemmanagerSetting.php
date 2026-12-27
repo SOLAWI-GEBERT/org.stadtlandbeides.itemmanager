@@ -151,8 +151,6 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
     CRM_Core_Resources::singleton()
          ->addStyleFile('org.stadtlandbeides.itemmanager', 'css/setting.css', 200, 'html-header');
 
-    $this->assign('elementNames', $this->getRenderableElementNames());
-
     $breadCrumb = array(
         'title' => E::ts('Itemmanager Settings'),
         'url' => CRM_Utils_System::url('civicrm/admin/setting/itemmanager', 'reset=1'),
@@ -397,26 +395,5 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
 
     }
 
-
-  /**
-   * Get the fields/elements defined in this form.
-   *
-   * @return array (string)
-   */
-  public function getRenderableElementNames() {
-    // The _elements list includes some items which should not be
-    // auto-rendered in the loop -- such as "qfKey" and "buttons".  These
-    // items don't have labels.  We'll identify renderable by filtering on
-    // the 'label'.
-    $elementNames = array();
-    foreach ($this->_elements as $element) {
-      /** @var HTML_QuickForm_Element $element */
-      $label = $element->getLabel();
-      if (!empty($label)) {
-        $elementNames[] = $element->getName();
-      }
-    }
-    return $elementNames;
-  }
 
 }

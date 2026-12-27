@@ -19,9 +19,6 @@
  *
  */
 
-//use CRM_MembershipExtras_Service_MoneyUtilities as MoneyUtilities;
-//use CRM_MembershipExtras_Service_MembershipEndDateCalculator as MembershipEndDateCalculator;
-
 /**
  * Renews a payment plan.
  */
@@ -41,13 +38,6 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
   protected $currentRecurContributionID;
 
   /**
-   * Array with the recurring contribution's data.
-   *
-   * @var array
-   */
-  protected $newRecurringContribution;
-
-  /**
    * Holds the information of the new recurring contribution ID, once its created.
    *
    * @var int
@@ -60,20 +50,6 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
    * @var array
    */
   protected $lastContribution;
-
-  /**
-   * Start date for the new period.
-   *
-   * @var string
-   */
-  protected $paymentPlanStartDate;
-
-  /**
-   * Start date for renewed memberships.
-   *
-   * @var
-   */
-  protected $membershipsStartDate;
 
   /**
    * The list of line items to be created.

@@ -19,22 +19,10 @@
  * https://civicrm.org/extensions/membership-extras
  */
 
-use CRM_MembershipExtras_Service_MembershipInstallmentsHandler as MembershipInstallmentsHandler;
-use CRM_MembershipExtras_Service_InstallmentReceiveDateCalculator as InstallmentReceiveDateCalculator;
-use CRM_MembershipExtras_Service_MoneyUtilities as MoneyUtilities;
-
 /**
  * Renews a payment plan with multiple installments.
  */
 class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
-
-  /**
-   * List of line items to be renewed.
-   *
-   * @var array
-   */
-  private $linesToBeRenewed = [];
-
 
   /**
    * @inheritdoc
@@ -66,8 +54,6 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
       ? $currentRecurContribution['payment_processor_id']
       : (CRM_MembershipExtras_SettingsManager::getDefaultProcessorID() ?: NULL);
 
-    $this->paymentPlanStartDate = $this->newPeriodStartOn;
-    $this->membershipsStartDate = $this->newPeriodStartOn;
     $paymentInstrumentName = $this->getPaymentMethodNameFromItsId($currentRecurContribution['payment_instrument_id']);
 
 
@@ -99,7 +85,6 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
 //    );
     $this->updateFieldsLinkingPeriods($currentRecurContribution['id'], $newRecurringContribution['id']);
   //ToDo: Copy to membership extra  $this->copyRecurringLineItems($currentRecurContribution, $newRecurringContribution);
-    $this->newRecurringContribution = $newRecurringContribution;
     $this->newRecurringContributionID = $newRecurringContribution['id'];
   }
 

@@ -95,7 +95,7 @@ For headless tests, also implement `Civi\Test\HookInterface` and keep class name
 
 ### `updateitems`
 
-- Use a page double overriding `assign`, `processError`, `processSuccess`, `processInfo`.
+- Use a page double overriding `assign`, `processError`, `processSuccess`.
 - Build deterministic fixtures in helper methods, then assert both displayed change candidates and persisted updates.
 - Validate financial side effects (`FinancialItem`, `EntityFinancialTrxn`) in addition to line-item/contribution changes.
 - Include negative tests (unknown contact, deleted price field value).

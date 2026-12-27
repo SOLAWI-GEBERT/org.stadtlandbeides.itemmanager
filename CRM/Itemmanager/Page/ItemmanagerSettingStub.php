@@ -122,7 +122,6 @@ class CRM_Itemmanager_Page_ItemmanagerSettingStub extends CRM_Core_Page {
 
         $this->assign('errormessages', $this->_errormessages);
         $this->assign('fields', $fields);
-        $this->assign('period_id', $period_id);
 
         parent::run();
     }

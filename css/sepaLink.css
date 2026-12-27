@@ -30,25 +30,9 @@
     width: 100%;
 }
 
-.contrib_table_left {
-    display: table;
-    width: 100%;
-}
-
-.contrib_table_right {
-    display: table;
-    width: 80%;
-}
-
 .contrib_table-row { display: flex;
 
 }
-.contrib_table_right .contrib_table_left .contrib_table .contrib_table-cell
-{
-    display: table-cell;
-    padding: 2px;
-}
-
 .col-md-fix-big {
     width:30%;
 
@@ -124,10 +108,4 @@
     -webkit-transition: ease .3s;
     -moz-transition: ease .3s;
     -o-transition: ease .3s;
-}
-
-.crm-container .cm-newrow {
-    background-color: lavender;
-    border-bottom: lightskyblue;
-    border-bottom-style:dotted;
 }

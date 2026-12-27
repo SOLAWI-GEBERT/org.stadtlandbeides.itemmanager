@@ -731,10 +731,6 @@ msgid "Add Item(s)"
 msgstr ""
 
 #: ./CRM/Itemmanager/Util/LineItemEditor.php
-msgid "Add Line-item(s)"
-msgstr ""
-
-#: ./CRM/Itemmanager/Util/LineItemEditor.php
 msgid "Create new item"
 msgstr ""
 
@@ -1263,18 +1259,6 @@ msgstr ""
 
 #: ./schema/ItemmanagerSettings.entityType.php
 msgid "The exceptional periods"
-msgstr ""
-
-#: ./settings/Itemmanager.setting.php
-msgid "Keep receive date after payment relation"
-msgstr ""
-
-#: ./settings/Itemmanager.setting.php
-msgid "Keep receive date of the contribution after processing the payment"
-msgstr ""
-
-#: ./settings/Itemmanager.setting.php
-msgid "Select Yes to keep the origin receive date untouched after a payment relation"
 msgstr ""
 
 #: ./settings/Itemmanager.setting.php

@@ -351,17 +351,6 @@ class CRM_Itemmanager_Test_ItemmanagerSettingFormTest extends CRM_Itemmanager_Te
     $this->assertEmpty($period['fields'], 'Fields should be empty (loaded via stub)');
   }
 
-  public function testGetRenderableElementNamesFiltersUnlabeledElements(): void {
-    $form = new CRM_Itemmanager_Form_ItemmanagerSetting();
-
-    $form->add('text', 'renderable', 'Renderable');
-    $form->add('text', 'hidden', '');
-
-    $names = $form->getRenderableElementNames();
-
-    $this->assertSame(['renderable'], $names);
-  }
-
   private function createPeriod(int $priceSetId, array $overrides = []): array {
     $values = array_merge([
       'price_set_id' => $priceSetId,

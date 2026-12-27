@@ -87,10 +87,6 @@ function itemmanager_civicrm_container(\Symfony\Component\DependencyInjection\Co
  */
 function itemmanager_civicrm_pre($op, $objectName, $id, &$params) {
 
-    if ($objectName === 'Membership' && $op == 'edit') {
-
-    }
-
     // Line item editor: process line item params on contribution create/edit
     if ($objectName == 'Contribution') {
       if ($op == 'create' && CRM_Core_Permission::check('edit memberships') && empty($params['price_set_id'])) {
@@ -235,21 +231,6 @@ function itemmanager_civicrm_preProcess($formName, &$form) {
 
 }
 
-function itemmanager_civicrm_renewPeriods( &$actions, $contactID ) {
-    // add "create SEPA mandate action"
-    if (CRM_Core_Permission::check('edit contributions')) {
-        $actions['renew_item_periods'] = array(
-            'title'           => ts("Renew Items Periods", array('domain' => 'org.stadtlandbeides.itemmanager')),
-            'weight'          => 5,
-            'ref'             => 'renew-items-periods',
-            'key'             => 'renew_item_periods',
-            'component'       => 'CiviContribute',
-            'href'            => CRM_Utils_System::url('civicrm/items/renewperiods', "reset=1&cid={$contactID}"),
-            'permissions'     => array('access CiviContribute', 'edit contributions')
-        );
-    }
-}
-
 /**
  * Implements hook_civicrm_links().
  *
@@ -377,7 +358,6 @@ function itemmanager_civicrm_buildForm($formName, &$form) {
         $lineItemTable = CRM_Itemmanager_Util_LineItemEditor::getLineItemTableInfo($order);
         $form->assign('lineItemTable', $lineItemTable);
 
-        $templatePath = realpath(dirname(__FILE__) . "/templates");
         $form->assign('pricesetFieldsCount', FALSE);
       }
       else {

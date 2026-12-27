@@ -36,7 +36,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 |---|---|
 | Eine durch „Synchronisieren“ neu angelegte Periode ist ausgeblendet, und an ihren Anteilen sind Ignorieren, Extend, Novitiate und Exception gesetzt (A-1b) | Option „Zeigt die ausgeblendeten Perioden“ einschalten, Periode einstellen, Haken entfernen |
 | Leeres Startdatum wird beim Speichern still auf heute gesetzt (A-5) | Startdatum immer ausfüllen |
-| Die Option „Empfangsdatum … beibehalten“ wird nirgends gelesen; das Datum der Rate bleibt immer | – |
 
 ## Verlängern
 

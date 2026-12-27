@@ -120,8 +120,6 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
 
       $ele = $this->addField($fieldName, $properties, $required);
     }
-    $this->assign('fieldNames', $fieldNames);
-
     $this->assign('taxRates', json_encode(CRM_Core_PseudoConstant::getTaxRates()));
 
     $this->assign('isTaxEnabled', $this->isTaxEnabledInFinancialType($this->_values['financial_type_id']));

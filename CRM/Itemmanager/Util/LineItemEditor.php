@@ -84,45 +84,6 @@ class CRM_Itemmanager_Util_LineItemEditor {
   }
 
   /**
-   * Function used to return 'Add Item(s)' link
-   *
-   * @param int $contributionID
-   *
-   * @return string
-   *   HTML anchor tag of 'Add Item(s)' action
-   */
-  public static function getAddLineItemLink($contributionID) {
-    $permissions = array(CRM_Core_Permission::VIEW);
-    if (CRM_Core_Permission::check('edit memberships')) {
-      $permissions[] = CRM_Core_Permission::EDIT;
-      $permissions[] = CRM_Core_Permission::DELETE;
-    }
-    $mask = CRM_Core_Action::mask($permissions);
-
-    if (self::getPriceFieldLists($contributionID, TRUE) == 0) {
-      return '';
-    }
-
-    $links = array(
-      CRM_Core_Action::ADD => array(
-        'name' => E::ts('Add Item(s)'),
-        'url' => 'civicrm/lineitem/add',
-        'qs' => 'reset=1&contribution_id=%%contribution_id%%',
-        'title' => E::ts('Add Line-item(s)'),
-      ),
-    );
-
-    return sprintf('<b>%s</b>',
-      CRM_Core_Action::formLink(
-        $links, $mask,
-        array(
-          'contribution_id' => $contributionID,
-        )
-      )
-    );
-  }
-
-  /**
    * Function used to format lineItem lists by appending edit and cancel item action links
    *
    * @param array $lineItems list of lineitems
@@ -159,20 +120,6 @@ class CRM_Itemmanager_Util_LineItemEditor {
         }
       }
     }
-  }
-
-  /**
-   * Return total tax amount formatted as machine money.
-   *
-   * Delegates to CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID()
-   * then formats via Civi::format()->machineMoney().
-   *
-   * @param int $contributionID
-   * @return string
-   */
-  public static function getTaxAmountTotalFormatted($contributionID) {
-    $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contributionID);
-    return CRM_Itemmanager_Util::toMachineMoney($taxAmount);
   }
 
   /**
@@ -242,7 +189,7 @@ class CRM_Itemmanager_Util_LineItemEditor {
     $lineItem = civicrm_api3('LineItem', 'Getsingle', array(
       'id' => $lineItemID,
     ));
-    $lineItem['tax_amount'] = $taxAmount = $lineItem['tax_amount'] ?? 0;
+    $lineItem['tax_amount'] = $lineItem['tax_amount'] ?? 0;
     $newLineTotal = $lineItem['line_total'] + $lineItem['tax_amount'];
     $oldLineTotal = $previousLineItem['line_total'] + ($previousLineItem['tax_amount'] ?? 0);
     $recordChangedAttributes = array(
@@ -283,58 +230,13 @@ class CRM_Itemmanager_Util_LineItemEditor {
     }
   }
 
-  public static function getRelatedCancelFinancialTrxn($financialItemID) {
-    $query = "SELECT ft.*
-   FROM civicrm_financial_trxn ft
-   INNER JOIN civicrm_entity_financial_trxn eft ON eft.financial_trxn_id = ft.id AND eft.entity_table = 'civicrm_financial_item'
-   WHERE eft.entity_id = %1
-   ORDER BY eft.id DESC
-   LIMIT 1; ";
-
-    $dao = CRM_Core_DAO::executeQuery($query, array(1 => array($financialItemID, 'Integer')));
-    $financialTrxn = array();
-    while ($dao->fetch()) {
-      $financialTrxn = $dao->toArray();
-      unset($financialTrxn['id']);
-      $financialTrxn = array_merge($financialTrxn, array(
-        'trxn_date' => date('YmdHis'),
-        'total_amount' => -$financialTrxn['total_amount'],
-        'net_amount' => -$financialTrxn['net_amount'],
-        'entity_table' => 'civicrm_financial_item',
-        'entity_id' => $financialItemID,
-      ));
-    }
-
-    return $financialTrxn;
-  }
-
-  /**
-   * Fetch the latest Sales Tax related financial item
-   *
-   * @param int $entityId
-   * @return array
-   */
-  public static function getPreviousTaxableFinancialItem($entityId) {
-    $params = array(
-      'entity_id' => $entityId,
-      'entity_table' => 'civicrm_line_item',
-      'options' => array('limit' => 1, 'sort' => 'id DESC'),
-    );
-    $salesTaxFinancialAccounts = civicrm_api3('FinancialAccount', 'get', array('is_tax' => 1));
-    if ($salesTaxFinancialAccounts['count']) {
-      $params['financial_account_id'] = array('IN' => array_keys($salesTaxFinancialAccounts['values']));
-    }
-    return civicrm_api3('FinancialItem', 'get', $params);
-  }
-
   /**
    * Return list of price fields for 'Add item' form
    *
    * @param int $contributionID
-   * @param bool $getCount
-   * @return array|int
+   * @return array
    */
-  public static function getPriceFieldLists($contributionID, $getCount = FALSE) {
+  public static function getPriceFieldLists($contributionID) {
     $sql = "
 SELECT    pfv.id as pfv_id,
           IF(pf.html_type = 'Checkbox', pf.label, pfv.label) as pfv_label,
@@ -359,43 +261,7 @@ ORDER BY  ps.id, pf.weight ;
       $priceFields[$dao->pfv_id] = sprintf("%s :: %s", $dao->ps_label, $dao->pfv_label);
     }
 
-    if ($getCount) {
-      return count($priceFields);
-    }
-
     return $priceFields;
-  }
-
-  /**
-   * AJAX endpoint returning price field value info
-   *
-   * @return void
-   */
-  public static function getPriceFieldInfo() {
-    if (!empty($_GET['pfv_id'])) {
-      $priceFieldValueID = $_GET['pfv_id'];
-      $priceFieldValueInfo = civicrm_api3('PriceFieldValue', 'getsingle', array('id' => $priceFieldValueID));
-
-      $taxRates = CRM_Core_PseudoConstant::getTaxRates();
-      if (Civi::settings()->get('invoicing') &&
-        array_key_exists($priceFieldValueInfo['financial_type_id'], $taxRates)
-      ) {
-        $taxRate = $taxRates[$priceFieldValueInfo['financial_type_id']];
-        $priceFieldValueInfo['tax_amount'] = CRM_Contribute_BAO_Contribution_Utils::calculateTaxAmount(
-          $priceFieldValueInfo['amount'],
-          $taxRate
-        )['tax_amount'] ?? 0.00;
-      }
-
-      return CRM_Utils_JSON::output(array(
-        'qty' => 1,
-        'label' => $priceFieldValueInfo['label'],
-        'financial_type_id' => $priceFieldValueInfo['financial_type_id'],
-        'unit_price' => CRM_Itemmanager_Util::toMachineMoney($priceFieldValueInfo['amount']),
-        'line_total' => CRM_Itemmanager_Util::toMachineMoney($priceFieldValueInfo['amount']),
-        'tax_amount' => CRM_Itemmanager_Util::toMachineMoney($priceFieldValueInfo['tax_amount'] ?? 0.00),
-      ));
-    }
   }
 
   /**
@@ -518,21 +384,6 @@ ORDER BY  ps.id, pf.weight ;
   }
 
   /**
-   * Check if given price field supports variable qty
-   *
-   * @param int $priceFieldValueID
-   * @return bool
-   */
-  public static function isPriceFieldSupportQtyChange($priceFieldValueID) {
-    $is_enter_qty = CRM_Core_DAO::singleValueQuery("SELECT pf.is_enter_qty
-      FROM civicrm_price_field pf
-      INNER JOIN civicrm_price_field_value pfv ON pfv.price_field_id = pf.id
-      WHERE pfv.id = {$priceFieldValueID}
-    ");
-    return (bool) $is_enter_qty;
-  }
-
-  /**
    * Cancel membership or participant registration
    *
    * @param int $entityID
@@ -570,7 +421,7 @@ ORDER BY  ps.id, pf.weight ;
    * @return array
    */
   public static function addEntity($priceFieldValueID, $contributionID, $qty, $entityId = NULL) {
-    $entityInfo = $eventID = NULL;
+    $entityInfo = NULL;
     $entityTable = 'civicrm_contribution';
     $entityID = $contributionID;
 

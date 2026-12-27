@@ -33,5 +33,4 @@
 .im-sepa-all-table tr.im-sepa-all-detail > td { background: #fafafa; padding: 8px 12px 14px 36px; }
 .im-sepa-all-table tr.im-sepa-all-detail .crm-accordion-header { display: none; }
 .im-sepa-all-table tr.busy { opacity: 0.5; }
-.im-sepa-all-result-error { color: #c00; }
 .im-sepa-all-table .im-sepa-all-details { white-space: nowrap; }

@@ -143,11 +143,6 @@
     <access_arguments>edit memberships</access_arguments>
   </item>
   <item>
-    <path>civicrm/ajax/get-pricefield-info</path>
-    <page_callback>CRM_Itemmanager_Util_LineItemEditor::getPriceFieldInfo</page_callback>
-    <access_arguments>edit memberships</access_arguments>
-  </item>
-  <item>
     <path>civicrm/items/consistency</path>
     <page_callback>CRM_Itemmanager_Page_ConsistencyCheck</page_callback>
     <title>Consistency Check</title>

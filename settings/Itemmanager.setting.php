@@ -18,21 +18,6 @@
 use CRM_Itemmanager_ExtensionUtil as E;
 
 return array(
-    'itemmanager_keep_receive_date' => array(
-        'group_name' => 'Itemmanager Options',
-        'group' => 'org.stadtlandbeides.itemmanager',
-        'name' => 'itemmanager_keep_receive_date',
-        'type' => 'Boolean',
-        'add' => '5.0',
-        'default' => '0',
-        'quick_form_type' => 'YesNo',
-        'html_type' => 'checkbox',
-        'is_domain' => 1,
-        'is_contact' => 0,
-        'description' => E::ts('Keep receive date after payment relation'),
-        'title' => E::ts('Keep receive date of the contribution after processing the payment'),
-        'help_text' => E::ts('Select Yes to keep the origin receive date untouched after a payment relation'),
-    ),
     'itemmanager_filter_open_payments' => array(
         'group_name' => 'Itemmanager Options',
         'group' => 'org.stadtlandbeides.itemmanager',

@@ -11,7 +11,6 @@ use CRM_Itemmanager_ExtensionUtil as E;
  */
 class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
     private static $settingFilter = array('group' => 'org.stadtlandbeides.itemmanager');
-    private static $extensionName = 'org.stadtlandbeides.itemmanager';
     private $_submittedValues = array();
     private $_settings = array();
 
@@ -31,53 +30,15 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
         $descriptions = [];
         foreach ($settings as $name => $setting) {
             if (isset($setting['quick_form_type'])) {
-                switch ($setting['html_type']) {
-                    case 'Select':
-                        $this->add(
-                            $setting['html_type'], // field type
-                            $setting['name'], // field name
-                            $setting['title'], // field label
-                            $this->getSettingOptions($setting), NULL, $setting['html_attributes']
-                        );
-                        break;
-
-                    case 'CheckBox':
-                        $this->addCheckBox(
-                            $setting['name'], // field name
-                            $setting['title'], // field label
-                            array_flip($this->getSettingOptions($setting))
-                        );
-                        break;
-
-                    case 'Radio':
-                        $this->addRadio(
-                            $setting['name'], // field name
-                            $setting['title'], // field label
-                            $this->getSettingOptions($setting)
-                        );
-                        break;
-
-                    default:
-                        $add = 'add' . $setting['quick_form_type'];
-                        if ($add == 'addElement') {
-                            $this->$add($setting['html_type'], $name, ts($setting['title']), CRM_Utils_Array::value('html_attributes', $setting, array()));
-                        }
-                        else {
-                            $this->$add($name, ts($setting['title']));
-                        }
-                        break;
-
+                $add = 'add' . $setting['quick_form_type'];
+                if ($add == 'addElement') {
+                    $this->$add($setting['html_type'], $name, ts($setting['title']), CRM_Utils_Array::value('html_attributes', $setting, array()));
+                }
+                else {
+                    $this->$add($name, ts($setting['title']));
                 }
             }
             $descriptions[$setting['name']] = ts($setting['description']);
-
-            if (!empty($setting['X_form_rules_args'])) {
-                $rules_args = (array) $setting['X_form_rules_args'];
-                foreach ($rules_args as $rule_args) {
-                    array_unshift($rule_args, $setting['name']);
-                    call_user_func_array(array($this, 'addRule'), $rule_args);
-                }
-            }
         }
         $this->assign("descriptions", $descriptions);
 
@@ -88,11 +49,6 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
                 'isDefault' => TRUE,
             ),
         ));
-
-        $style_path = CRM_Core_Resources::singleton()->getPath(self::$extensionName, 'css/extension.css');
-        if ($style_path) {
-            CRM_Core_Resources::singleton()->addStyleFile(self::$extensionName, 'css/extension.css');
-        }
 
         // export form elements
         $this->assign('elementNames', $this->getRenderableElementNames());
@@ -154,14 +110,6 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
         $settings = $this->_settings;
         $values = array_intersect_key($this->_submittedValues, $settings);
 
-        // checkboxes need flipping because all values are '1' instead of the key.
-        foreach ($values as $key => &$value) {
-            $setting = CRM_Utils_Array::value($key, $settings, FALSE);
-            if ('CheckBox' == $setting['html_type']) {
-                $value = array_keys($value);
-            }
-        }
-
         // the API key is never shown: empty keeps the saved one, "-" removes it
         if (array_key_exists('itemmanager_ai_api_key', $values)) {
             $key = trim((string) $values['itemmanager_ai_api_key']);
@@ -197,26 +145,8 @@ class CRM_Itemmanager_Form_ItemmanagerOptions extends CRM_Core_Form {
             ));
             $ret = CRM_Utils_Array::value(0, $result['values']);
             unset($ret['itemmanager_ai_api_key']);
-
-            // checkboxes need flipping because all values are '1' instead of the key.
-            $settings = $this->_settings;
-            foreach ($ret as $key => &$value) {
-                $setting = CRM_Utils_Array::value($key, $settings, FALSE);
-                if ('CheckBox' == $setting['html_type']) {
-                    $value = array_fill_keys(array_values($value), '1');
-                }
-            }
         }
         return $ret;
-    }
-
-    public function getSettingOptions($setting) {
-        if (!empty($setting['X_options_callback']) && is_callable($setting['X_options_callback'])) {
-            return call_user_func($setting['X_options_callback']);
-        }
-        else {
-            return CRM_Utils_Array::value('X_options', $setting, array());
-        }
     }
 
 }

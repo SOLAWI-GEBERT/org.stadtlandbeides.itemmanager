@@ -955,10 +955,6 @@ msgid "Add Item(s)"
 msgstr "Posten hinzufügen"
 
 #: CRM/Itemmanager/Util/LineItemEditor.php
-msgid "Add Line-item(s)"
-msgstr "Posten hinzufügen"
-
-#: CRM/Itemmanager/Util/LineItemEditor.php
 msgid "Create new item"
 msgstr "Neuen Posten anlegen"
 
@@ -1516,21 +1512,6 @@ msgstr "Ausnahmeperioden"
 #: schema/ItemmanagerSettings.entityType.php
 msgid "The exceptional periods"
 msgstr "Die Ausnahmeperioden"
-
-#: settings/Itemmanager.setting.php
-msgid "Keep receive date after payment relation"
-msgstr "Empfangsdatum nach Zahlungszuordnung beibehalten"
-
-#: settings/Itemmanager.setting.php
-msgid "Keep receive date of the contribution after processing the payment"
-msgstr "Empfangsdatum der Zuwendung nach Zahlungsverarbeitung beibehalten"
-
-#: settings/Itemmanager.setting.php
-msgid ""
-"Select Yes to keep the origin receive date untouched after a payment relation"
-msgstr ""
-"Ja wählen, um das ursprüngliche Empfangsdatum nach einer Zahlungszuordnung "
-"unverändert zu lassen"
 
 #: settings/Itemmanager.setting.php
 msgid "Filter the SEPA relation for open payments only"

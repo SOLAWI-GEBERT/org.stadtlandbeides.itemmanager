@@ -83,61 +83,6 @@ class CRM_Itemmanager_Test_DashboardTest extends CRM_Itemmanager_Test_Membership
     parent::tearDown();
   }
 
-  public function testCompareMultiArraysReturnsTrueForEquivalentNestedArrays(): void {
-    $left = [
-      'member' => [
-        'status' => 'Current',
-        'items' => [
-          'quantity' => 2,
-          'label' => 'Unit Test Membership',
-        ],
-      ],
-    ];
-
-    $right = [
-      'member' => [
-        'status' => 'Current',
-        'items' => [
-          'quantity' => 2,
-          'label' => 'Unit Test Membership',
-        ],
-      ],
-    ];
-
-    $this->assertTrue(CRM_Itemmanager_Page_Dashboard::compare_multi_Arrays($left, $right));
-  }
-
-  public function testCompareMultiArraysReturnsFalseForDifferentStructures(): void {
-    $left = [
-      'member' => [
-        'status' => 'Current',
-        'items' => [
-          'quantity' => 2,
-          'label' => 'Unit Test Membership',
-        ],
-      ],
-    ];
-
-    $differentValue = [
-      'member' => [
-        'status' => 'Expired',
-        'items' => [
-          'quantity' => 2,
-          'label' => 'Unit Test Membership',
-        ],
-      ],
-    ];
-
-    $missingKey = [
-      'member' => [
-        'status' => 'Current',
-      ],
-    ];
-
-    $this->assertFalse(CRM_Itemmanager_Page_Dashboard::compare_multi_Arrays($left, $differentValue));
-    $this->assertFalse(CRM_Itemmanager_Page_Dashboard::compare_multi_Arrays($left, $missingKey));
-  }
-
   public function testRunBuildsMemberListForSeededMembership(): void {
     $this->ensureItemmanagerRecordForSeededFieldValue();
 
@@ -154,10 +99,6 @@ class CRM_Itemmanager_Test_DashboardTest extends CRM_Itemmanager_Test_Membership
 
     $this->assertSame($contactId, (int) ($page->assignedValues['contact_id'] ?? 0));
     $this->assertFalse((bool) ($page->assignedValues['data_error'] ?? TRUE));
-    $this->assertNotEmpty($page->assignedValues['currentTime'] ?? NULL);
-
-    $groupRefresh = (string) ($page->assignedValues['group_refresh'] ?? '');
-    $this->assertStringContainsString('cid=' . $contactId, $groupRefresh);
 
     $memberList = $page->assignedValues['member_list'] ?? NULL;
     $this->assertIsArray($memberList);
@@ -409,12 +350,6 @@ class CRM_Itemmanager_Test_DashboardTest extends CRM_Itemmanager_Test_Membership
 
     $this->assertSame('Dashboard title', $page->assignedValues['error_title'] ?? NULL);
     $this->assertSame('Dashboard message', $page->assignedValues['error_message'] ?? NULL);
-
-    $page->invokeProcessDetail('Unit Test Membership', 101, 'Optional Fee');
-
-    $this->assertSame('Unit Test Membership', $page->assignedValues['detail_member'] ?? NULL);
-    $this->assertSame(101, (int) ($page->assignedValues['detail_contribution'] ?? 0));
-    $this->assertSame('Optional Fee', $page->assignedValues['detail_lineitem'] ?? NULL);
   }
 
   private function ensureItemmanagerRecordForSeededFieldValue(): void {
@@ -646,10 +581,6 @@ class CRM_Itemmanager_Test_DashboardPageDouble extends CRM_Itemmanager_Page_Dash
 
   public function invokeProcessError(string $status, string $title, string $message): void {
     parent::processError($status, $title, $message);
-  }
-
-  public function invokeProcessDetail(string $membership, int $contribution, ?string $lineitem = NULL): void {
-    parent::processDetail($membership, $contribution, $lineitem);
   }
 
 }

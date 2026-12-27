@@ -39,7 +39,7 @@ Depends on the Membership Extras extension (`uk.co.compucorp.membershipextras`).
 Smarty v2 templates in `templates/CRM/Itemmanager/` matching Page and Form classes.
 
 ### Database Migrations
-Sequential SQL upgrade files in `sql/upgrade_*.sql` (4000 through 4300). Uses `CiviMix\Schema\Itemmanager\AutomaticUpgrader`.
+Sequential SQL upgrade files in `sql/upgrade_*.sql` (4000 through 4210, and 4500). Uses `CiviMix\Schema\Itemmanager\AutomaticUpgrader`.
 
 ## Testing
 
@@ -80,7 +80,7 @@ phpunit -c phpunit.xml.dist --filter testUpdateDataUpdatesPersistedValuesAndFina
 - `unit/` — Pure PHPUnit tests with no CiviCRM dependency
 
 ### Test Conventions
-- Use page doubles that override `assign`, `processError`, `processSuccess`, `processInfo` instead of rendering templates
+- Use page doubles that override `assign`, `processError`, `processSuccess` instead of rendering templates
 - Reference seeded IDs via `$this->seedIds` — never hardcode numeric IDs
 - Clean up created records in `tearDown()` — filter to positive ints before API4 delete
 - Use `assertSame` for exact checks; tolerance (`0.01`) for money/tax assertions

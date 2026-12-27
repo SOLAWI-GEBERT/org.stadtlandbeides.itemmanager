@@ -71,7 +71,6 @@ Administration → CiviMember → Itemmanager Optionen.
 
 | Option | Vorgabe | Wirkung |
 |---|---|---|
-| Empfangsdatum der Zuwendung nach Zahlungsverarbeitung beibehalten | Nein | Zurzeit ohne Wirkung: Das Datum der Rate bleibt beim Verknüpfen immer erhalten |
 | Nur offene Zahlungen | Ja | Vorbelegung des Filters „offen“ in der SEPA-Zuordnung eines Kontakts |
 | Nur vergangene Zahlungen | Ja | Vorbelegung des Filters „vergangen“ in der SEPA-Zuordnung eines Kontakts |
 | Zeigt die ausgeblendeten Perioden in den Einstellungen an | Nein | Ausgeblendete Preissets erscheinen wieder in den Einstellungen |

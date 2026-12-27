@@ -11,8 +11,6 @@ class CRM_Itemmanager_Form_LineItemCancel extends CRM_Core_Form {
 
   public $_lineitemInfo = NULL;
 
-  protected $_multipleLineItem;
-
   public $_prevContributionID = NULL;
 
   public $_id;
@@ -26,13 +24,6 @@ class CRM_Itemmanager_Form_LineItemCancel extends CRM_Core_Form {
     $this->_lineitemInfo = civicrm_api3('LineItem', 'getsingle', array('id' => $this->_id));
 
     $this->_prevContributionID = $this->_lineitemInfo['contribution_id'];
-
-    $count = civicrm_api3('LineItem', 'getcount', array(
-      'contribution_id' => $this->_prevContributionID,
-      'line_total' => array('>' => 0),
-    ));
-
-    $this->_multipleLineItem = ($count > 1) ? TRUE : FALSE;
   }
 
   public function buildQuickForm() {

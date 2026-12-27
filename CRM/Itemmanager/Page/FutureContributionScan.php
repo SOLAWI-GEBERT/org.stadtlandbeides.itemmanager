@@ -73,7 +73,6 @@ class CRM_Itemmanager_Page_FutureContributionScan extends CRM_Core_Page {
         $this->assign('contact_id', $cid);
         $this->assign('template_date', $templateDate);
         $this->assign('display_name', $contact['display_name'] ?? '');
-        $this->assign('price_set_id', $psid);
         $this->assign('analyze_url', CRM_Utils_System::url(
             'civicrm/items/futurescanstub', $stubQuery, TRUE, NULL, FALSE
         ));

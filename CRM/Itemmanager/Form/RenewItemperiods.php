@@ -416,8 +416,6 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
       ),
     ));
 
-    // export form elements
-    $this->assign('elementNames', $this->getRenderableElementNames());
     parent::buildQuickForm();
   }
 
@@ -614,47 +612,16 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
 
 
     /**
-   * Get the fields/elements defined in this form.
-   *
-   * @return array (string)
-   */
-  public function getRenderableElementNames() {
-    // The _elements list includes some items which should not be
-    // auto-rendered in the loop -- such as "qfKey" and "buttons".  These
-    // items don't have labels.  We'll identify renderable by filtering on
-    // the 'label'.
-    $elementNames = array();
-    foreach ($this->_elements as $element) {
-      /** @var HTML_QuickForm_Element $element */
-      $label = $element->getLabel();
-      if (!empty($label)) {
-        $elementNames[] = $element->getName();
-      }
-    }
-    return $elementNames;
-  }
-
-
-    /**
      * report error data
      */
     protected function processError($status, $title, $message) {
         CRM_Core_Session::setStatus($status . "<br/>" . $message, ts('Error', array('domain' => 'org.stadtlandbeides.itemmanager')), 'error');
-        $this->assign("error_title",   $title);
-        $this->assign("error_message", $message);
 
 
     }
 
     protected function processSuccess($message) {
         CRM_Core_Session::setStatus($message, ts('Success', array('domain' => 'org.stadtlandbeides.itemmanager')), 'success');
-
-
-
-    }
-
-    protected function processInfo($message) {
-        CRM_Core_Session::setStatus($message, ts('Info', array('domain' => 'org.stadtlandbeides.itemmanager')), 'info');
 
 
 

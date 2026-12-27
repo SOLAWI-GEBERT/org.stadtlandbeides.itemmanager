@@ -49,7 +49,6 @@ The migration question is not "convert everything to API4" — it is "which conv
 - `Util::getLastReceiveDateContribution` — MIN/MAX subquery
 - `Util::getFirstReceiveDateContribution` — MIN/MAX subquery
 - `Util::getLastMembershipsByContactId` — JOIN with GROUP BY subquery
-- `Util::getSDDByContactId` — SEPA mandate queries (external extension table)
 - `UpdateItems::prepareCreateForm` — multi-table JOIN across membership, contribution, line_item, price_field, price_set
 - `UpdateItems::updateData` — direct UPDATE on contribution, line_item, financial_item, entity_financial_trxn tables (batch operations)
 - `RenewalSingleInstallmentPlan` / `RenewalMultipleInstallmentPlan` — raw queries for recurring contribution logic

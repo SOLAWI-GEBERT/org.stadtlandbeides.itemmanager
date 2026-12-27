@@ -459,167 +459,6 @@ class CRM_Itemmanager_Util
     }
 
     /**
-     *  Get the SEPA mandates by contact id
-     *
-     * @param $contactid
-     * @return array
-     */
-    public static function getSDDByContactId($contactid) {
-
-        $mandatetable = CRM_Sepa_DAO_SEPAMandate::getTableName();
-
-        $ooff_query = "
-          SELECT *
-          FROM " . $mandatetable . " t1
-          WHERE t1.contact_id = %1
-            AND t1.type = 'OOFF'
-            AND t1.entity_table = 'civicrm_contribution'";
-
-        $rcur_query = "
-          SELECT *
-          FROM " . $mandatetable . " t1
-          WHERE t1.contact_id = %1
-            AND t1.type = 'RCUR'
-            AND t1.entity_table = 'civicrm_contribution_recur'
-          ORDER BY t1.id DESC;";
-
-
-        try{
-            $ooff_items = CRM_Core_DAO::executeQuery($ooff_query,
-                array( 1 => array($contactid, 'Integer')));
-
-            $result_ooff = $ooff_items->fetchAll();
-
-            $rcur_items = CRM_Core_DAO::executeQuery($rcur_query,
-                array( 1 => array($contactid, 'Integer')));
-
-            $rcur_ooff = $rcur_items->fetchAll();
-
-            return [
-                'is_error' => isset($result_ooff) && isset($rcur_ooff) ? 0 : 1,
-                'ooff_values' => $result_ooff,
-                'rcur_values' => $rcur_ooff,
-            ];
-
-        }
-
-        catch (Exception $e) {
-            // Handle error here.
-            $errorMessage = $e->getMessage();
-            $errorCode = $e->getErrorCode();
-            $errorData = $e->getExtraParams();
-            return [
-                'is_error' => 1,
-                'error_message' => $errorMessage,
-                'error_code' => $errorCode,
-                'error_data' => $errorData,
-            ];
-        }
-
-
-    }
-
-
-    /**
-     *
-     * Fetch the membership by the contact id
-     *
-     * @param $contactId
-     * @return array Returns the membership together with type and payment
-     */
-    public static function getSDDFullRecordByContactId($contactId, $financial_id=null)
-    {
-
-        $sddfullarray = array();
-
-
-        try{
-            $sddarray = self::getSDDByContactId($contactId);
-
-            if($sddarray['is_error']) return $sddarray;
-            foreach ($sddarray['ooff_values'] As $sdd)
-            {
-                $id = $sdd['entity_id'];
-
-                $param = array(
-                    'id' => (int) $id,
-                );
-
-                if($financial_id)
-                   $param['financial_type_id'] = $financial_id;
-
-                $paydata = array();
-
-                $contribution = civicrm_api3('Contribution', 'get', $param);
-
-                if($contribution['is_error']) return $sddarray;
-                $counter = count($contribution['values']);
-                if($counter)
-                    $paydata[$id] = reset($contribution['values']);
-
-                $collection = array(
-                    'sdddata' => $sdd,
-                    'payinfo' => $paydata,
-                );
-
-                $sddfullarray[] = $collection;
-
-            }
-
-            foreach ($sddarray['rcur_values'] As $sdd)
-            {
-                $id = $sdd['entity_id'];
-
-                $param = array(
-                    'contribution_recur_id' => (int) $id,
-                    'options' => array('limit' => 0),
-                );
-
-                if($financial_id)
-                    $param['financial_type_id'] = $financial_id;
-
-                $contributions = civicrm_api3('Contribution', 'get', $param);
-
-                if($contributions['is_error']) return $sddarray;
-
-                $paydata = array();
-                foreach ($contributions['values'] as $contribution)
-                    $paydata[(int)$contribution['id']] = $contribution;
-
-
-                $collection = array(
-                    'sdddata' => $sdd,
-                    'payinfo' => $paydata,
-                );
-
-                $sddfullarray[] = $collection;
-
-            }
-
-            return [
-                'is_error' => isset($sddarray) ? 0 : 1,
-                'values' => $sddfullarray,
-            ];
-
-
-        }
-        catch (CiviCRM_API3_Exception $e) {
-            // Handle error here.
-            $errorMessage = $e->getMessage();
-            $errorCode = $e->getErrorCode();
-            $errorData = $e->getExtraParams();
-            return [
-                'is_error' => 1,
-                'error_message' => $errorMessage,
-                'error_code' => $errorCode,
-                'error_data' => $errorData,
-            ];
-        }
-
-
-    }
-
-    /**
      *
      * Fetch the membership by the contact id
      *
@@ -891,13 +730,11 @@ class CRM_Itemmanager_Util
      * @param $periods
      * @param $installments number of instalments, differs from $periods with a period exception
      * @param $start_on
-     * @param bool $help
-     * @param bool $new missing fieldvalues from the successor
      * @param bool $reverse periods are planed reverse
      */
     private static function addChoice(&$choices,$fielvaluedid,$periodidx,
                                       $index,$periods,$installments,$start_on,$lastDate,
-                                        $help=false, $new = false, $reverse = false)
+                                        $reverse = false)
     {
 
         $typemap = array();
@@ -1165,8 +1002,6 @@ class CRM_Itemmanager_Util
             self::getInstallmentCount((object) $itemmanager_record, $itemmanager_period),
             $itemmanager_period->period_start_on,
             $lastDate,
-            true,
-            true,
             (bool)$itemmanager_period->reverse
         );
 
@@ -1236,8 +1071,6 @@ class CRM_Itemmanager_Util
                 self::getInstallmentCount($old_item, $old_period),
                 $old_period->period_start_on,
                 $lastDate,
-                true,
-                false,
                 (bool)$old_period->reverse
 
             );
@@ -1275,8 +1108,6 @@ class CRM_Itemmanager_Util
             self::getInstallmentCount($successor_item, $successor_period),
             $successor_period->period_start_on,
             $lastDate,
-            true,
-            false,
             (bool)$successor_period->reverse
         );
 
@@ -1290,8 +1121,6 @@ class CRM_Itemmanager_Util
             self::getInstallmentCount($old_item, $old_period),
             $old_period->period_start_on,
             $lastDate,
-            false,
-            false,
             (bool)$old_period->reverse
 
         );

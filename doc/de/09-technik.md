@@ -56,7 +56,6 @@ der Neuinstallation). NULL, Vorgabe und Kommentar bleiben wie im Kern.
 
 | Name | Vorgabe | Bedeutung |
 |---|---|---|
-| `itemmanager_keep_receive_date` | 0 | zurzeit ohne Wirkung |
 | `itemmanager_filter_open_payments`, `itemmanager_filter_past_payments` | 1 | Vorbelegung der Filter der SEPA-Zuordnung |
 | `itemmanager_show_hiden_periods` | 0 | ausgeblendete Perioden anzeigen |
 | `itemmanager_ai_api_key` | leer | Schlüssel des KI-Dienstes |
@@ -89,7 +88,6 @@ Quelle: `settings/Itemmanager.setting.php`.
 | `civicrm/items/sepalinkallstub` | `Page_SepaLinkAllStub` | administer CiviCRM | Analyse und Aktionen dazu |
 | `civicrm/items/sepaassistantstub` | `Page_SepaAssistantStub` | administer CiviCRM | KI-Assistent (`chat`, `apply`) |
 | `civicrm/lineitem/edit`, `civicrm/lineitem/cancel` | `Form_LineItemEdit`, `Form_LineItemCancel` | edit memberships | Posten bearbeiten, stornieren |
-| `civicrm/ajax/get-pricefield-info` | `Util_LineItemEditor::getPriceFieldInfo` | edit memberships | Preisangaben für Zusatzzeilen |
 
 Zusätzlich zum Menü prüft der Code (`CRM_Itemmanager_Access`):
 

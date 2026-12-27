@@ -71,7 +71,7 @@ For headless tests, also implement `Civi\Test\HookInterface` and keep class name
 - Assert monetary fields with tolerance (`0.01`).
 
 ### updateitems
-- Use page double overriding `assign`, `processError`, `processSuccess`, `processInfo`.
+- Use page double overriding `assign`, `processError`, `processSuccess`.
 - Build deterministic fixtures, assert displayed candidates and persisted updates.
 - Validate financial side effects (`FinancialItem`, `EntityFinancialTrxn`).
 
