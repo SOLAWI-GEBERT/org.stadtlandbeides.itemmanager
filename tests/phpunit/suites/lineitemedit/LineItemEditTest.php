@@ -867,6 +867,66 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     }
   }
 
+  /**
+   * Paid and submitted instalments follow the edit and keep status and payment; cancelled ones stay as they are.
+   */
+  public function testApplyToFutureContributionsAlsoChangesPaidInstalments(): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $receiveDate = CRM_Core_DAO::getFieldValue('CRM_Contribute_DAO_Contribution', $this->seedIds['order'][0], 'receive_date');
+    $status = fn(string $name) => (int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $name);
+    $changes = [
+      'Pending' => TRUE, 'Completed' => TRUE, 'In Progress' => TRUE, 'Partially paid' => TRUE, 'Pending refund' => TRUE,
+      'Cancelled' => FALSE, 'Failed' => FALSE, 'Refunded' => FALSE, 'Chargeback' => FALSE,
+    ];
+    $ids = [];
+    $day = 0;
+    foreach (array_keys($changes) as $name) {
+      $day += 10;
+      $ids[$name] = $this->createFutureOrder(date('Y-m-d', strtotime("$receiveDate +$day days")));
+      if ($name === 'Completed') {
+        civicrm_api3('Payment', 'create', ['contribution_id' => $ids[$name], 'total_amount' => 100]);
+      }
+      elseif ($name !== 'Pending') {
+        CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_status_id = %1 WHERE id = %2',
+          [1 => [$status($name), 'Integer'], 2 => [$ids[$name], 'Integer']]);
+      }
+    }
+    $cancelledItem = $this->createFutureOrder(date('Y-m-d', strtotime("$receiveDate +200 days")));
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_line_item SET qty = 0, line_total = 0 WHERE contribution_id = %1', [1 => [$cancelledItem, 'Integer']]);
+    $paid = $this->trxnSum($ids['Completed'], 1);
+    $this->assertEquals(100.0, $paid);
+
+    $params = [
+      'id' => $lineItemId,
+      'label' => 'Corrected',
+      'qty' => 1,
+      'unit_price' => CRM_Itemmanager_Util::toMachineMoney(50),
+      'line_total' => CRM_Itemmanager_Util::toMachineMoney(50),
+      'tax_amount' => CRM_Itemmanager_Util::toMachineMoney(0),
+      'financial_type_id' => $this->seedIds['financial_type'][0],
+    ];
+    $form = $this->createFormDouble($lineItemId);
+    $this->assertSame(5, $form->publicCountFutureLineItems());
+    $form->publicApplyToFutureContributions($params);
+
+    foreach ($changes as $name => $changed) {
+      $contribution = CRM_Core_DAO::executeQuery('SELECT total_amount, contribution_status_id FROM civicrm_contribution WHERE id = %1',
+        [1 => [$ids[$name], 'Integer']])->fetchAll()[0];
+      $this->assertEquals($changed ? 50.0 : 100.0, $contribution['total_amount'], $name);
+      $this->assertSame($changed, $this->getLineItemByContributionId($ids[$name])['label'] === 'Corrected', $name);
+      $this->assertSame($status($name), (int) $contribution['contribution_status_id'], "status of $name");
+    }
+    $this->assertEquals($paid, $this->trxnSum($ids['Completed'], 1), 'the paid amount does not change');
+    $this->assertEquals(0, $this->getLineItemByContributionId($cancelledItem)['qty'], 'cancelled item stays cancelled');
+
+    // starting from a cancelled item, the cancelled ones are restored as well
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_line_item SET qty = 0, line_total = 0 WHERE id = %1', [1 => [$lineItemId, 'Integer']]);
+    $form = $this->createFormDouble($lineItemId);
+    $this->assertSame(6, $form->publicCountFutureLineItems());
+    $form->publicApplyToFutureContributions($params);
+    $this->assertEquals(1, $this->getLineItemByContributionId($cancelledItem)['qty']);
+  }
+
   // ── Group G: buildQuickForm() ─────────────────────────────────────────
 
   /** H27: the contribution follows its items, also when only its total is wrong and the bookings already match. */

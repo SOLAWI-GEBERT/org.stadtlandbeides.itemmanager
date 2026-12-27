@@ -229,7 +229,8 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
    * FROM/WHERE part and parameters for the line items the edit can be applied
    * to: same price_field_value_id, same contact and - if the edited line belongs
    * to a membership - no line of another membership; contributions from the
-   * current one onwards. Used for counting and for applying, so that the number
+   * current one onwards, also paid and submitted ones, but no cancelled
+   * contributions or items. Used for counting and for applying, so that the number
    * shown in the form is the number of line items changed.
    *
    * @return array [string $sql, array $params]
@@ -246,17 +247,25 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
       WHERE li.price_field_value_id = %1
       AND li.id != %2
       AND c.receive_date >= %3
-      AND c.contribution_status_id = %4
+      AND c.contribution_status_id NOT IN (%4)
+      AND c.is_template = 0
       AND c.contact_id = %5
     ";
     $params = [
       1 => [(int) $this->_lineitemInfo['price_field_value_id'], 'Integer'],
       2 => [(int) $this->_id, 'Integer'],
       3 => [$contribution->receive_date, 'String'],
-      // Only open instalments: paid or already submitted (In Progress) ones stay untouched
-      4 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Pending'), 'Integer'],
+      // Paid instalments must stay correctable; excluded are the same statuses as in MissingInstalment::findTemplate()
+      4 => [implode(',', array_map(
+        fn($name) => (int) CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $name),
+        ['Cancelled', 'Failed', 'Refunded', 'Chargeback']
+      )), 'CommaSeparatedIntegers'],
       5 => [(int) $contribution->contact_id, 'Integer'],
     ];
+    // A cancelled item (quantity 0) stays cancelled, unless the edit starts from a cancelled one to restore it
+    if ((float) $this->_lineitemInfo['qty'] != 0) {
+      $sql .= ' AND li.qty <> 0';
+    }
     if (($this->_lineitemInfo['entity_table'] ?? '') === 'civicrm_membership' && !empty($this->_lineitemInfo['entity_id'])) {
       $sql .= " AND (li.entity_table <> 'civicrm_membership' OR li.entity_id = %6)";
       $params[6] = [(int) $this->_lineitemInfo['entity_id'], 'Integer'];

@@ -27,7 +27,12 @@ bucht den Unterschied. Das ist Verhalten des Kerns.
 ### Auf künftige Zuwendungen anwenden
 
 Mit dem Haken „Auf N künftige Zuwendungen anwenden“ gilt die Änderung auch für die späteren Raten mit demselben
-Anteil. Geändert werden nur Raten mit Status „Pending“. Das Formular nennt vorher die Anzahl N.
+Anteil. Das Formular nennt vorher die Anzahl N.
+
+* Geändert werden auch bezahlte und an die Bank gegebene Raten. Ihr Status und die gebuchte Zahlung bleiben.
+* Unverändert bleiben stornierte, fehlgeschlagene und erstattete Raten sowie stornierte Posten (Menge 0).
+* Menge 0 setzt damit auch bezahlte spätere Raten auf 0. Zurück geht es genauso: in der ersten Rate wieder Menge 1
+  eintragen und den Haken setzen; dann werden auch die stornierten Posten der späteren Raten wiederhergestellt.
 
 Es werden nur Raten derselben Mitgliedschaft geändert. Wer die Raten vorher sehen und einzeln auswählen möchte,
 nimmt den [Zukunftsscan](06-pflege.md#zukunftsscan).
