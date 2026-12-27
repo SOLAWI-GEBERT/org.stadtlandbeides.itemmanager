@@ -23,6 +23,9 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 
 Alle drei Seiten lassen stornierte, fehlgeschlagene und erstattete Raten aus.
 
+Gesamtbetrag und Steuer gelten als richtig, wenn sie weniger als einen Cent abweichen (15,83 statt 15,8333). Der
+Einzelpreis wird auf vier Stellen verglichen. Der Steuersatz kommt von der Finanzart des Postens; sie wird nie geändert.
+
 „Ab Datum“ begrenzt die Prüfung auf Raten ab diesem Tag. Die Pflege schlägt heute vor einem Jahr vor.
 
 ## Itemmanager Pflege

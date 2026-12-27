@@ -112,6 +112,13 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
     }
 
     /**
+     * Whether the composition check lists the line with a different quantity; that row carries the price, too.
+     */
+    private function hasQtyRow($qty, ?array $ref): bool {
+        return $ref && (int) $qty > 0 && (int) $qty !== $ref['qty'];
+    }
+
+    /**
      * The line of the template which belongs to a line item, NULL if the template has none.
      */
     private function findReference(array $referenceItems, int $contribId, int $pfvId): ?array {
@@ -268,8 +275,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 'tax_amount' => $line_items->item_tax,
                 'financial_type_id' => $line_items->item_ftype,
             ], $line_items->contrib_date, $ref);
-            // the row for a different quantity carries the price, too
-            $price_in_qty_row = $qtyChecked && $ref && (int) $line_items->item_quantity !== $ref['qty'];
+            $price_in_qty_row = $qtyChecked && $this->hasQtyRow($line_items->item_quantity, $ref);
 
             $base = [
                 'contact_id' => $cid,
@@ -461,6 +467,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             $cancelled = isset($currentItems[$pfvId]) && $currentItems[$pfvId]['qty'] == 0;
             if ($missing || $cancelled) {
                 $ref = $refItems[$pfvId];
+                // same calculation as when the row is applied
+                $ref = array_merge($ref, $this->computeLineValues($ref['qty'], $ref['unit_price'], $ref['financial_type_id']));
                 $items[] = [
                     'contact_id' => $cid,
                     'display_name' => $display_name,
@@ -840,7 +848,8 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             }
 
             // Update price
-            if ($target['price_differs'] && $filter_sync == 1) {
+            $price_in_qty_row = !empty($input['filter_composition']) && $this->hasQtyRow($lineitemInfo['qty'], $ref);
+            if ($target['price_differs'] && $filter_sync == 1 && !$price_in_qty_row) {
                 $update_price = TRUE;
 
                 try {

@@ -327,6 +327,7 @@ CRM.$(function($) {
                 basis: filters.basis,
                 date_from: filters.date_from,
                 filter_sync: filters.filter_sync,
+                filter_composition: filters.filter_composition,
                 filter_harmonize: filters.filter_harmonize,
                 viewlist: viewlist,
                 deletelist: deletelist,

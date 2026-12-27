@@ -143,37 +143,57 @@ class CRM_Itemmanager_Test_TargetValuesTest extends CRM_Itemmanager_Test_Members
   }
 
   /**
-   * A line with the right price but a deviating tax is reported by both pages and is right after applying (H38).
+   * A line with the right price but a deviating tax or total is reported by both pages and is right after applying (H38).
    *
    * @dataProvider tools
    */
-  public function testTaxIsReportedAndRepaired(string $tool, string $other): void {
+  public function testTaxAndTotalAreReportedAndRepaired(string $tool, string $other): void {
     $type = $this->taxedFinancialType();
     $this->set('civicrm_price_field_value', $this->valueId, "financial_type_id = $type");
     $recurId = (int) civicrm_api3('ContributionRecur', 'create', ['contact_id' => $this->contactId, 'amount' => 83.33, 'currency' => 'USD', 'frequency_unit' => 'month',
       'frequency_interval' => 1, 'installments' => 12, 'is_test' => 1, 'contribution_status_id' => 'In Progress'])['id'];
     CRM_Core_DAO::executeQuery('DELETE FROM civicrm_line_item WHERE contribution_id = %1 AND id <> %2', [1 => [$this->contributionId, 'Integer'], 2 => [$this->lineId, 'Integer']]);
 
-    foreach (['15.83', '0'] as $tax) {
+    foreach ([['83.3333', '0'], ['80', '15.8333'], ['83.3333', '31.67']] as [$total, $tax]) {
       $this->set('civicrm_line_item', $this->lineId, "label = (SELECT label FROM civicrm_price_field_value WHERE id = $this->valueId), qty = 1,
-        unit_price = 83.3333, line_total = 83.3333, tax_amount = $tax, financial_type_id = $type");
-      $this->set('civicrm_contribution', $this->contributionId, "total_amount = 83.3333 + $tax, net_amount = 83.3333 + $tax, tax_amount = $tax, contribution_recur_id = $recurId");
+        unit_price = 83.3333, line_total = $total, tax_amount = $tax, financial_type_id = $type");
+      $this->set('civicrm_contribution', $this->contributionId, "total_amount = $total + $tax, net_amount = $total + $tax, tax_amount = $tax, contribution_recur_id = $recurId");
 
       foreach ([$tool, $other] as $page) {
         $found = $this->find($page);
-        $this->assertCount(1, $found, "$page, tax $tax");
+        $this->assertCount(1, $found, "$page, total $total, tax $tax");
         $this->assertTrue($found[0]['update_price']);
         $this->assertSame([83.3333, 15.8333], [$found[0]['change_price'], $found[0]['change_tax']]);
       }
       $answer = $this->apply($tool);
       $this->assertSame([[], 1], [$answer['errors'], $answer['updated']]);
       $this->assertEquals(['tax_amount' => 15.8333, 'line_total' => 83.3333], $this->row('tax_amount, line_total', 'civicrm_line_item', $this->lineId));
-      $this->assertEquals(['total_amount' => 99.1666, 'net_amount' => 99.1666, 'tax_amount' => 15.8333],
+      $this->assertEquals(['total_amount' => 99.17, 'net_amount' => 99.17, 'tax_amount' => 15.83],
         $this->row('total_amount, net_amount, tax_amount', 'civicrm_contribution', $this->contributionId));
       $this->assertEquals(99.17, $this->row('amount', 'civicrm_contribution_recur', $recurId)['amount'], 'plan amount with tax, like a renewal');
       $this->assertSame([[], []], [$this->find($tool), $this->find($other)], 'nothing left');
       $this->assertSame(0, $this->apply($tool)['updated']);
     }
+  }
+
+  /** Amounts rounded by core, Membership Extras or an earlier renewal are right (P-6b). */
+  public function testRoundingIsNotReported(): void {
+    $line = ['price_field_value_id' => $this->valueId, 'label' => 'x', 'financial_type_id' => $this->taxedFinancialType()];
+    foreach ([[1, 83.3333, 15.83], [1, 83.3333, 15.8333], [3, 250.0, 47.5], [1, 83.33, 15.84]] as [$qty, $total, $tax]) {
+      $values = $line + ['qty' => $qty, 'unit_price' => '83.3333', 'line_total' => $total, 'tax_amount' => $tax];
+      $this->assertFalse(CRM_Itemmanager_Service_TargetValues::forLine($values, '2027-01-01')['price_differs'], "$qty, $total, $tax");
+      $values['unit_price'] = '83.33';
+      $this->assertTrue(CRM_Itemmanager_Service_TargetValues::forLine($values, '2027-01-01')['price_differs'], 'unit price exactly');
+    }
+  }
+
+  /** The tax follows the financial type of the line in both comparisons, otherwise they would undo each other. */
+  public function testTaxOfTheLinesOwnFinancialType(): void {
+    $this->set('civicrm_price_field_value', $this->valueId, 'financial_type_id = ' . $this->taxedFinancialType());
+    $line = ['price_field_value_id' => $this->valueId, 'label' => 'x', 'qty' => 1, 'unit_price' => '83.3333', 'line_total' => '83.3333', 'tax_amount' => 0,
+      'financial_type_id' => 99999];
+    $this->assertFalse(CRM_Itemmanager_Service_TargetValues::forLine($line, '2027-01-01')['price_differs']);
+    $this->assertFalse(CRM_Itemmanager_Service_TargetValues::forLine($line, '2027-01-01', ['label' => 'x', 'unit_price' => 83.3333])['price_differs']);
   }
 
   public static function tools(): array {

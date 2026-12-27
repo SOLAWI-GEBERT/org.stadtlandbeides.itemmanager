@@ -71,6 +71,14 @@ class CRM_Itemmanager_Service_TargetValues {
     }
 
     /**
+     * Core, Membership Extras and earlier versions round totals and tax differently (15.83 or 15.8333).
+     * Such lines are right; reporting them would only move contributions by a cent.
+     */
+    private static function differsByACent($a, $b): bool {
+        return CRM_Itemmanager_Util::roundMoney(abs((float) $a - (float) $b)) >= 0.01;
+    }
+
+    /**
      * Date of an instalment: its month with the day the period starts on, in a shorter month the last day.
      *
      * @return string Y-m-d H:i:s
@@ -113,12 +121,11 @@ class CRM_Itemmanager_Service_TargetValues {
         $target['label'] = $source['label'];
         // a cancelled line does not take over the price of the template
         if ($template === NULL || $line['qty'] > 0) {
-            $target = array_merge($target, self::getAmounts(
-                $line['qty'], $source['unit_price'], $template === NULL ? $priceSet['financial_type_id'] : $line['financial_type_id']
-            ));
-            foreach (['unit_price', 'line_total', 'tax_amount'] as $field) {
-                $target['price_differs'] = $target['price_differs'] || !CRM_Itemmanager_Util::moneyEquals($line[$field], $target[$field]);
-            }
+            // tax of the line's own financial type, as core calculates it; the repair does not change the type
+            $target = array_merge($target, self::getAmounts($line['qty'], $source['unit_price'], $line['financial_type_id']));
+            $target['price_differs'] = !CRM_Itemmanager_Util::moneyEquals($line['unit_price'], $target['unit_price'])
+                || self::differsByACent($line['line_total'], $target['line_total'])
+                || self::differsByACent($line['tax_amount'], $target['tax_amount']);
         }
         return $target;
     }
