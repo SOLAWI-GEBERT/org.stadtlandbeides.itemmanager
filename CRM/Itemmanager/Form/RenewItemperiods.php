@@ -258,8 +258,8 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
                                     'new_period_end_on' => $choices['period_data'][0][$defaultPeriodKey]['period_end_on'],
                                     'help_pre' => $choices['help_pre'][0] ?? '',
                                     'new_field' => TRUE,
-                                    'extend' => $item_settings->extend == TRUE,
-                                    'bidding' => $item_settings->bidding == TRUE,
+                                    'extend' => (bool) $item_setting['extend'],
+                                    'bidding' => (bool) $item_setting['bidding'],
                                 );
                                 $linelist[$pricefieldvalue['id']] = $linecollection;
                                 $reflist[$item_setting['id']] = TRUE;

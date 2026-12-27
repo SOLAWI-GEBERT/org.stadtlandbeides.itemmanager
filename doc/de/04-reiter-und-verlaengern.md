@@ -59,6 +59,8 @@ Das Formular zeigt je Mitgliedschaft die Posten der letzten Rate:
 * Hat ein Anteil einen Nachfolger, ist der Nachfolger mit dem Preis der neuen Saison vorbelegt.
 * Ohne Nachfolger ist der bisherige Anteil mit seinem aktuellen Preis vorbelegt.
 * Anteile mit „Extend“ sind mit Menge 1 vorbelegt, alle anderen neuen Anteile mit 0.
+* Neue Anteile sind farbig hinterlegt: rosa mit „Extend“, sonst grau. „Bidding Round“ zeigt darunter eine Zeile
+  „Bieterrunde“.
 * Anteile mit „Ignorieren“ oder „Novitiate“ werden nicht angeboten.
 * Die Menge lässt sich ändern; Menge 2 verdoppelt den Betrag.
 * Mit „Skip“ wird für eine Mitgliedschaft nichts angelegt.

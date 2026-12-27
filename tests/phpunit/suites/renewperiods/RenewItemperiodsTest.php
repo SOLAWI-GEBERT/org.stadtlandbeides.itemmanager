@@ -15,6 +15,9 @@ class CRM_Itemmanager_Test_RenewItemperiodsTest extends CRM_Itemmanager_Test_Mem
   /** @var int[] */
   protected array $createdSettingIds = [];
 
+  /** @var int[] */
+  protected array $createdPriceSetIds = [];
+
   public function tearDown(): void {
     $settingIds = array_values(array_filter(array_map('intval', $this->createdSettingIds)));
     if (!empty($settingIds)) {
@@ -27,6 +30,17 @@ class CRM_Itemmanager_Test_RenewItemperiodsTest extends CRM_Itemmanager_Test_Mem
       \Civi\Api4\ItemmanagerPeriods::delete(FALSE)
         ->addWhere('id', 'IN', $periodIds)
         ->execute();
+    }
+    foreach ($this->createdPriceSetIds as $priceSetId) {
+      $fieldIds = \Civi\Api4\PriceField::get(FALSE)
+        ->addWhere('price_set_id', '=', $priceSetId)
+        ->execute()
+        ->column('id');
+      if ($fieldIds) {
+        \Civi\Api4\PriceFieldValue::delete(FALSE)->addWhere('price_field_id', 'IN', $fieldIds)->execute();
+        \Civi\Api4\PriceField::delete(FALSE)->addWhere('id', 'IN', $fieldIds)->execute();
+      }
+      \Civi\Api4\PriceSet::delete(FALSE)->addWhere('id', '=', $priceSetId)->execute();
     }
     parent::tearDown();
   }
@@ -251,8 +265,153 @@ class CRM_Itemmanager_Test_RenewItemperiodsTest extends CRM_Itemmanager_Test_Mem
   }
 
   // ---------------------------------------------------------------
+  // 4.4 preProcess — marks of new successor items (H44)
+  // ---------------------------------------------------------------
+
+  /**
+   * New items carry their own extend/bidding marks, not those of the last booked item.
+   *
+   * @dataProvider bookedItemMarks
+   */
+  public function testNewItemsCarryTheirOwnMarks(bool $bookedExtend, bool $bookedBidding): void {
+    $contactId = $this->getMemberContactId();
+    $priceSetId = $this->getActivePriceSetId();
+    $priceFieldId = $this->getPriceFieldId();
+    $pfvId = $this->getPriceFieldValueId();
+    $financialTypeId = $this->getFinancialTypeId();
+    $membershipTypeId = $this->getMembershipTypeId();
+
+    $this->ensureMembershipWithEndDate($contactId, $membershipTypeId);
+    CRM_Core_DAO::executeQuery(
+      "UPDATE civicrm_membership SET status_id = %1, is_override = 1 WHERE contact_id = %2",
+      [
+        1 => [(int) CRM_Core_PseudoConstant::getKey('CRM_Member_BAO_Membership', 'status_id', 'Current'), 'Integer'],
+        2 => [$contactId, 'Integer'],
+      ]
+    );
+    $this->cleanItemmanagerDataForPriceSet($priceSetId);
+
+    // Successor price set with three items the member does not have yet.
+    $successorSetId = (int) \Civi\Api4\PriceSet::create(FALSE)
+      ->addValue('name', 'unit_test_priceset_marks')
+      ->addValue('title', 'Unit Test Marks')
+      ->addValue('extends', 'Membership')
+      ->addValue('is_active', TRUE)
+      ->addValue('financial_type_id', $financialTypeId)
+      ->execute()
+      ->first()['id'];
+    $this->createdPriceSetIds[] = $successorSetId;
+    $successorPeriodId = $this->createPeriod($successorSetId, '20270101');
+    $marks = [
+      'Extended' => ['extend' => TRUE, 'bidding' => FALSE],
+      'Bidding' => ['extend' => FALSE, 'bidding' => TRUE],
+      'Plain' => ['extend' => FALSE, 'bidding' => FALSE],
+    ];
+    $newPfvIds = [];
+    foreach ($marks as $label => $mark) {
+      $fieldId = (int) \Civi\Api4\PriceField::create(FALSE)
+        ->addValue('price_set_id', $successorSetId)
+        ->addValue('name', 'marks_' . strtolower($label))
+        ->addValue('label', $label)
+        ->addValue('html_type', 'CheckBox')
+        ->addValue('is_active', TRUE)
+        ->execute()
+        ->first()['id'];
+      $newPfvIds[$label] = (int) \Civi\Api4\PriceFieldValue::create(FALSE)
+        ->addValue('price_field_id', $fieldId)
+        ->addValue('label', $label)
+        ->addValue('amount', 10)
+        ->addValue('financial_type_id', $financialTypeId)
+        ->addValue('is_active', TRUE)
+        ->execute()
+        ->first()['id'];
+      $this->createSetting($newPfvIds[$label], $successorPeriodId, $mark);
+    }
+
+    $periodId = $this->createPeriod($priceSetId, '20260101', $successorPeriodId);
+    $this->createSetting($pfvId, $periodId, ['extend' => $bookedExtend, 'bidding' => $bookedBidding]);
+
+    $contribution = $this->createContributionWithLineItems(
+      $contactId, $priceFieldId, $pfvId, $membershipTypeId, $financialTypeId
+    );
+    $membership = \Civi\Api4\Membership::get(FALSE)
+      ->addWhere('contact_id', '=', $contactId)
+      ->addWhere('membership_type_id', '=', $membershipTypeId)
+      ->execute()
+      ->first();
+    civicrm_api3('MembershipPayment', 'create', [
+      'membership_id' => $membership['id'],
+      'contribution_id' => $contribution['id'],
+    ]);
+
+    $oldLevel = error_reporting(E_ALL & ~E_NOTICE & ~E_WARNING & ~E_DEPRECATED);
+    $_REQUEST['cid'] = $_GET['cid'] = $contactId;
+    try {
+      $form = new CRM_Itemmanager_Form_RenewItemperiods();
+      $form->preProcess();
+    }
+    finally {
+      unset($_REQUEST['cid'], $_GET['cid']);
+      error_reporting($oldLevel);
+    }
+
+    $lineItems = $form->_memberships[$membership['id']]['line_items'] ?? [];
+    $actual = [];
+    foreach ($newPfvIds as $label => $newPfvId) {
+      $this->assertArrayHasKey($newPfvId, $lineItems, "New item $label should be offered");
+      $this->assertTrue($lineItems[$newPfvId]['new_field']);
+      $actual[$label] = [
+        'extend' => $lineItems[$newPfvId]['extend'],
+        'bidding' => $lineItems[$newPfvId]['bidding'],
+      ];
+      $this->assertEquals($marks[$label]['extend'] ? 1 : 0, $lineItems[$newPfvId]['last_qty'], "Quantity of $label");
+    }
+    $this->assertSame($marks, $actual);
+
+    $this->assertArrayHasKey($pfvId, $lineItems, 'Booked item should be offered');
+    $this->assertSame($bookedExtend, $lineItems[$pfvId]['extend'], 'Booked item keeps its own extend mark');
+    $this->assertSame($bookedBidding, $lineItems[$pfvId]['bidding'], 'Booked item keeps its own bidding mark');
+  }
+
+  public static function bookedItemMarks(): array {
+    return [
+      'booked item without marks' => [FALSE, FALSE],
+      'booked item with both marks' => [TRUE, TRUE],
+    ];
+  }
+
+  // ---------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------
+
+  private function createPeriod(int $priceSetId, string $start, int $successorId = 0): int {
+    $id = (int) \Civi\Api4\ItemmanagerPeriods::create(FALSE)
+      ->addValue('price_set_id', $priceSetId)
+      ->addValue('periods', 12)
+      ->addValue('period_type', 2)
+      ->addValue('period_start_on', $start)
+      ->addValue('itemmanager_period_successor_id', $successorId)
+      ->addValue('reverse', FALSE)
+      ->execute()
+      ->first()['id'];
+    $this->createdPeriodIds[] = $id;
+    return $id;
+  }
+
+  private function createSetting(int $pfvId, int $periodId, array $values): int {
+    $id = (int) \Civi\Api4\ItemmanagerSettings::create(FALSE)
+      ->setValues($values + [
+        'price_field_value_id' => $pfvId,
+        'itemmanager_periods_id' => $periodId,
+        'itemmanager_successor_id' => 0,
+        'ignore' => FALSE,
+        'novitiate' => FALSE,
+      ])
+      ->execute()
+      ->first()['id'];
+    $this->createdSettingIds[] = $id;
+    return $id;
+  }
 
   private function getMemberContactId(): int {
     $id = (int) ($this->seedIds['member_contact'][0] ?? 0);
