@@ -1872,3 +1872,15 @@ msgstr ""
 #: templates/CRM/Itemmanager/Page/FutureContributionScan.tpl
 msgid "Price set (resets special agreements)"
 msgstr ""
+
+msgid "Applied %1 of %2 selected items..."
+msgstr ""
+
+msgid "Applied %1 of %2 selected items."
+msgstr ""
+
+msgid "Stopped: %1 of %2 selected items are done."
+msgstr ""
+
+msgid "Finished rows are greyed out, the rest is still selected. Click \"Update Items\" again to continue with the rest."
+msgstr ""

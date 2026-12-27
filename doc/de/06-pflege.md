@@ -42,7 +42,11 @@ Analyse starten, Funde ansehen, anhaken, anwenden.
 5. Die Funde anhaken, die geändert werden sollen, und „Posten aktualisieren“ drücken. Es werden nur angehakte
    Funde geändert. Der Server rechnet dabei neu; hat sich seit der Analyse etwas geändert, gilt der aktuelle
    Stand.
-6. Eine Meldung nennt die Zahl der geänderten Posten und der Fehler.
+   Große Auswahlen werden in Blöcken zu 50 Posten gespeichert, ein Balken zeigt den Stand. Bricht die Verbindung ab,
+   nennt die Meldung die Zahl der fertigen Posten. Fertige Zeilen sind ausgegraut, der Rest bleibt angehakt; ein
+   weiterer Klick macht damit weiter.
+6. Eine Meldung nennt die Zahl der geänderten Posten und der Fehler. Ein Posten mit Fehler bleibt unverändert und
+   angehakt, die übrigen werden gespeichert.
 
 ![Pflege: Ergebnis des Anwendens](../img/pflege-ergebnis.jpg)
 

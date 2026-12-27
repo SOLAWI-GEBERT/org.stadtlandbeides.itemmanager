@@ -356,17 +356,19 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
     }
 
     /**
-     * Handle update of selected line items.
+     * Handle update of selected line items. The page sends large selections in blocks, one request each.
+     *
+     * @param array|null $input selection and filters, NULL = body of the request
      */
-    protected function handleUpdate() {
-        $input = json_decode(file_get_contents('php://input'), TRUE);
+    protected function handleUpdate(?array $input = NULL) {
+        $input ??= json_decode(file_get_contents('php://input'), TRUE);
         $filter_sync = (int) ($input['filter_sync'] ?? 0);
         $filter_harmonize = (int) ($input['filter_harmonize'] ?? 0);
         [$selected_items, $delete_list] = $this->restrictSelection(
             (array) ($input['viewlist'] ?? []), (array) ($input['deletelist'] ?? []), (array) $input
         );
 
-        $results = ['updated' => 0, 'deleted' => 0, 'created' => 0, 'errors' => []];
+        $results = ['updated' => 0, 'deleted' => 0, 'created' => 0, 'errors' => [], 'failed' => []];
 
         // Handle missing instalments
         [$results['created'], $results['errors']] = CRM_Itemmanager_Util_MissingInstalment::createSelected(
@@ -399,6 +401,41 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         }
 
         // Handle line item updates
+        foreach ($selected_items as $line_item) {
+            if ($line_item == null) continue;
+
+            // Each item in its own transaction: an error or an aborted request leaves no half changed instalment
+            $transaction = new CRM_Core_Transaction(TRUE);
+            try {
+                if ($this->updateLineItem((int) $line_item, $filter_sync, $filter_harmonize)) {
+                    $results['updated']++;
+                }
+            } catch (\Throwable $e) {
+                $transaction->rollback();
+                $results['failed'][] = (int) $line_item;
+                $results['errors'][] = $e->getMessage();
+            } finally {
+                $transaction->commit();
+            }
+        }
+
+        CRM_Utils_JSON::output($results);
+    }
+
+    /**
+     * Update date, label and price of one line item, with the financial records and the contribution.
+     *
+     * @return bool TRUE if something was changed
+     * @throws CRM_Core_Exception with the message for the user; the caller rolls back
+     */
+    protected function updateLineItem(int $line_item, int $filter_sync, int $filter_harmonize): bool {
+        // Must stay the first query: a second request for the same instalment waits here and then reads
+        // the committed values, otherwise it would write an outdated total
+        CRM_Core_DAO::executeQuery(
+            'SELECT c.id FROM civicrm_contribution c INNER JOIN civicrm_line_item li ON li.contribution_id = c.id WHERE li.id = %1 FOR UPDATE',
+            [1 => [$line_item, 'Integer']]
+        );
+
         $contribution_table = CRM_Contribute_DAO_Contribution::getTableName();
         $line_item_table = CRM_Price_DAO_LineItem::getTableName();
         $financial_item_table = CRM_Financial_DAO_FinancialItem::getTableName();
@@ -411,184 +448,173 @@ class CRM_Itemmanager_Page_ItemMaintenanceStub extends CRM_Core_Page {
         $update_lineitem_query = "UPDATE " . $line_item_table . " SET unit_price = %1, line_total = %2, tax_amount = %3 WHERE id = %4";
         $update_financial_transaktion_query = "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2";
 
-        foreach ($selected_items as $line_item) {
-            if ($line_item == null) continue;
+        $update_contribution = FALSE;
+        $update_label = FALSE;
+        $update_price = FALSE;
 
-            $update_contribution = FALSE;
-            $update_label = FALSE;
-            $update_price = FALSE;
+        try {
+            $lineitemInfo = \Civi\Api4\LineItem::get(FALSE)
+                ->addWhere('id', '=', (int) $line_item)
+                ->execute()->single();
+            $priceFieldValueInfo = \Civi\Api4\PriceFieldValue::get(FALSE)
+                ->addWhere('id', '=', (int) $lineitemInfo['price_field_value_id'])
+                ->execute()->single();
+            $contributionInfo = \Civi\Api4\Contribution::get(FALSE)
+                ->addWhere('id', '=', (int) $lineitemInfo['contribution_id'])
+                ->execute()->single();
+        } catch (\CRM_Core_Exception $e) {
+            throw new CRM_Core_Exception(E::ts('Could not load data for line item %1', [1 => $line_item]));
+        }
 
+        $line_timestamp = date_create($contributionInfo['receive_date']);
+        $line_date = $line_timestamp->format('Y-m-d H:i:s');
+
+        $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
+        $valid = $manager_item->get('price_field_value_id', (int) $lineitemInfo['price_field_value_id']);
+
+        $period_item = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
+        $valid = $period_item->get('id', $manager_item->itemmanager_periods_id);
+
+        $periods = (int) $period_item->periods;
+        if ($manager_item->enable_period_exception)
+            $periods = $manager_item->exception_periods;
+        if (!$valid or $periods == 0 or $period_item->reverse) $periods = 1;
+
+        $change_timestamp = $period_item->period_start_on;
+        if (!$valid) $change_timestamp = $contributionInfo['receive_date'];
+
+        $raw_date = date_create($change_timestamp);
+        $new_date = new DateTime($line_timestamp->format('Y-m') . $raw_date->format('-d'));
+        $new_date->setTime(0, 0);
+        $changed_date = $new_date->format('Y-m-d H:i:s');
+
+        $change_unit_price = $priceFieldValueInfo['amount'] / $periods;
+        $tax = 0.0;
+        if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType((int) $priceFieldValueInfo['financial_type_id']))
+            $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType((int) $priceFieldValueInfo['financial_type_id']);
+        $changed_total = $lineitemInfo['qty'] * $change_unit_price;
+        $changed_tax = $lineitemInfo['qty'] * $change_unit_price * $tax / 100.0;
+
+        // Update date
+        if ($line_date != $changed_date && $filter_harmonize == 1) {
+            $update_contribution = TRUE;
             try {
-                $lineitemInfo = \Civi\Api4\LineItem::get(FALSE)
-                    ->addWhere('id', '=', (int) $line_item)
-                    ->execute()->single();
-                $priceFieldValueInfo = \Civi\Api4\PriceFieldValue::get(FALSE)
-                    ->addWhere('id', '=', (int) $lineitemInfo['price_field_value_id'])
-                    ->execute()->single();
-                $contributionInfo = \Civi\Api4\Contribution::get(FALSE)
-                    ->addWhere('id', '=', (int) $lineitemInfo['contribution_id'])
-                    ->execute()->single();
-            } catch (\CRM_Core_Exception $e) {
-                $results['errors'][] = E::ts('Could not load data for line item %1', [1 => $line_item]);
-                continue;
-            }
-
-            $line_timestamp = date_create($contributionInfo['receive_date']);
-            $line_date = $line_timestamp->format('Y-m-d H:i:s');
-
-            $manager_item = new CRM_Itemmanager_BAO_ItemmanagerSettings();
-            $valid = $manager_item->get('price_field_value_id', (int) $lineitemInfo['price_field_value_id']);
-
-            $period_item = new CRM_Itemmanager_BAO_ItemmanagerPeriods();
-            $valid = $period_item->get('id', $manager_item->itemmanager_periods_id);
-
-            $periods = (int) $period_item->periods;
-            if ($manager_item->enable_period_exception)
-                $periods = $manager_item->exception_periods;
-            if (!$valid or $periods == 0 or $period_item->reverse) $periods = 1;
-
-            $change_timestamp = $period_item->period_start_on;
-            if (!$valid) $change_timestamp = $contributionInfo['receive_date'];
-
-            $raw_date = date_create($change_timestamp);
-            $new_date = new DateTime($line_timestamp->format('Y-m') . $raw_date->format('-d'));
-            $new_date->setTime(0, 0);
-            $changed_date = $new_date->format('Y-m-d H:i:s');
-
-            $change_unit_price = $priceFieldValueInfo['amount'] / $periods;
-            $tax = 0.0;
-            if (CRM_Itemmanager_Util::isTaxEnabledInFinancialType((int) $priceFieldValueInfo['financial_type_id']))
-                $tax = CRM_Itemmanager_Util::getTaxRateInFinancialType((int) $priceFieldValueInfo['financial_type_id']);
-            $changed_total = $lineitemInfo['qty'] * $change_unit_price;
-            $changed_tax = $lineitemInfo['qty'] * $change_unit_price * $tax / 100.0;
-
-            // Update date
-            if ($line_date != $changed_date && $filter_harmonize == 1) {
-                $update_contribution = TRUE;
-                try {
-                    CRM_Core_DAO::executeUnbufferedQuery(
-                        CRM_Core_DAO::composeQuery($update_date_query, [
-                            1 => [$changed_date, 'String'],
-                            2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
-                        ])
-                    );
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating contribution date for %1', [1 => $line_item]);
-                }
-            }
-
-            // Update label
-            if ($lineitemInfo['label'] != $priceFieldValueInfo['label']) {
-                $update_label = TRUE;
-                try {
-                    CRM_Core_DAO::executeUnbufferedQuery(
-                        CRM_Core_DAO::composeQuery($update_label_query, [
-                            1 => [$priceFieldValueInfo['label'], 'String'],
-                            2 => [(int) $line_item, 'Integer'],
-                        ])
-                    );
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating label for %1', [1 => $line_item]);
-                }
-            }
-
-            // Update price
-            if (!CRM_Itemmanager_Util::moneyEquals($lineitemInfo['unit_price'], $change_unit_price) && $filter_sync == 1) {
-                $update_price = TRUE;
-
-                try {
-                    CRM_Core_DAO::executeUnbufferedQuery(
-                        CRM_Core_DAO::composeQuery($update_lineitem_query, [
-                            1 => [$change_unit_price, 'Float'],
-                            2 => [$changed_total, 'Float'],
-                            3 => [$changed_tax, 'Float'],
-                            4 => [(int) $line_item, 'Integer'],
-                        ])
-                    );
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating line item %1', [1 => $line_item]);
-                    continue;
-                }
-
-                // Update financial records
-                $financeitems = CRM_Itemmanager_Util::getFinancialFullRecordsByLineItemId((int) $line_item);
-                if ($financeitems['is_error']) {
-                    $results['errors'][] = E::ts('Error retrieving financial info for %1', [1 => $line_item]);
-                    continue;
-                }
-
-                foreach ($financeitems['values'] as $financeitem) {
-                    try {
-                        $amount = $financeitem['accountinfo']['is_tax'] ? $changed_tax : $changed_total;
-
-                        CRM_Core_DAO::executeUnbufferedQuery(
-                            CRM_Core_DAO::composeQuery($update_financial_item, [
-                                1 => [$amount, 'Float'],
-                                2 => [(int) $financeitem['financeitem']['id'], 'Integer'],
-                            ])
-                        );
-
-                        $transaction = CRM_Itemmanager_Util::getFinancialEntityTrxnByFinancialItemId(
-                            (int) $financeitem['financeitem']['id']
-                        );
-                        CRM_Core_DAO::executeUnbufferedQuery(
-                            CRM_Core_DAO::composeQuery($update_financial_transaktion_query, [
-                                1 => [$amount, 'Float'],
-                                2 => [(int) $transaction['id'], 'Integer'],
-                            ])
-                        );
-                    } catch (\Exception $e) {
-                        $results['errors'][] = E::ts('Error updating financial item %1', [
-                            1 => $financeitem['financeitem']['id'],
-                        ]);
-                    }
-                }
-
-                // Update contribution totals
-                $tax_total = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID(
-                    (int) $lineitemInfo['contribution_id']
+                CRM_Core_DAO::executeUnbufferedQuery(
+                    CRM_Core_DAO::composeQuery($update_date_query, [
+                        1 => [$changed_date, 'String'],
+                        2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
+                    ])
                 );
-                $total = CRM_Itemmanager_Util::getAmountTotalFromContributionID(
-                    (int) $lineitemInfo['contribution_id']
-                );
-
-                if (isset($contributionInfo['contribution_recur_id'])) {
-                    \Civi\Api4\ContributionRecur::update(FALSE)
-                        ->addWhere('id', '=', (int) $contributionInfo['contribution_recur_id'])
-                        ->addValue('amount', round((float) $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
-                        ->execute();
-                }
-
-                try {
-                    CRM_Core_DAO::executeUnbufferedQuery(
-                        CRM_Core_DAO::composeQuery($update_contribution_query, [
-                            1 => [$tax_total + $total, 'Float'],
-                            2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
-                        ])
-                    );
-
-                    $transaction = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId(
-                        (int) $lineitemInfo['contribution_id']
-                    );
-                    CRM_Core_DAO::executeUnbufferedQuery(
-                        CRM_Core_DAO::composeQuery($update_financial_transaktion_query, [
-                            1 => [$tax_total + $total, 'Float'],
-                            2 => [(int) $transaction['id'], 'Integer'],
-                        ])
-                    );
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating contribution %1', [
-                        1 => $lineitemInfo['contribution_id'],
-                    ]);
-                }
-            }
-
-            if ($update_label || $update_contribution || $update_price) {
-                $results['updated']++;
+            } catch (\Exception $e) {
+                throw new CRM_Core_Exception(E::ts('Error updating contribution date for %1', [1 => $line_item]));
             }
         }
 
-        CRM_Utils_JSON::output($results);
+        // Update label
+        if ($lineitemInfo['label'] != $priceFieldValueInfo['label']) {
+            $update_label = TRUE;
+            try {
+                CRM_Core_DAO::executeUnbufferedQuery(
+                    CRM_Core_DAO::composeQuery($update_label_query, [
+                        1 => [$priceFieldValueInfo['label'], 'String'],
+                        2 => [(int) $line_item, 'Integer'],
+                    ])
+                );
+            } catch (\Exception $e) {
+                throw new CRM_Core_Exception(E::ts('Error updating label for %1', [1 => $line_item]));
+            }
+        }
+
+        // Update price
+        if (!CRM_Itemmanager_Util::moneyEquals($lineitemInfo['unit_price'], $change_unit_price) && $filter_sync == 1) {
+            $update_price = TRUE;
+
+            try {
+                CRM_Core_DAO::executeUnbufferedQuery(
+                    CRM_Core_DAO::composeQuery($update_lineitem_query, [
+                        1 => [$change_unit_price, 'Float'],
+                        2 => [$changed_total, 'Float'],
+                        3 => [$changed_tax, 'Float'],
+                        4 => [(int) $line_item, 'Integer'],
+                    ])
+                );
+            } catch (\Exception $e) {
+                throw new CRM_Core_Exception(E::ts('Error updating line item %1', [1 => $line_item]));
+            }
+
+            // Update financial records
+            $financeitems = CRM_Itemmanager_Util::getFinancialFullRecordsByLineItemId((int) $line_item);
+            if ($financeitems['is_error']) {
+                throw new CRM_Core_Exception(E::ts('Error retrieving financial info for %1', [1 => $line_item]));
+            }
+
+            foreach ($financeitems['values'] as $financeitem) {
+                try {
+                    $amount = $financeitem['accountinfo']['is_tax'] ? $changed_tax : $changed_total;
+
+                    CRM_Core_DAO::executeUnbufferedQuery(
+                        CRM_Core_DAO::composeQuery($update_financial_item, [
+                            1 => [$amount, 'Float'],
+                            2 => [(int) $financeitem['financeitem']['id'], 'Integer'],
+                        ])
+                    );
+
+                    $transaction = CRM_Itemmanager_Util::getFinancialEntityTrxnByFinancialItemId(
+                        (int) $financeitem['financeitem']['id']
+                    );
+                    CRM_Core_DAO::executeUnbufferedQuery(
+                        CRM_Core_DAO::composeQuery($update_financial_transaktion_query, [
+                            1 => [$amount, 'Float'],
+                            2 => [(int) ($transaction['id'] ?? 0), 'Integer'],
+                        ])
+                    );
+                } catch (\Exception $e) {
+                    throw new CRM_Core_Exception(E::ts('Error updating financial item %1', [
+                        1 => $financeitem['financeitem']['id'],
+                    ]));
+                }
+            }
+
+            // Update contribution totals
+            $tax_total = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID(
+                (int) $lineitemInfo['contribution_id']
+            );
+            $total = CRM_Itemmanager_Util::getAmountTotalFromContributionID(
+                (int) $lineitemInfo['contribution_id']
+            );
+
+            if (isset($contributionInfo['contribution_recur_id'])) {
+                \Civi\Api4\ContributionRecur::update(FALSE)
+                    ->addWhere('id', '=', (int) $contributionInfo['contribution_recur_id'])
+                    ->addValue('amount', round((float) $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
+                    ->execute();
+            }
+
+            try {
+                CRM_Core_DAO::executeUnbufferedQuery(
+                    CRM_Core_DAO::composeQuery($update_contribution_query, [
+                        1 => [$tax_total + $total, 'Float'],
+                        2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
+                    ])
+                );
+
+                $transaction = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId(
+                    (int) $lineitemInfo['contribution_id']
+                );
+                CRM_Core_DAO::executeUnbufferedQuery(
+                    CRM_Core_DAO::composeQuery($update_financial_transaktion_query, [
+                        1 => [$tax_total + $total, 'Float'],
+                        2 => [(int) ($transaction['id'] ?? 0), 'Integer'],
+                    ])
+                );
+            } catch (\Exception $e) {
+                throw new CRM_Core_Exception(E::ts('Error updating contribution %1', [
+                    1 => $lineitemInfo['contribution_id'],
+                ]));
+            }
+        }
+
+        return $update_label || $update_contribution || $update_price;
     }
 
     protected function getContactTags($contact_id) {

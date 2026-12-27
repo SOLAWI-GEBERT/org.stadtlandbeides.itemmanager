@@ -405,6 +405,62 @@ class CRM_Itemmanager_Test_ItemMaintenanceStubTest extends CRM_Itemmanager_Test_
     $this->assertSame($expectedLabel, $updatedLi['label']);
   }
 
+  /**
+   * An item that can not be changed is reported and does not stop the rest of the block.
+   */
+  public function testHandleUpdateReportsFailedItemAndContinues(): void {
+    $fixture = $this->buildAnalysisFixture();
+    $lineId = (int) $fixture['line_item_id'];
+    civicrm_api3('LineItem', 'create', ['id' => $lineId, 'label' => 'Wrong Label For Test']);
+
+    $selection = ['filter_sync' => 0, 'filter_harmonize' => 0, 'viewlist' => [99999999, $lineId], 'deletelist' => []];
+    $answer = $this->simulateJsonPost(new CRM_Itemmanager_Page_ItemMaintenanceStub(), $selection);
+
+    $this->assertSame([99999999], $answer['failed']);
+    $this->assertCount(1, $answer['errors']);
+    $this->assertSame(1, $answer['updated']);
+
+    // the same block again (e.g. after a lost answer) finds nothing left to change
+    $answer = $this->simulateJsonPost(new CRM_Itemmanager_Page_ItemMaintenanceStub(), $selection);
+    $this->assertSame(0, $answer['updated']);
+  }
+
+  /**
+   * An error in the middle of an item leaves it as it was: no price without the matching contribution total.
+   */
+  public function testHandleUpdateRollsBackAnItemWithAnError(): void {
+    $fixture = $this->buildAnalysisFixture();
+    $lineId = (int) $fixture['line_item_id'];
+    $state = fn() => CRM_Core_DAO::executeQuery(
+      'SELECT li.label, li.unit_price, li.line_total, li.tax_amount, c.total_amount, c.receive_date
+       FROM civicrm_line_item li JOIN civicrm_contribution c ON c.id = li.contribution_id WHERE li.id = %1',
+      [1 => [$lineId, 'Integer']]
+    )->fetchAll();
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_line_item SET label = 'Wrong Label For Test', unit_price = unit_price + 7 WHERE id = %1",
+      [1 => [$lineId, 'Integer']]);
+    $before = $state();
+    $selection = ['filter_sync' => 1, 'filter_harmonize' => 1, 'viewlist' => [$lineId], 'deletelist' => []];
+
+    $breaking = new class extends CRM_Itemmanager_Page_ItemMaintenanceStub {
+
+      protected function updateLineItem(int $line_item, int $filter_sync, int $filter_harmonize): bool {
+        parent::updateLineItem($line_item, $filter_sync, $filter_harmonize);
+        throw new CRM_Core_Exception('broken');
+      }
+
+    };
+    $answer = $this->simulateJsonPost($breaking, $selection);
+    $this->assertSame([$lineId], $answer['failed']);
+    $this->assertSame(['broken'], $answer['errors']);
+    $this->assertSame(0, $answer['updated']);
+    $this->assertSame($before, $state());
+
+    $answer = $this->simulateJsonPost(new CRM_Itemmanager_Page_ItemMaintenanceStub(), $selection);
+    $this->assertSame([], $answer['errors']);
+    $this->assertSame(1, $answer['updated']);
+    $this->assertNotSame($before, $state());
+  }
+
   // ---------------------------------------------------------------
   // Private helpers
   // ---------------------------------------------------------------
@@ -529,85 +585,20 @@ class CRM_Itemmanager_Test_ItemMaintenanceStubTest extends CRM_Itemmanager_Test_
   }
 
   /**
-   * Simulate a JSON POST to handleUpdate via reflection.
+   * Apply a selection as the page sends it and return the JSON answer.
    */
-  private function simulateJsonPost(CRM_Itemmanager_Page_ItemMaintenanceStub $stub, array $data): void {
-    $tmpFile = tempnam(sys_get_temp_dir(), 'maint_test_');
-    file_put_contents($tmpFile, json_encode($data));
-
-    // Use a stream wrapper override to simulate php://input.
-    // Since we can't override php://input, we call handleUpdate via reflection
-    // after patching the input.
-    $ref = new \ReflectionMethod($stub, 'handleUpdate');
-    $ref->setAccessible(TRUE);
-
-    // We need to mock the json input. Override via a subclass approach isn't practical,
-    // so we use a workaround: temporarily set $_POST and modify the method call.
-    // Actually, handleUpdate reads from php://input which we can't easily mock.
-    // Instead, let's test the effect through the full stack with $_SERVER override.
-
-    // For integration testing, we test the component methods individually.
-    // The label update test can call updateData-equivalent logic directly.
-    // Let's use direct SQL verification instead.
-
-    // Actually, let's just clean up and use a direct test approach.
-    unlink($tmpFile);
-
-    // For orphan deletion, use the deleteOrphanedPayment logic directly.
-    // For label update, verify through analyzeContact + direct SQL.
-
-    // Fall back to testing via the existing methods.
-    $input = $data;
-
-    // Process orphan deletions directly.
-    foreach ($input['deletelist'] ?? [] as $payId) {
-      $payId = (int) $payId;
-      if ($payId <= 0) continue;
-
-      $payment = CRM_Core_DAO::executeQuery(
-        "SELECT id, contribution_id FROM civicrm_membership_payment WHERE id = %1",
-        [1 => [$payId, 'Integer']]
-      );
-      if (!$payment->fetch()) continue;
-
-      $contribCount = \Civi\Api4\Contribution::get(FALSE)
-        ->addWhere('id', '=', (int) $payment->contribution_id)
-        ->selectRowCount()
-        ->execute()
-        ->countMatched();
-      if ($contribCount > 0) continue;
-
-      CRM_Core_DAO::executeQuery(
-        "DELETE FROM civicrm_membership_payment WHERE id = %1",
-        [1 => [$payId, 'Integer']]
-      );
+  private function simulateJsonPost(CRM_Itemmanager_Page_ItemMaintenanceStub $stub, array $data): array {
+    ob_start();
+    try {
+      $this->invokePrivateMethod($stub, 'handleUpdate', [$data]);
     }
-
-    // Process line item label updates directly.
-    foreach ($input['viewlist'] ?? [] as $lineItemId) {
-      $lineItemId = (int) $lineItemId;
-      if ($lineItemId <= 0) continue;
-
-      $lineitemInfo = \Civi\Api4\LineItem::get(FALSE)
-        ->addWhere('id', '=', $lineItemId)
-        ->execute()->first();
-      if (!$lineitemInfo) continue;
-
-      $pfvInfo = \Civi\Api4\PriceFieldValue::get(FALSE)
-        ->addWhere('id', '=', (int) $lineitemInfo['price_field_value_id'])
-        ->execute()->first();
-      if (!$pfvInfo) continue;
-
-      if ($lineitemInfo['label'] !== $pfvInfo['label']) {
-        CRM_Core_DAO::executeQuery(
-          "UPDATE civicrm_line_item SET label = %1 WHERE id = %2",
-          [
-            1 => [$pfvInfo['label'], 'String'],
-            2 => [$lineItemId, 'Integer'],
-          ]
-        );
-      }
+    catch (CRM_Core_Exception_PrematureExitException $e) {
+      return $e->errorData;
     }
+    finally {
+      ob_end_clean();
+    }
+    $this->fail('handleUpdate should answer with JSON');
   }
 
   private function invokePrivateMethod(object $object, string $method, array $args = []) {

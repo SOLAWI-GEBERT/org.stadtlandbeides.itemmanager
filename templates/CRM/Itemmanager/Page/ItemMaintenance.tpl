@@ -10,6 +10,9 @@
             color: #999;
             font-style: italic;
         }
+        .done-row {
+            opacity: 0.45;
+        }
         .orphan-error {
             color: #c00;
             font-weight: bold;
@@ -70,14 +73,14 @@
             overflow: hidden;
             margin-bottom: 10px;
         }
-        #itemmanager-progress-bar {
+        #itemmanager-progress-bar, #itemmanager-update-progress-bar {
             width: 0%;
             height: 100%;
             background: #4CAF50;
             border-radius: 4px;
             transition: width 0.3s ease;
         }
-        #itemmanager-progress-label {
+        #itemmanager-progress-label, #itemmanager-update-progress-label {
             color: #666;
             font-size: 0.9em;
         }
@@ -246,6 +249,13 @@
             <tbody id="itemmanager-results-body">
             </tbody>
         </table>
+
+        <div id="itemmanager-update-progress-area" style="display:none; margin-top: 10px;">
+            <div class="itemmanager-progress-container">
+                <div id="itemmanager-update-progress-bar"></div>
+            </div>
+            <div id="itemmanager-update-progress-label"></div>
+        </div>
 
         <div class="action-group" style="margin-top: 10px;">
             <button id="itemmanager-update-btn" class="crm-button crm-form-submit" style="display:none;">

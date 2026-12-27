@@ -1,17 +1,39 @@
 CRM.$(function($) {
+    var ts = CRM.ts('org.stadtlandbeides.itemmanager');
     var analyzeUrl = $('#itemmanager-analyze-url').val();
     // Set when the page runs for a single contact ("Update Items" on the contact's dashboard)
     var contactId = parseInt($('#itemmanager-contact-id').val(), 10) || 0;
     var allItems = [];
     var batchSize = 10;
+    // Items applied per request; creating an instalment takes longer and counts more
+    var updateBlockSize = 50;
+    var createWeight = 5;
+    var updating = false;
+    // Filters of the last analysis; applying uses the same ones, so that exactly the shown changes are made
+    var filters = {};
+    // Elements of this page: in a popup the script is loaded again each time, and a run that is still
+    // active after closing the popup must not touch the new one
+    var $startBtn = $('#itemmanager-start-analysis');
+    var $updateBtn = $('#itemmanager-update-btn');
+    var $selectAll = $('#select_all');
+    var $resultsBody = $('#itemmanager-results-body');
+    var $updateArea = $('#itemmanager-update-progress-area');
+    var $updateBar = $('#itemmanager-update-progress-bar');
+    var $updateLabel = $('#itemmanager-update-progress-label');
+
+    function isOpen() {
+        return document.contains($startBtn[0]);
+    }
 
     $('#itemmanager-start-analysis').on('click', function(e) {
         e.preventDefault();
         allItems = [];
+        filters = getFilters();
         $('#itemmanager-results-area').hide();
         $('#itemmanager-stats-area').hide();
+        $updateArea.hide();
         $('#itemmanager-progress-area').show();
-        $('#itemmanager-progress-bar').css('width', '0%');
+        $('#itemmanager-progress-bar').css({'width': '0%', 'background': ''});
         $('#itemmanager-progress-label').text(ts('Starting analysis...'));
         $('#itemmanager-start-analysis').prop('disabled', true);
 
@@ -57,7 +79,6 @@ CRM.$(function($) {
     }
 
     function runBatch(offset) {
-        var filters = getFilters();
         $.ajax({
             url: analyzeUrl,
             type: 'GET',
@@ -147,6 +168,7 @@ CRM.$(function($) {
     }
 
     function renderResults() {
+        $selectAll.prop('checked', false);
         if (allItems.length === 0) {
             $('#itemmanager-results-body').html(
                 '<tr><td colspan="' + (contactId ? 9 : 11) + '" class="help">' +
@@ -245,78 +267,161 @@ CRM.$(function($) {
     // Select all
     $('#select_all').on('change', function() {
         var checked = $(this).is(':checked');
-        $('input[name="viewlist[]"], input[name="deletelist[]"], input[name="createlist[]"]').prop('checked', checked);
+        $('input[name="viewlist[]"], input[name="deletelist[]"], input[name="createlist[]"]').not(':disabled').prop('checked', checked);
     });
 
     // Update button
     $('#itemmanager-update-btn').on('click', function(e) {
         e.preventDefault();
 
-        var viewlist = [];
-        var deletelist = [];
-        var createlist = [];
-        $('input[name="viewlist[]"]:checked').each(function() {
-            viewlist.push($(this).val());
-        });
-        $('input[name="deletelist[]"]:checked').each(function() {
-            deletelist.push($(this).val());
-        });
-        $('input[name="createlist[]"]:checked').each(function() {
-            createlist.push(JSON.parse($(this).val()));
-        });
-
-        if (viewlist.length === 0 && deletelist.length === 0 && createlist.length === 0) {
+        var $selected = $resultsBody.find(
+            'input[name="createlist[]"]:checked, input[name="deletelist[]"]:checked, input[name="viewlist[]"]:checked'
+        ).not(':disabled');
+        if ($selected.length === 0) {
             CRM.alert(ts('No items selected.'), ts('Info'), 'info');
             return;
         }
 
-        var filters = getFilters();
-        $(this).prop('disabled', true);
-        var $btn = $(this);
-
-        $.ajax({
-            url: analyzeUrl,
-            type: 'POST',
-            contentType: 'application/json',
-            dataType: 'json',
-            data: JSON.stringify({
-                mode: 'update',
-                filter_sync: filters.filter_sync,
-                filter_harmonize: filters.filter_harmonize,
-                viewlist: viewlist,
-                deletelist: deletelist,
-                createlist: createlist,
-                cid: contactId || undefined
-            })
-        })
-        .done(function(response) {
-            var msgs = [];
-            if (response.updated > 0)
-                msgs.push(ts('%1 item(s) updated.', {1: response.updated}));
-            if (response.deleted > 0)
-                msgs.push(ts('%1 orphan(s) deleted.', {1: response.deleted}));
-            if (response.created > 0)
-                msgs.push(ts('%1 instalment(s) created.', {1: response.created}));
-            if (response.errors && response.errors.length > 0)
-                msgs.push(ts('%1 error(s).', {1: response.errors.length}));
-
-            if (response.errors && response.errors.length > 0) {
-                CRM.alert(msgs.join(' ') + '<br/>' + response.errors.join('<br/>'), ts('Update'), 'warning');
-            } else {
-                CRM.alert(msgs.join(' '), ts('Success'), 'success');
-            }
-            $btn.prop('disabled', false);
-            // Single contact: show what is left right away (a full run over all contacts is too slow for that)
-            if (contactId) {
-                $('#select_all').prop('checked', false);
-                $('#itemmanager-start-analysis').trigger('click');
-            }
-        })
-        .fail(function(xhr) {
-            CRM.alert(failMessage(xhr), ts('Error'), 'error');
-            $btn.prop('disabled', false);
-        });
+        setUpdating(true);
+        applyBlocks(buildBlocks($selected), $selected.length);
     });
+
+    // Leaving the page would stop after the current block
+    $(window).on('beforeunload', function(e) {
+        if (updating) {
+            e.preventDefault();
+            return '';
+        }
+    });
+
+    function setUpdating(active) {
+        updating = active;
+        $updateBtn.add($startBtn).add($selectAll).prop('disabled', active);
+        $resultsBody.find('tr:not(.done-row) input').prop('disabled', active);
+    }
+
+    // Split the selection into requests: missing instalments first, then orphans, then line items
+    function buildBlocks($selected) {
+        var blocks = [];
+        var weight = updateBlockSize;
+        $.each(['createlist', 'deletelist', 'viewlist'], function(_, list) {
+            $selected.filter('[name="' + list + '[]"]').each(function() {
+                var itemWeight = list === 'createlist' ? createWeight : 1;
+                if (weight + itemWeight > updateBlockSize) {
+                    blocks.push({createlist: [], deletelist: [], viewlist: [], inputs: []});
+                    weight = 0;
+                }
+                var block = blocks[blocks.length - 1];
+                block[list].push(list === 'createlist' ? JSON.parse($(this).val()) : $(this).val());
+                block.inputs.push(this);
+                weight += itemWeight;
+            });
+        });
+        return blocks;
+    }
+
+    // Apply the blocks one after the other; stops at the first request that fails
+    function applyBlocks(blocks, total) {
+        var sum = {updated: 0, deleted: 0, created: 0, errors: []};
+        var processed = 0;
+        var done = 0; // without the rows that had an error
+
+        function showProgress() {
+            $updateBar.css({'width': Math.round(processed / total * 100) + '%', 'background': ''});
+            $updateLabel.text(ts('Applied %1 of %2 selected items...', {1: processed, 2: total}));
+        }
+
+        function next(index) {
+            if (index >= blocks.length) {
+                finished();
+                return;
+            }
+            var block = blocks[index];
+            $.ajax({
+                url: analyzeUrl,
+                type: 'POST',
+                contentType: 'application/json',
+                dataType: 'json',
+                data: JSON.stringify({
+                    mode: 'update',
+                    filter_sync: filters.filter_sync,
+                    filter_harmonize: filters.filter_harmonize,
+                    viewlist: block.viewlist,
+                    deletelist: block.deletelist,
+                    createlist: block.createlist,
+                    cid: contactId || undefined
+                })
+            })
+            .done(function(response) {
+                sum.updated += response.updated;
+                sum.deleted += response.deleted;
+                sum.created += response.created;
+                sum.errors = sum.errors.concat(response.errors);
+                processed += block.inputs.length;
+                done += markDone(block, response);
+                showProgress();
+                next(index + 1);
+            })
+            .fail(function(xhr) {
+                stopped(failMessage(xhr));
+            });
+        }
+
+        function finished() {
+            setUpdating(false);
+            $updateLabel.text(ts('Applied %1 of %2 selected items.', {1: processed, 2: total}));
+            if (sum.errors.length > 0) {
+                CRM.alert(summary(sum) + '<br/>' + sum.errors.join('<br/>'), ts('Update'), 'warning');
+            } else {
+                CRM.alert(summary(sum), ts('Success'), 'success');
+            }
+            // Single contact: show what is left right away (a full run over all contacts is too slow for that)
+            if (contactId && isOpen()) {
+                $startBtn.trigger('click');
+            }
+        }
+
+        function stopped(reason) {
+            setUpdating(false);
+            var state = ts('Stopped: %1 of %2 selected items are done.', {1: done, 2: total});
+            $updateBar.css('background', '#f44336');
+            $updateLabel.text(state);
+            CRM.alert(
+                [escHtml(reason), state, summary(sum),
+                    isOpen() ? ts('Finished rows are greyed out, the rest is still selected. Click "Update Items" again to continue with the rest.') : '']
+                    .concat(sum.errors).filter(Boolean).join('<br/>'),
+                ts('Error'), 'error', {expires: 0}
+            );
+        }
+
+        $updateArea.show();
+        showProgress();
+        next(0);
+    }
+
+    function summary(sum) {
+        var msgs = [];
+        if (sum.updated > 0)
+            msgs.push(ts('%1 item(s) updated.', {1: sum.updated}));
+        if (sum.deleted > 0)
+            msgs.push(ts('%1 orphan(s) deleted.', {1: sum.deleted}));
+        if (sum.created > 0)
+            msgs.push(ts('%1 instalment(s) created.', {1: sum.created}));
+        if (sum.errors.length > 0)
+            msgs.push(ts('%1 error(s).', {1: sum.errors.length}));
+        return msgs.join(' ');
+    }
+
+    // Finished rows can not be sent again; rows with an error stay selected. Returns the number of finished rows.
+    function markDone(block, response) {
+        var failed = $.map(response.failed, String);
+        var createFailed = response.errors.length > failed.length;
+        var finished = $.grep(block.inputs, function(input) {
+            return input.name === 'viewlist[]' ? $.inArray(input.value, failed) < 0 : !(input.name === 'createlist[]' && createFailed);
+        });
+        $(finished).prop({checked: false, disabled: true}).closest('tr').addClass('done-row');
+        return finished.length;
+    }
 
     function contactCells(item, withLink) {
         if (contactId) return '';
