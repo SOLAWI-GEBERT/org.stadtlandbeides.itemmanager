@@ -76,7 +76,8 @@ Laufzeit im Test: 76 Kontakte in 36 Sekunden, also etwa eine halbe Sekunde je Ko
 5. Den Betrag der SEPA-Mandate passt die Kasse von Hand an.
 
 **Wichtig:** Die Pflege bietet auch bezahlte Raten zum Ändern an. Mit „Ab Datum“ die bereits abgerechneten
-Monate ausschließen und bezahlte Raten nicht anhaken (siehe [Kapitel 10](10-bekannte-einschraenkungen.md)).
+Monate ausschließen, wenn sie so bleiben sollen. Eine bezahlte Rate mit neuem Betrag gilt danach als „Teilweise bezahlt“
+oder „Erstattung ausstehend“ ([Kapitel 5](05-posten.md#bezahlte-raten)).
 
 ## Posten aktualisieren
 
@@ -152,4 +153,8 @@ eines Plans gelöscht, fehlt die Vorlage, und die Lücke wird nicht erkannt.
 * Geändert werden nur angehakte Funde. Andere Mitglieder und andere Raten bleiben unverändert.
 * Mandate und SEPA-Zuwendungen werden nie geändert.
 * Nach dem Anwenden gilt je Position Gesamtbetrag = Menge × Einzelpreis und je Rate Betrag = Summe der Positionen.
+* Der Planbetrag des Zahlungsplans ist der Betrag seiner letzten nicht stornierten Rate. Wer nur frühere Raten ändert,
+  ändert ihn nicht. Ein Dauerauftrag mit SEPA-Mandat bleibt unverändert.
+* Bei bezahlten Raten bleibt die Zahlung, der Status folgt dem Betrag ([Kapitel 5](05-posten.md#bezahlte-raten)).
+* Buchungen werden nicht überschrieben; gebucht wird nur der Unterschied.
 * Die Mitgliedschaft (Status, Beginn, Ende) bleibt unverändert, außer beim Stornieren der letzten Position.

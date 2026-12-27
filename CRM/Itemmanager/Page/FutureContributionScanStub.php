@@ -674,24 +674,10 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         $results['deleted'] = CRM_Itemmanager_Util_OrphanedPayment::delete((array) $delete_list);
 
         // Handle line item updates
-        $contribution_table = CRM_Contribute_DAO_Contribution::getTableName();
-        $line_item_table = CRM_Price_DAO_LineItem::getTableName();
-        $financial_item_table = CRM_Financial_DAO_FinancialItem::getTableName();
-        $financial_transaktion_table = CRM_Financial_DAO_EntityFinancialTrxn::getTableName();
-
-        $update_date_query = "UPDATE " . $contribution_table . " SET receive_date = %1 WHERE id = %2";
-        $update_label_query = "UPDATE " . $line_item_table . " SET label = %1 WHERE id = %2";
-        $update_financial_item = "UPDATE " . $financial_item_table . " SET amount = %1 WHERE id = %2";
-        $update_contribution_query = "UPDATE " . $contribution_table . " SET total_amount = %1, net_amount = %1, tax_amount = %3 WHERE id = %2";
-        $update_lineitem_query = "UPDATE " . $line_item_table . " SET unit_price = %1, line_total = %2, tax_amount = %3 WHERE id = %4";
-        $update_financial_transaktion_query = "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2";
-
         foreach ($selected_items as $line_item) {
             if ($line_item == null) continue;
 
             $update_contribution = FALSE;
-            $update_label = FALSE;
-            $update_price = FALSE;
 
             try {
                 $lineitemInfo = \Civi\Api4\LineItem::get(FALSE)
@@ -715,7 +701,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             if ($line_date != $target['date'] && $filter_harmonize == 1) {
                 $update_contribution = TRUE;
                 try {
-                    CRM_Core_DAO::executeQuery($update_date_query, [
+                    CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET receive_date = %1 WHERE id = %2', [
                         1 => [$target['date'], 'String'],
                         2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
                     ]);
@@ -724,107 +710,20 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 }
             }
 
-            // Update label
-            if ($lineitemInfo['label'] != $target['label']) {
-                $update_label = TRUE;
-                try {
-                    CRM_Core_DAO::executeQuery($update_label_query, [
-                        1 => [$target['label'], 'String'],
-                        2 => [(int) $line_item, 'Integer'],
-                    ]);
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating label for %1', [1 => $line_item]);
-                }
-            }
-
-            // Update price
+            // Update label and price
+            $values = ['label' => $target['label']];
             $price_in_qty_row = !empty($input['filter_composition']) && $this->hasQtyRow($lineitemInfo['qty'], $ref);
             if ($target['price_differs'] && $filter_sync == 1 && !$price_in_qty_row) {
-                $update_price = TRUE;
-
-                try {
-                    CRM_Core_DAO::executeQuery($update_lineitem_query, [
-                        1 => [CRM_Itemmanager_Util::toMachineMoney($target['unit_price']), 'Money'],
-                        2 => [CRM_Itemmanager_Util::toMachineMoney($target['line_total']), 'Money'],
-                        3 => [CRM_Itemmanager_Util::toMachineMoney($target['tax_amount']), 'Money'],
-                        4 => [(int) $line_item, 'Integer'],
-                    ]);
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating line item %1', [1 => $line_item]);
-                    continue;
-                }
-
-                // Update financial records
-                $financeitems = CRM_Itemmanager_Util::getFinancialFullRecordsByLineItemId((int) $line_item);
-                if ($financeitems['is_error']) {
-                    $results['errors'][] = E::ts('Error retrieving financial info for %1', [1 => $line_item]);
-                    continue;
-                }
-
-                foreach ($financeitems['values'] as $financeitem) {
-                    try {
-                        $amount = $financeitem['accountinfo']['is_tax'] ? $target['tax_amount'] : $target['line_total'];
-
-                        CRM_Core_DAO::executeQuery($update_financial_item, [
-                            1 => [CRM_Itemmanager_Util::toMachineMoney($amount), 'Money'],
-                            2 => [(int) $financeitem['financeitem']['id'], 'Integer'],
-                        ]);
-
-                        $transaction = CRM_Itemmanager_Util::getFinancialEntityTrxnByFinancialItemId(
-                            (int) $financeitem['financeitem']['id']
-                        );
-                        if (!empty($transaction['id'])) {
-                            CRM_Core_DAO::executeQuery($update_financial_transaktion_query, [
-                                1 => [CRM_Itemmanager_Util::toMachineMoney($amount), 'Money'],
-                                2 => [(int) $transaction['id'], 'Integer'],
-                            ]);
-                        }
-                    } catch (\Exception $e) {
-                        $results['errors'][] = E::ts('Error updating financial item %1', [
-                            1 => $financeitem['financeitem']['id'],
-                        ]);
-                    }
-                }
-
-                // Update contribution totals
-                $tax_total = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID(
-                    (int) $lineitemInfo['contribution_id']
-                );
-                $total = CRM_Itemmanager_Util::getAmountTotalFromContributionID(
-                    (int) $lineitemInfo['contribution_id']
-                );
-
-                if (isset($contributionInfo['contribution_recur_id'])) {
-                    \Civi\Api4\ContributionRecur::update(FALSE)
-                        ->addWhere('id', '=', (int) $contributionInfo['contribution_recur_id'])
-                        ->addValue('amount', round($tax_total + $total, 2)) // recur amount has 2 decimals; 4-decimal totals make core fail (H40)
-                        ->execute();
-                }
-
-                try {
-                    CRM_Core_DAO::executeQuery($update_contribution_query, [
-                        1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'],
-                        2 => [(int) $lineitemInfo['contribution_id'], 'Integer'],
-                        3 => [CRM_Itemmanager_Util::toMachineMoney($tax_total), 'Money'],
-                    ]);
-
-                    $transaction = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId(
-                        (int) $lineitemInfo['contribution_id']
-                    );
-                    if (!empty($transaction['id'])) {
-                        CRM_Core_DAO::executeQuery($update_financial_transaktion_query, [
-                            1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'],
-                            2 => [(int) $transaction['id'], 'Integer'],
-                        ]);
-                    }
-                } catch (\Exception $e) {
-                    $results['errors'][] = E::ts('Error updating contribution %1', [
-                        1 => $lineitemInfo['contribution_id'],
-                    ]);
-                }
+                $values['unit_price'] = $target['unit_price'];
+            }
+            $update_line_item = FALSE;
+            try {
+                $update_line_item = CRM_Itemmanager_Service_LineItemChange::apply((int) $line_item, $values);
+            } catch (\Exception $e) {
+                $results['errors'][] = E::ts('Error updating line item %1', [1 => $line_item]) . ': ' . $e->getMessage();
             }
 
-            if ($update_label || $update_contribution || $update_price) {
+            if ($update_line_item || $update_contribution) {
                 $results['updated']++;
             }
         }
@@ -933,8 +832,6 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 $ref = $filter_sync == 1 ? $this->findReference($referenceItems, $contribId, (int) ($previousLineItem['price_field_value_id'] ?? 0)) : NULL;
                 $values = $this->computeLineValues($targetQty, $ref['unit_price'] ?? $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
                 $unitPrice = (float) $values['unit_price'];
-                $lineTotal = (float) $values['line_total'];
-                $taxAmount = (float) $values['tax_amount'];
 
                 if ($targetQty === 0.0) {
                     // Qty=0 → follow LineItemCancel::postProcess() pattern
@@ -980,58 +877,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                         $previousLineItem
                     );
                 } else {
-                    // Normal qty sync: update line item and financial records
-                    CRM_Core_DAO::executeQuery(
-                        "UPDATE " . $line_item_table . " SET qty = %1, unit_price = %2, line_total = %3, tax_amount = %4 WHERE id = %5",
-                        [
-                            1 => [$targetQty, 'Float'],
-                            2 => [CRM_Itemmanager_Util::toMachineMoney($unitPrice), 'Money'],
-                            3 => [CRM_Itemmanager_Util::toMachineMoney($lineTotal), 'Money'],
-                            4 => [CRM_Itemmanager_Util::toMachineMoney($taxAmount), 'Money'],
-                            5 => [$lineId, 'Integer'],
-                        ]
-                    );
-
-                    // Update financial records
-                    $financeitems = CRM_Itemmanager_Util::getFinancialFullRecordsByLineItemId($lineId);
-                    if (!$financeitems['is_error']) {
-                        foreach ($financeitems['values'] as $financeitem) {
-                            $amount = $financeitem['accountinfo']['is_tax'] ? $taxAmount : $lineTotal;
-                            CRM_Core_DAO::executeQuery(
-                                "UPDATE " . $financial_item_table . " SET amount = %1 WHERE id = %2",
-                                [1 => [CRM_Itemmanager_Util::toMachineMoney($amount), 'Money'], 2 => [(int) $financeitem['financeitem']['id'], 'Integer']]
-                            );
-                            $trxn = CRM_Itemmanager_Util::getFinancialEntityTrxnByFinancialItemId(
-                                (int) $financeitem['financeitem']['id']
-                            );
-                            if (!empty($trxn['id'])) {
-                                CRM_Core_DAO::executeQuery(
-                                    "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2",
-                                    [1 => [CRM_Itemmanager_Util::toMachineMoney($amount), 'Money'], 2 => [(int) $trxn['id'], 'Integer']]
-                                );
-                            }
-                        }
-                    }
-
-                    // Update contribution totals
-                    $tax_total = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                    $total = CRM_Itemmanager_Util::getAmountTotalFromContributionID($contribId);
-                    CRM_Core_DAO::executeQuery(
-                        "UPDATE " . $contribution_table . " SET total_amount = %1, net_amount = %1, tax_amount = %3 WHERE id = %2",
-                        [
-                            1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'],
-                            2 => [$contribId, 'Integer'],
-                            3 => [CRM_Itemmanager_Util::toMachineMoney($tax_total), 'Money'],
-                        ]
-                    );
-
-                    $transaction = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId($contribId);
-                    if (!empty($transaction['id'])) {
-                        CRM_Core_DAO::executeQuery(
-                            "UPDATE " . $financial_transaktion_table . " SET amount = %1 WHERE id = %2",
-                            [1 => [CRM_Itemmanager_Util::toMachineMoney($tax_total + $total), 'Money'], 2 => [(int) $transaction['id'], 'Integer']]
-                        );
-                    }
+                    CRM_Itemmanager_Service_LineItemChange::apply($lineId, ['qty' => $targetQty, 'unit_price' => $unitPrice]);
                 }
 
                 $results['synced']++;

@@ -527,9 +527,15 @@ class CRM_Itemmanager_Service_SepaLink {
             CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET trxn_id = NULL WHERE id = %1", $params);
         }
 
-        if (in_array($rate['status'], ['Completed', 'Partially paid'], TRUE) && round($paid, 2) < round($rate['total'], 2)) {
-            $statusId = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id',
-                $paid > 0 ? 'Partially paid' : 'Pending');
+        $status = $rate['status'];
+        if (in_array($status, ['Completed', 'Partially paid', 'Pending refund'], TRUE) && round($paid, 2) < round($rate['total'], 2)) {
+            $status = $paid > 0 ? 'Partially paid' : 'Pending';
+        }
+        elseif ($status === 'Pending refund' && round($paid, 2) == round($rate['total'], 2)) {
+            $status = 'Completed';
+        }
+        if ($status !== $rate['status']) {
+            $statusId = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $status);
             CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET contribution_status_id = %2 WHERE id = %1",
                 $params + [2 => [$statusId, 'Integer']]);
         }

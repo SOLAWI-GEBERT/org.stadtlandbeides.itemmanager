@@ -20,10 +20,8 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 | Einschränkung | Umgang |
 |---|---|
 | Sondervereinbarungen: Pflege und „Posten aktualisieren“ schlagen den Preis des Preissets vor (H49; der Zukunftsscan nicht) | Diese Raten nicht anhaken |
-| Auch bezahlte und an die Bank gegebene Raten werden als Fund angeboten und beim Anwenden geändert; das ist gewollt (P-3, D-5, K-2) | Mit „Ab Datum“ die abgerechneten Monate ausschließen; bezahlte Raten nicht anhaken |
-| Bei einer bezahlten Rate wird dabei auch die Zahlungsbuchung auf den neuen Betrag umgeschrieben (H3, P-9) | wie oben |
+| Auch bezahlte und an die Bank gegebene Raten werden als Fund angeboten und beim Anwenden geändert; das ist gewollt (P-3, D-5, K-2). Der Status bezahlter Raten folgt dem neuen Betrag | Mit „Ab Datum“ die abgerechneten Monate ausschließen; bezahlte Raten nicht anhaken |
 | Die Vorlagepositionen des Zahlungsplans in Membership Extras folgen einer Preisänderung nicht (H8; P-10, K-4b) | ohne Wirkung auf die Raten; die Anzeige im Reiter „Zahlungsplan“ von Membership Extras zeigt den alten Preis |
-| Hat eine Position nach einer früheren Bearbeitung mehrere Buchungszeilen, setzt der Preisabgleich jede davon auf den vollen Betrag (H23, P-11) | Buchungen solcher Raten prüfen |
 | Die Pflege prüft auch Kontakte im Papierkorb (H30) | Funde solcher Kontakte nicht anhaken |
 
 ## Einstellungen

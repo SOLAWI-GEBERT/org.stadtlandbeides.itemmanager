@@ -80,6 +80,7 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
     $cancelled = self::contributionStatus('Cancelled');
     $reversed = self::reversedStatuses();
     $open = self::openStatuses();
+    $pendingRefund = self::contributionStatus('Pending refund');
     $overdue = (int) self::DAYS_OVERDUE;
     $groupDays = (int) self::DAYS_GROUP;
     $hasSepa = self::tableExists('civicrm_sdd_mandate') && self::tableExists('civicrm_sdd_txgroup');
@@ -323,7 +324,7 @@ class CRM_Itemmanager_Util_ConsistencyCheck {
         $mandateJoin
         WHERE r.contribution_status_id IN ($pending, $inProgress) AND r.is_test = 0 $noMandate
           AND NOT EXISTS (SELECT 1 FROM civicrm_contribution c
-            WHERE c.contribution_recur_id = r.id AND c.contribution_status_id IN ($open))",
+            WHERE c.contribution_recur_id = r.id AND c.contribution_status_id IN ($open, $pendingRefund))",
       'select' => 'r.contact_id AS contact_id, r.id AS recur_id, DATE(r.start_date) AS start_date, r.amount AS amount,
         (SELECT COUNT(*) FROM civicrm_contribution c WHERE c.contribution_recur_id = r.id) AS number',
       'columns' => ['number' => E::ts('Contributions')],

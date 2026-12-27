@@ -9,7 +9,7 @@
 | `itemmanager.php` | Hooks: Rechte, Menü, Reiter am Kontakt, Aktionen an Zuwendung und Mitgliedschaft, Posten im Zuwendungsformular |
 | `CRM/Itemmanager/Form` | Formulare: Einstellungen, Optionen, Verlängern, Posten bearbeiten/stornieren, Rahmen der SEPA-Zuordnung |
 | `CRM/Itemmanager/Page` | Seiten und ihre Datenendpunkte („Stub“) |
-| `CRM/Itemmanager/Service` | `SepaLink` (Zuordnung rechnen und buchen), `SepaAssistant` (KI-Assistent) |
+| `CRM/Itemmanager/Service` | `LineItemChange` (der einzige Weg, einen bestehenden Posten zu ändern: Posten, Zuwendung, Status, Buchung, Planbetrag), `TargetValues` (Sollwerte einer Rate), `SepaLink` (Zuordnung rechnen und buchen), `SepaAssistant` (KI-Assistent) |
 | `CRM/Itemmanager/Logic` | Verlängern: `RenewalPaymentPlanBase`, `RenewalMultipleInstallmentPlan`, `RenewalSingleInstallmentPlan` |
 | `CRM/Itemmanager/Util.php`, `Util/LineItemEditor.php` | Hilfsfunktionen, Buchungslogik der Posten |
 | `Civi/`, `schema/` | API-4-Entitäten und Tabellenbeschreibung |

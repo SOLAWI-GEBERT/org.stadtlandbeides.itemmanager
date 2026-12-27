@@ -601,7 +601,7 @@ ORDER BY  ps.id, pf.weight ;
    * @param array $amounts list of financial_account_id, amount, description, is_tax
    * @param array $deferredLineItem
    */
-  private static function bookFinancialItems($contributionId, $financialItem, $amounts, $deferredLineItem) {
+  public static function bookFinancialItems($contributionId, $financialItem, $amounts, $deferredLineItem) {
     $amounts = array_filter($amounts, fn($amount) => $amount['amount'] != 0);
     if (!$amounts) {
       return;

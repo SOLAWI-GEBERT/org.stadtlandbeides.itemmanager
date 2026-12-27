@@ -868,7 +868,8 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
   }
 
   /**
-   * Paid and submitted instalments follow the edit and keep status and payment; cancelled ones stay as they are.
+   * Paid and submitted instalments follow the edit and keep their payment; what was paid too much is to be refunded (E-6),
+   * instalments without payment keep their status; cancelled ones stay as they are.
    */
   public function testApplyToFutureContributionsAlsoChangesPaidInstalments(): void {
     $lineItemId = $this->getSeededLineItemId();
@@ -914,7 +915,7 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
         [1 => [$ids[$name], 'Integer']])->fetchAll()[0];
       $this->assertEquals($changed ? 50.0 : 100.0, $contribution['total_amount'], $name);
       $this->assertSame($changed, $this->getLineItemByContributionId($ids[$name])['label'] === 'Corrected', $name);
-      $this->assertSame($status($name), (int) $contribution['contribution_status_id'], "status of $name");
+      $this->assertSame($status($name === 'Completed' ? 'Pending refund' : $name), (int) $contribution['contribution_status_id'], "status of $name");
     }
     $this->assertEquals($paid, $this->trxnSum($ids['Completed'], 1), 'the paid amount does not change');
     $this->assertEquals(0, $this->getLineItemByContributionId($cancelledItem)['qty'], 'cancelled item stays cancelled');

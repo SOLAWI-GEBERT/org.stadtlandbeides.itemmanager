@@ -13,7 +13,7 @@ Formular mit vier Nachkommastellen.
 
 | Änderung | Wirkung |
 |---|---|
-| Einzelpreis | Position, Betrag der Rate und Buchungen folgen. Der Planbetrag des Zahlungsplans bleibt |
+| Einzelpreis | Position, Betrag der Rate und Buchungen folgen. Der Planbetrag des Zahlungsplans folgt nur der letzten Rate |
 | Menge | Gesamtbetrag = Menge × Einzelpreis; die Mitgliedschaft bleibt, wie sie ist |
 | Menge 0 | Die Position bleibt mit Menge 0 stehen; die Mitgliedschaft bleibt |
 | Bezeichnung | nur die Bezeichnung |
@@ -21,15 +21,26 @@ Formular mit vier Nachkommastellen.
 Bei deutscher Zahleneinstellung ist der Punkt das Tausenderzeichen: „83.3333“ wird als 833 333 gelesen. Richtig
 ist „83,3333“.
 
-Ändert man den Preis einer **bezahlten** Rate, setzt CiviCRM sie auf „Pending refund“ bzw. „Partially paid“ und
-bucht den Unterschied. Das ist Verhalten des Kerns.
+### Bezahlte Raten
+
+Die gebuchte Zahlung bleibt immer, wie sie ist. Der Status richtet sich nach dem neuen Betrag. Das gilt genauso für die
+späteren Raten, die Pflege, „Posten aktualisieren“ und den Zukunftsscan:
+
+| Neuer Betrag | Status der bezahlten Rate |
+|---|---|
+| größer als bezahlt | „Teilweise bezahlt“ (Partially paid) |
+| kleiner als bezahlt | „Erstattung ausstehend“ (Pending refund) |
+| so viel wie bezahlt | „Abgeschlossen“ (Completed) |
+
+Eine offene oder an die Bank gegebene Rate („Ausstehend“, „In Bearbeitung“) behält ihren Status, eine stornierte bleibt
+storniert. CiviCRM erlaubt bei „Teilweise bezahlt“ und „Erstattung ausstehend“ kein Stornieren der Zuwendung mehr.
 
 ### Auf künftige Zuwendungen anwenden
 
 Mit dem Haken „Auf N künftige Zuwendungen anwenden“ gilt die Änderung auch für die späteren Raten mit demselben
 Anteil. Das Formular nennt vorher die Anzahl N.
 
-* Geändert werden auch bezahlte und an die Bank gegebene Raten. Ihr Status und die gebuchte Zahlung bleiben.
+* Geändert werden auch bezahlte und an die Bank gegebene Raten. Für bezahlte gilt die Tabelle oben.
 * Unverändert bleiben stornierte, fehlgeschlagene und erstattete Raten sowie stornierte Posten (Menge 0).
 * Menge 0 setzt damit auch bezahlte spätere Raten auf 0. Zurück geht es genauso: in der ersten Rate wieder Menge 1
   eintragen und den Haken setzen; dann werden auch die stornierten Posten der späteren Raten wiederhergestellt.

@@ -160,56 +160,31 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
 
   public function postProcess() {
     $values = $this->getSubmittedValues();
-    $values['line_total'] = CRM_Itemmanager_Util::toMachineMoney($values['line_total']);
     $contactId = CRM_Core_DAO::getFieldValue('CRM_Contribute_BAO_Contribution',
       $this->_lineitemInfo['contribution_id'],
       'contact_id'
     );
 
-    if (!$this->isTaxEnabledInFinancialType($values['financial_type_id'])) {
-      $values['tax_amount'] = 0.00;
-    }
-    $qty = (int) $values['qty'];
-    // Recompute total and tax with MONEY_PRECISION instead of trusting the browser value
-    // (CRM.formatMoney rounds to 2 decimals, H25). Same formula as the repair scans, so an
-    // edited line is not reported again by Wartung/Zukunftsscan.
-    $unitPrice = CRM_Itemmanager_Util::roundMoney(CRM_Itemmanager_Util::toMachineMoney($values['unit_price']));
-    $values['line_total'] = CRM_Itemmanager_Util::toMachineMoney(CRM_Itemmanager_Util::roundMoney($qty * $unitPrice));
-    if ($this->isTaxEnabledInFinancialType($values['financial_type_id'])) {
-      $rate = CRM_Itemmanager_Util::getTaxRateInFinancialType($values['financial_type_id']);
-      $values['tax_amount'] = CRM_Itemmanager_Util::roundMoney($qty * $unitPrice * $rate / 100.0);
-    }
+    // Total and tax are calculated by the service, not taken from the browser (CRM.formatMoney rounds
+    // to 2 decimals, H25), so an edited line is not reported again by the repair pages.
     $params = array(
-      'id' => $this->_id,
       'financial_type_id' => $values['financial_type_id'],
       'label' => $values['label'],
-      'qty' => $qty,
+      'qty' => (int) $values['qty'],
       'unit_price' => CRM_Itemmanager_Util::toMachineMoney($values['unit_price']),
-      'line_total' => $values['line_total'],
-      'tax_amount' => CRM_Itemmanager_Util::toMachineMoney($values['tax_amount'] ?? 0.00),
     );
 
+    // read before the transaction, the lock must be its first query
+    $future = empty($values['apply_future']) ? [] : $this->getFutureLineItems();
+
     // Line item, contribution, bookings and membership change together or not at all
-    CRM_Core_Transaction::create(TRUE)->run(function () use ($params, $values, $contactId) {
-      $lineItem = CRM_Price_BAO_LineItem::create($params);
+    CRM_Core_Transaction::create(TRUE)->run(function () use ($params, $future, $contactId) {
+      CRM_Itemmanager_Service_LineItemChange::lock(array_merge([$this->_lineitemInfo['contribution_id']], $future));
+      CRM_Itemmanager_Service_LineItemChange::apply((int) $this->_id, $params);
       $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $this->_id]);
 
-      $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($this->_lineitemInfo['contribution_id']);
-      $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($this->_lineitemInfo['contribution_id']);
-      CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-        $updatedAmount,
-        $this->_lineitemInfo['contribution_id'],
-        $taxAmount,
-        FALSE
-      );
-
-      CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
-        $this->_id,
-        $this->_lineitemInfo
-      );
-
       // Apply to future contributions if checkbox was checked
-      if (!empty($values['apply_future'])) {
+      if ($future) {
         $this->applyToFutureContributions($params);
       }
 
@@ -279,83 +254,24 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
   }
 
   /**
-   * Apply the same edit (label, unit_price, qty, financial_type, tax) to the
+   * @return array [line item id => contribution id]
+   */
+  private function getFutureLineItems(): array {
+    if (empty($this->_lineitemInfo['price_field_value_id'])) {
+      return [];
+    }
+    [$sql, $params] = $this->getFutureLineItemsQuery();
+    return CRM_Core_DAO::executeQuery('SELECT li.id AS line_id, li.contribution_id' . $sql . ' ORDER BY c.receive_date, li.id', $params)
+      ->fetchMap('line_id', 'contribution_id');
+  }
+
+  /**
+   * Apply the same edit (label, unit_price, qty, financial_type) to the
    * line items of the same member from the current contribution onwards.
    */
   private function applyToFutureContributions($params) {
-    if (empty($this->_lineitemInfo['price_field_value_id'])) {
-      return;
-    }
-
-    [$sql, $queryParams] = $this->getFutureLineItemsQuery();
-    $dao = CRM_Core_DAO::executeQuery('SELECT li.id AS line_id, li.contribution_id' . $sql, $queryParams);
-
-    $line_item_table = CRM_Price_DAO_LineItem::getTableName();
-    $contribution_table = CRM_Contribute_DAO_Contribution::getTableName();
-    $financial_item_table = CRM_Financial_DAO_FinancialItem::getTableName();
-    $financial_trxn_table = CRM_Financial_DAO_EntityFinancialTrxn::getTableName();
-
-    while ($dao->fetch()) {
-      $lineId = (int) $dao->line_id;
-      $contribId = (int) $dao->contribution_id;
-
-      // Update line item
-      CRM_Core_DAO::executeQuery(
-        "UPDATE $line_item_table
-         SET label = %1, qty = %2, unit_price = %3, line_total = %4,
-             tax_amount = %5, financial_type_id = %6
-         WHERE id = %7",
-        [
-          1 => [$params['label'], 'String'],
-          2 => [$params['qty'], 'Integer'],
-          3 => [$params['unit_price'], 'Float'],
-          4 => [$params['line_total'], 'Float'],
-          5 => [$params['tax_amount'], 'Float'],
-          6 => [$params['financial_type_id'], 'Integer'],
-          7 => [$lineId, 'Integer'],
-        ]
-      );
-
-      // Update financial records
-      $financeitems = CRM_Itemmanager_Util::getFinancialFullRecordsByLineItemId($lineId);
-      if (!$financeitems['is_error']) {
-        foreach ($financeitems['values'] as $fi) {
-          $amount = $fi['accountinfo']['is_tax']
-            ? (float) $params['tax_amount']
-            : (float) $params['line_total'];
-
-          CRM_Core_DAO::executeQuery(
-            "UPDATE $financial_item_table SET amount = %1 WHERE id = %2",
-            [1 => [$amount, 'Float'], 2 => [(int) $fi['financeitem']['id'], 'Integer']]
-          );
-
-          $trxn = CRM_Itemmanager_Util::getFinancialEntityTrxnByFinancialItemId(
-            (int) $fi['financeitem']['id']
-          );
-          if (!empty($trxn['id'])) {
-            CRM_Core_DAO::executeQuery(
-              "UPDATE $financial_trxn_table SET amount = %1 WHERE id = %2",
-              [1 => [$amount, 'Float'], 2 => [(int) $trxn['id'], 'Integer']]
-            );
-          }
-        }
-      }
-
-      // Update contribution total
-      $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-      $lineTotal = CRM_Itemmanager_Util::getAmountTotalFromContributionID($contribId);
-      CRM_Core_DAO::executeQuery(
-        "UPDATE $contribution_table SET total_amount = %1, net_amount = %1 WHERE id = %2",
-        [1 => [$taxTotal + $lineTotal, 'Float'], 2 => [$contribId, 'Integer']]
-      );
-
-      $contribTrxn = CRM_Itemmanager_Util::getFinancialEntityIdTrxnByContributionId($contribId);
-      if (!empty($contribTrxn['id'])) {
-        CRM_Core_DAO::executeQuery(
-          "UPDATE $financial_trxn_table SET amount = %1 WHERE id = %2",
-          [1 => [$taxTotal + $lineTotal, 'Float'], 2 => [(int) $contribTrxn['id'], 'Integer']]
-        );
-      }
+    foreach (array_keys($this->getFutureLineItems()) as $lineId) {
+      CRM_Itemmanager_Service_LineItemChange::apply($lineId, $params);
     }
   }
 

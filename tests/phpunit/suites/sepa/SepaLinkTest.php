@@ -86,6 +86,32 @@ class SepaLinkTest extends CRM_Itemmanager_Test_SepaTestCase {
     $this->assertSame('linkable', $this->service()->getSummary()['state'], 'can be linked anew');
   }
 
+  /** E-6: the price of a linked instalment goes down, afterwards the payment is removed. */
+  public function testUnlinkingAnInstalmentWithPendingRefund(): void {
+    $rate = $this->rate($this->day(2, 1), 100);
+    $first = $this->sdd($this->day(2, 5), 60);
+    $second = $this->sdd($this->day(1, 5), 40);
+    $this->assertSame(2, $this->service()->crossLink([$rate], [$first, $second])['linked']);
+    $lineId = (int) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_line_item WHERE contribution_id = %1', [1 => [$rate, 'Integer']]);
+    CRM_Itemmanager_Service_LineItemChange::apply($lineId, ['unit_price' => 60.0]);
+    $this->assertSame('Pending refund', $this->statusName($rate));
+
+    // without the second payment it is exactly paid
+    $payment = CRM_Core_DAO::singleValueQuery("SELECT ft.id FROM civicrm_financial_trxn ft WHERE ft.trxn_id LIKE %1", [1 => ["%#contribution#$second#%", 'String']]);
+    civicrm_api3('Payment', 'delete', ['id' => $payment]);
+    $service = $this->service();
+    $loaded = (new ReflectionProperty($service, 'rates'));
+    $service->getOverview();
+    (new ReflectionMethod($service, 'reopen'))->invoke($service, $loaded->getValue($service)[$rate]);
+    $this->assertSame('Completed', $this->statusName($rate));
+
+    CRM_Itemmanager_Service_LineItemChange::apply($lineId, ['unit_price' => 50.0]);
+    $this->assertSame('Pending refund', $this->statusName($rate));
+    $this->service()->unlinkAll();
+    $this->assertSame('Pending', $this->statusName($rate), 'open again without payment');
+    $this->assertEquals(50.0, $this->service()->getOverview()[0]['open'], 'can be linked anew');
+  }
+
   public function testUnknownRowIsReported(): void {
     $this->rate($this->day(2, 1), 100);
     $this->assertNotEmpty($this->service()->linkRow('gibt-es-nicht')['errors']);
