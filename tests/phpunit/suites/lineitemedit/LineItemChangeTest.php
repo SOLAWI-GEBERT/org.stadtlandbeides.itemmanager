@@ -246,13 +246,65 @@ class CRM_Itemmanager_Test_LineItemChangeTest extends CRM_Itemmanager_Test_Membe
     $this->assertSame(60.0, $this->planAmount($recurId), 'the last one that is not cancelled counts');
   }
 
+  /** Copy of the line item for the plan, as Membership Extras creates it. */
+  private function planItem(int $recurId, string $entity = ''): int {
+    $line = array_diff_key($this->row('*', 'civicrm_line_item', $this->lineId), ['id' => 1, 'contribution_id' => 1]);
+    if ($entity) {
+      $line['entity_id'] = $entity;
+    }
+    $id = (int) CRM_Price_BAO_LineItem::writeRecord($line)->id;
+    civicrm_api3('ContributionRecurLineItem', 'create', ['contribution_recur_id' => $recurId, 'line_item_id' => $id, 'auto_renew' => 0, 'is_removed' => 0]);
+    return $id;
+  }
+
+  /** H8: the items Membership Extras keeps for the plan follow its last instalment like the amount. */
+  public function testItemsOfThePlanFollow(): void {
+    $recurId = $this->plan();
+    $item = $this->planItem($recurId);
+    $removed = $this->planItem($recurId);
+    $this->set('membershipextras_subscription_line', (int) CRM_Core_DAO::singleValueQuery("SELECT MAX(id) FROM membershipextras_subscription_line"), 'is_removed = 1');
+    $otherMembership = $this->planItem($recurId, '999999');
+    $values = fn($id) => array_map('floatval', $this->row('qty, unit_price, line_total, tax_amount, financial_type_id', 'civicrm_line_item', $id));
+    $before = $values($item);
+
+    $type = $this->taxedFinancialType();
+    Change::apply($this->lineId, ['qty' => 2, 'unit_price' => 80.0, 'financial_type_id' => $type]);
+    $this->assertEquals(['qty' => 2, 'unit_price' => 80, 'line_total' => 160, 'tax_amount' => 30.4, 'financial_type_id' => $type], $values($item));
+    $this->assertEmpty($this->row('contribution_id', 'civicrm_line_item', $item)['contribution_id']);
+    $this->assertSame([$before, $before], [$values($removed), $values($otherMembership)]);
+
+    // also when the amount of the plan is already right
+    $this->set('civicrm_line_item', $item, 'unit_price = 70');
+    Change::apply($this->lineId, ['unit_price' => 80.0]);
+    $this->assertEquals(80, $values($item)['unit_price']);
+  }
+
+  /** An item cancelled and added again: changing the cancelled one leaves the item of the plan alone. */
+  public function testItemOfThePlanFollowsTheActiveItem(): void {
+    $recurId = $this->plan();
+    $item = $this->planItem($recurId);
+    Change::apply($this->lineId, ['qty' => 0]);
+    $new = Change::add(['contribution_id' => $this->contributionId, 'qty' => 1, 'unit_price' => 90]
+      + $this->row('entity_table, entity_id, price_field_id, price_field_value_id, label, financial_type_id', 'civicrm_line_item', $this->lineId));
+    $this->assertEquals(['qty' => 1, 'unit_price' => 90], $this->row('qty, unit_price', 'civicrm_line_item', $item));
+
+    Change::apply($this->lineId, ['unit_price' => 90.0]);
+    $this->assertEquals(['qty' => 1, 'line_total' => 90], $this->row('qty, line_total', 'civicrm_line_item', $item));
+    $this->assertSame(90.0, $this->planAmount($recurId));
+
+    Change::apply($new, ['qty' => 2]);
+    $this->assertEquals(['qty' => 2, 'line_total' => 180], $this->row('qty, line_total', 'civicrm_line_item', $item));
+  }
+
   public function testPlanWithMandateStays(): void {
     $recurId = $this->plan();
+    $item = $this->planItem($recurId);
     CRM_Core_DAO::executeQuery("INSERT INTO civicrm_sdd_mandate (reference, type, status, entity_table, entity_id, contact_id, date, iban)
       VALUES ('UT-CHANGE', 'RCUR', 'RCUR', 'civicrm_contribution_recur', %1, %2, NOW(), 'DE02120300000000202051')",
       [1 => [$recurId, 'Integer'], 2 => [$this->contactId, 'Integer']]);
     Change::apply($this->lineId, ['unit_price' => 70.0]);
     $this->assertSame(100.0, $this->planAmount($recurId), 'this amount is collected from the bank account');
+    $this->assertEquals(100, $this->row('unit_price', 'civicrm_line_item', $item)['unit_price']);
     $this->assertSame([70.0, 'Pending'], $this->state());
   }
 

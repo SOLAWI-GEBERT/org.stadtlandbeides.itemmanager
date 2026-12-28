@@ -89,8 +89,9 @@ class CRM_Itemmanager_Service_LineItemChange {
             // instalments when something is booked or the plan is saved.
             $contribution = self::updateContribution($contributionId, isset($values['financial_type_id']) ? (int) $values['financial_type_id'] : NULL);
             if (!in_array($contribution['status'], ['Cancelled', 'Failed', 'Refunded', 'Chargeback'], TRUE)) {
-                self::book($contributionId, self::getLine($lineId), $contribution);
-                self::updatePlan($contribution);
+                $line = self::getLine($lineId);
+                self::book($contributionId, $line, $contribution);
+                self::updatePlan($contribution, $line);
             }
         }
         return (bool) $values;
@@ -251,7 +252,7 @@ class CRM_Itemmanager_Service_LineItemChange {
      * The amount of the payment plan is the amount of its last instalment: changing a single earlier instalment
      * does not change it. A recurring contribution with a SEPA mandate stays as it is, its amount is collected.
      */
-    private static function updatePlan(array $contribution): void {
+    private static function updatePlan(array $contribution, array $line): void {
         $recurId = (int) $contribution['contribution_recur_id'];
         if (!$recurId || $contribution['total_amount'] <= 0) {
             return;
@@ -264,7 +265,11 @@ class CRM_Itemmanager_Service_LineItemChange {
                 2 => [implode(',', CRM_Itemmanager_Util::getCancelledContributionStatusIds()), 'CommaSeparatedIntegers'],
             ]);
         $amount = CRM_Core_DAO::singleValueQuery('SELECT amount FROM civicrm_contribution_recur WHERE id = %1', [1 => [$recurId, 'Integer']]);
-        if ($last !== (int) $contribution['id'] || round((float) $amount, 2) == $contribution['total_amount'] || self::hasMandate($recurId)) {
+        if ($last !== (int) $contribution['id'] || self::hasMandate($recurId)) {
+            return;
+        }
+        self::updatePlanItem($recurId, $line);
+        if (round((float) $amount, 2) == $contribution['total_amount']) {
             return;
         }
         // two decimals: core fails with more (H40)
@@ -272,6 +277,42 @@ class CRM_Itemmanager_Service_LineItemChange {
             ->addWhere('id', '=', $recurId)
             ->addValue('amount', $contribution['total_amount'])
             ->execute();
+    }
+
+    /**
+     * Membership Extras keeps its own items of a plan, which belong to no contribution. It shows them, adds them up
+     * to the amount of the plan and finds the items of the instalments by their price: they have to be the same (H8).
+     */
+    private static function updatePlanItem(int $recurId, array $line): void {
+        if (!CRM_Core_DAO::checkTableExists('membershipextras_subscription_line')) {
+            return;
+        }
+        // Cancelled and added again: the instalment has the item twice, the active one counts
+        if ((float) $line['qty'] == 0 && CRM_Core_DAO::singleValueQuery('
+            SELECT COUNT(*) FROM civicrm_line_item
+            WHERE contribution_id = %1 AND price_field_value_id = %2 AND entity_table = %3 AND entity_id = %4 AND qty <> 0', [
+                1 => [(int) $line['contribution_id'], 'Integer'],
+                2 => [(int) $line['price_field_value_id'], 'Integer'],
+                3 => [$line['entity_table'], 'String'],
+                4 => [(int) $line['entity_id'], 'Integer'],
+            ])) {
+            return;
+        }
+        $items = CRM_Core_DAO::executeQuery("
+            SELECT li.id FROM membershipextras_subscription_line sl
+            INNER JOIN civicrm_line_item li ON li.id = sl.line_item_id
+            WHERE sl.contribution_recur_id = %1 AND sl.is_removed = 0 AND li.contribution_id IS NULL
+              AND li.price_field_value_id = %2 AND li.entity_table = %3
+              AND (li.entity_table <> 'civicrm_membership' OR li.entity_id = %4)", [
+                1 => [$recurId, 'Integer'],
+                2 => [(int) $line['price_field_value_id'], 'Integer'],
+                3 => [$line['entity_table'], 'String'],
+                4 => [(int) $line['entity_id'], 'Integer'],
+            ])->fetchAll();
+        foreach ($items as $item) {
+            CRM_Price_BAO_LineItem::writeRecord($item + array_intersect_key($line,
+                array_flip(['qty', 'unit_price', 'line_total', 'tax_amount', 'financial_type_id'])));
+        }
     }
 
     private static function hasMandate(int $recurId): bool {

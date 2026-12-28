@@ -954,26 +954,13 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
 
   // ── Group G: buildQuickForm() ─────────────────────────────────────────
 
-  /** H27: the contribution follows its items, also when only its total is wrong and the bookings already match. */
-  public function testRecordAdjustedAmtCorrectsATotalWithoutBooking(): void {
-    $contribId = (int) $this->seedIds['order'][0];
-    CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET total_amount = 105, net_amount = 105, tax_amount = 5 WHERE id = %1', [1 => [$contribId, 'Integer']]);
-
-    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(CRM_Price_BAO_LineItem::getLineTotal($contribId), $contribId, 0.0, FALSE);
-
-    $contribution = \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $contribId)
-      ->addSelect('total_amount', 'net_amount', 'tax_amount', 'contribution_status_id:name')->execute()->single();
-    $this->assertEquals([100, 100, 0], [$contribution['total_amount'], $contribution['net_amount'], $contribution['tax_amount']]);
-    $this->assertSame('Pending', $contribution['contribution_status_id:name']);
-  }
-
   /** H45: with line_item_number above 10 every submitted row is saved, also the rows after the tenth. */
   public function testEditingAContributionSavesMoreThanTenAdditionalRows(): void {
     Civi::settings()->set('line_item_number', 15);
     $contribId = (int) $this->seedIds['order'][0];
     $before = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addSelect('financial_type_id', 'line_total')->execute();
     $total = array_sum($before->column('line_total'));
-    $params = ['id' => $contribId];
+    $params = ['id' => $contribId, 'source' => 'edited'];
     // 13 filled rows with a gap, the last ones empty like in the form
     foreach (range(0, 14) as $row) {
       $filled = $row !== 4 && $row !== 14;
@@ -984,12 +971,69 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
       $params['item_price_field_value_id'][$row] = 'new';
     }
 
-    itemmanager_civicrm_pre('edit', 'Contribution', $contribId, $params);
+    CRM_Contribute_BAO_Contribution::create($params);
 
     $labels = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addWhere('label', 'LIKE', 'Row %')
       ->addOrderBy('id')->execute()->column('label');
     $this->assertSame(array_map(fn($row) => "Row $row", [0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13]), $labels);
     $this->assertEquals($total + 26, CRM_Price_BAO_LineItem::getLineTotal($contribId));
+    $contribution = civicrm_api3('Contribution', 'getsingle', ['id' => $contribId]);
+    $this->assertEquals($total + 26, $contribution['total_amount']);
+    $this->assertSame('edited', $contribution['contribution_source']);
+
+    civicrm_api3('Contribution', 'create', ['id' => $contribId, 'source' => 'again']);
+    $this->assertEquals($total + 26, CRM_Price_BAO_LineItem::getLineTotal($contribId), 'the rows are added once');
+  }
+
+  public static function additionalRowCases(): array {
+    return ['open' => ['Pending', 'Pending'], 'paid' => ['Completed', 'Partially paid'], 'cancelled' => ['Cancelled', 'Cancelled']];
+  }
+
+  /**
+   * An additional row of the form "Edit contribution": total, tax, status, bookings and the amount of the plan follow.
+   *
+   * @dataProvider additionalRowCases
+   */
+  public function testAdditionalRowOfAContribution(string $status, string $expected): void {
+    $contribId = (int) $this->seedIds['order'][0];
+    $recurId = (int) civicrm_api3('ContributionRecur', 'create', ['contact_id' => $this->seedIds['member_contact'][0], 'amount' => 100, 'currency' => 'USD',
+      'frequency_unit' => 'month', 'frequency_interval' => 1, 'installments' => 1, 'is_test' => 1, 'contribution_status_id' => 'In Progress'])['id'];
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET contribution_recur_id = $recurId WHERE id = $contribId");
+    if ($status === 'Completed') {
+      civicrm_api3('Payment', 'create', ['contribution_id' => $contribId, 'total_amount' => 100, 'trxn_date' => date('Ymd')]);
+    }
+    elseif ($status === 'Cancelled') {
+      civicrm_api3('Contribution', 'create', ['id' => $contribId, 'contribution_status_id' => 'Cancelled']);
+    }
+    $paid = $this->trxnSum($contribId, 1);
+    $receivable = $this->trxnSum($contribId, 0);
+    $type = $this->taxedFinancialType();
+
+    // the form submits the total and the status of before
+    $params = [
+      'id' => $contribId,
+      'total_amount' => 100,
+      'contribution_status_id' => CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', $status),
+      'item_label' => ['Extra'],
+      'item_financial_type_id' => [$type],
+      'item_qty' => [2],
+      'item_unit_price' => [CRM_Itemmanager_Util::formatLocaleMoney(10)],
+      'item_line_total' => [CRM_Itemmanager_Util::formatLocaleMoney(20)],
+      'item_price_field_value_id' => ['new'],
+    ];
+    $object = CRM_Contribute_BAO_Contribution::create($params);
+
+    $contribution = \Civi\Api4\Contribution::get(FALSE)->addWhere('id', '=', $contribId)
+      ->addSelect('total_amount', 'net_amount', 'tax_amount', 'contribution_status_id:name')->execute()->single();
+    $this->assertEquals([123.8, 123.8, 3.8, $expected], [$contribution['total_amount'], $contribution['net_amount'], $contribution['tax_amount'], $contribution['contribution_status_id:name']]);
+    $this->assertEquals(123.8, $object->total_amount, 'core goes on with the new amount');
+    $line = \Civi\Api4\LineItem::get(FALSE)->addWhere('contribution_id', '=', $contribId)->addWhere('label', '=', 'Extra')->execute()->single();
+    $this->assertEquals([2, 10, 20, 3.8], [$line['qty'], $line['unit_price'], $line['line_total'], $line['tax_amount']]);
+    $this->assertEquals($paid, $this->trxnSum($contribId, 1), 'the paid amount does not change');
+    $isCancelled = $status === 'Cancelled';
+    $this->assertEquals($isCancelled ? 0 : 23.8, array_sum($this->bookedByAccount((int) $line['id'])));
+    $this->assertEqualsWithDelta($receivable + ($isCancelled ? 0 : 23.8), $this->trxnSum($contribId, 0), 0.001);
+    $this->assertEquals($isCancelled ? 100 : 123.8, civicrm_api3('ContributionRecur', 'getvalue', ['id' => $recurId, 'return' => 'amount']));
   }
 
   /** H45: a new contribution adds up every submitted row; rows without an amount do not count. */
@@ -1047,11 +1091,9 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     $oldType = (int) $this->seedIds['financial_type'][0];
     $newType = $this->taxedFinancialType();
     if ($secondItem) {
-      $second = civicrm_api3('LineItem', 'create', ['contribution_id' => $contribId, 'entity_table' => 'civicrm_contribution', 'entity_id' => $contribId,
+      CRM_Itemmanager_Service_LineItemChange::add(['contribution_id' => $contribId, 'entity_table' => 'civicrm_contribution', 'entity_id' => $contribId,
         'price_field_id' => $this->seedIds['price_field'][0], 'price_field_value_id' => $this->seedIds['price_field_value'][1],
-        'label' => 'Second', 'qty' => 1, 'unit_price' => 10, 'line_total' => 10, 'tax_amount' => 0, 'financial_type_id' => $oldType])['id'];
-      [$trxn] = CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(110, $contribId, 0.0, TRUE, TRUE);
-      CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnAdd(civicrm_api3('LineItem', 'getsingle', ['id' => $second]), $trxn);
+        'label' => 'Second', 'qty' => 1, 'unit_price' => 10, 'financial_type_id' => $oldType]);
     }
     $other = $secondItem ? 10 : 0;
     if ($paid) {

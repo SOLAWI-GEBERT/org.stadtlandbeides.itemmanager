@@ -134,79 +134,10 @@ function itemmanager_civicrm_pre($op, $objectName, $id, &$params) {
         }
       }
       elseif ($op == 'edit' && CRM_Core_Permission::check('edit memberships')) {
-        $newLineItemParams = $lineItemParams = $newLineItem = [];
-        foreach (CRM_Itemmanager_Util_LineItemEditor::getSubmittedRows($params) as $i) {
-          $lineItemParams[$i] = [];
-          $notFound = TRUE;
-          foreach (['item_label', 'item_financial_type_id', 'item_qty', 'item_unit_price', 'item_line_total', 'item_price_field_value_id', 'item_tax_amount'] as $attribute) {
-            if (!empty($params[$attribute]) && !empty($params[$attribute][$i])) {
-              if ($attribute == 'item_line_total') {
-                $notFound = FALSE;
-              }
-              $lineItemParams[$i][str_replace('item_', '', $attribute)] = $params[$attribute][$i];
-              if ($attribute == 'item_price_field_value_id') {
-                $lineItemParams[$i]['price_field_id'] = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $params[$attribute][$i], 'price_field_id');
-              }
-            }
-          }
-          if ($notFound) {
-            unset($lineItemParams[$i]);
-          }
+        // Added in hook_civicrm_post: core has to be done with its own changes of amounts and status first.
+        if ($rows = CRM_Itemmanager_Util_LineItemEditor::getSubmittedLineItems($params)) {
+          Civi::$statics['itemmanager']['new_line_items'][$id] = $rows;
         }
-
-        $newLineItemParams = [];
-        foreach ($lineItemParams as $key => $lineItem) {
-          if ($lineItem['price_field_value_id'] == 'new') {
-            list($lineItem['price_field_id'], $lineItem['price_field_value_id']) = CRM_Itemmanager_Util_LineItemEditor::createPriceFieldByContributionID($id);
-          }
-          else {
-            $lineItem['price_field_id'] = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $lineItem['price_field_value_id'], 'price_field_id');
-          }
-          [$lineEntityTable, $lineEntityID] = CRM_Itemmanager_Util_LineItemEditor::addEntity(
-            $lineItem['price_field_value_id'],
-            $id,
-            $lineItem['qty']
-          );
-          $newLineItemParams[] = array(
-            'entity_table' => $lineEntityTable,
-            'entity_id' => $lineEntityID,
-            'contribution_id' => $id,
-            'price_field_id' => $lineItem['price_field_id'],
-            'label' => $lineItem['label'],
-            'qty' => $lineItem['qty'],
-            'unit_price' => CRM_Utils_Rule::cleanMoney($lineItem['unit_price']),
-            'line_total' => CRM_Utils_Rule::cleanMoney($lineItem['line_total']),
-            'price_field_value_id' => $lineItem['price_field_value_id'],
-            'financial_type_id' => $lineItem['financial_type_id'],
-            'tax_amount' => $lineItem['tax_amount'] ?? '0.00',
-          );
-        }
-
-        foreach ($newLineItemParams as $lineItem) {
-          $newLineItem[] = civicrm_api3('LineItem', 'create', $lineItem)['id'];
-        }
-
-        if (!empty($lineItemParams)) {
-          $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($id);
-          $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($id);
-
-          list($trxn, $contriParams) = CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-            $updatedAmount,
-            $id,
-            $taxAmount,
-            TRUE, TRUE
-          );
-          $entityID = (string) $id;
-          Civi::cache('lineitemEditor')->set($entityID, $contriParams);
-
-          if ($trxn) {
-            foreach ($newLineItem as $lineItemID) {
-              $lineItem = civicrm_api3('LineItem', 'getsingle', array('id' => $lineItemID));
-              CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnAdd($lineItem, $trxn);
-            }
-          }
-        }
-
         $params['skipLineItem'] = TRUE;
       }
     }
@@ -435,18 +366,21 @@ function itemmanager_civicrm_validateForm($formName, &$fields, &$files, &$form, 
 /**
  * Implements hook_civicrm_post().
  *
- * Updates contribution after line item creation via cache (integrated from lineitemedit).
+ * Adds the additional line items submitted with the form "Edit contribution".
  */
 function itemmanager_civicrm_post($op, $objectName, $objectId, &$obj) {
-  if ($objectName == 'Contribution' && $op == 'edit' && CRM_Core_Permission::check('edit memberships')) {
-    $entityID = (string) $objectId;
-    $contriParams = Civi::cache('lineitemEditor')->get($entityID);
-    if (!empty($contriParams)) {
-      \CRM_Utils_Hook::pre('edit', 'Contribution', $entityID, $contriParams);
-      $obj->copyValues($contriParams);
-      $obj->save();
-      Civi::cache('lineitemEditor')->delete($entityID);
-      \CRM_Utils_Hook::post('edit', 'Contribution', $entityID, $obj);
+  if ($objectName == 'Contribution' && $op == 'edit' && !empty(Civi::$statics['itemmanager']['new_line_items'][$objectId])) {
+    $rows = Civi::$statics['itemmanager']['new_line_items'][$objectId];
+    // first, because adding saves the contribution again
+    unset(Civi::$statics['itemmanager']['new_line_items'][$objectId]);
+    foreach ($rows as $row) {
+      CRM_Itemmanager_Util_LineItemEditor::addLineItem((int) $objectId, $row);
+    }
+    // core goes on with this object, e.g. for the activity
+    $saved = CRM_Core_DAO::executeQuery('SELECT total_amount, net_amount, tax_amount, financial_type_id, contribution_status_id
+      FROM civicrm_contribution WHERE id = %1', [1 => [$objectId, 'Integer']])->fetchAll()[0];
+    foreach ($saved as $field => $value) {
+      $obj->$field = $value;
     }
   }
 }

@@ -123,49 +123,6 @@ class CRM_Itemmanager_Util_LineItemEditor {
   }
 
   /**
-   * Function used to enter financial records upon addition of lineItem
-   *
-   * @param array $lineItem
-   * @param int $trxn
-   */
-  public static function insertFinancialItemOnAdd($lineItem, $trxn) {
-    $contribution = civicrm_api3('Contribution', 'getsingle', array('id' => $lineItem['contribution_id']));
-
-    $accountRelName = self::getFinancialAccountRelationship($contribution['id'], $lineItem['id']);
-    $revenueFinancialAccountID = CRM_Contribute_PseudoConstant::getRelationalFinancialAccount(
-      $lineItem['financial_type_id'],
-      $accountRelName
-    );
-
-    $newFinancialItem = array(
-      'transaction_date' => date('YmdHis'),
-      'contact_id' => $contribution['contact_id'],
-      'description' => ($lineItem['qty'] != 1 ? $lineItem['qty'] . ' of ' : '') . $lineItem['label'],
-      'amount' => $lineItem['line_total'],
-      'currency' => $contribution['currency'],
-      'financial_account_id' => $revenueFinancialAccountID,
-      'status_id' => array_search('Unpaid', CRM_Core_PseudoConstant::get('CRM_Financial_DAO_FinancialItem', 'status_id')),
-      'entity_table' => 'civicrm_line_item',
-      'entity_id' => $lineItem['id'],
-    );
-    $trxnId = array('id' => $trxn);
-
-    $newFinancialItemDAO = CRM_Financial_BAO_FinancialItem::create($newFinancialItem, NULL, $trxnId);
-    if (!empty($lineItem['tax_amount']) && $lineItem['tax_amount'] != 0) {
-      $taxTerm = Civi::settings()->get('tax_term');
-      $taxFinancialItemInfo = array_merge($newFinancialItem, array(
-        'amount' => $lineItem['tax_amount'],
-        'description' => $taxTerm,
-        'financial_account_id' => CRM_Itemmanager_Util::getFinancialAccountId($lineItem['financial_type_id']),
-      ));
-      CRM_Financial_BAO_FinancialItem::create($taxFinancialItemInfo, NULL, $trxnId);
-    }
-
-    $lineItem['financial_item_id'] = $newFinancialItemDAO->id;
-    self::createDeferredTrxn($contribution['id'], $lineItem, 'addLineItem');
-  }
-
-  /**
    * Function used to enter deferred revenue records
    *
    * @param int $contributionID
@@ -237,99 +194,6 @@ ORDER BY  ps.id, pf.weight ;
     }
 
     return $fieldNames;
-  }
-
-  /**
-   * Record adjusted amount
-   *
-   * @param int $updatedAmount
-   * @param int $contributionId
-   * @param float|null $taxAmount
-   * @param bool $createTrxn
-   * @param bool $return
-   *
-   * @return bool|\CRM_Core_BAO_FinancialTrxn|array|null
-   */
-  public static function recordAdjustedAmt($updatedAmount, $contributionId, $taxAmount = NULL, $createTrxn = TRUE, $return = FALSE) {
-    $contribution = civicrm_api3('Contribution', 'getsingle', array(
-      'return' => array("total_amount"),
-      'id' => $contributionId,
-    ));
-    $paidAmount = CRM_Contribute_BAO_Contribution::getPaymentInfo(
-        $contributionId,
-        'contribution',
-        FALSE,
-        TRUE
-      )['paid'] ?? 0;
-
-    $balanceAmt = $updatedAmount - $paidAmount;
-    if ($contribution['total_amount'] != $paidAmount) {
-      $balanceAmt -= self::getPendingAmount($contributionId, $contribution['total_amount'], $paidAmount);
-    }
-
-    $contributionStatuses = CRM_Contribute_PseudoConstant::contributionStatus(NULL, 'name');
-
-    $updatedContributionDAO = new CRM_Contribute_BAO_Contribution();
-    $adjustedTrxn = $skip = FALSE;
-    $contriParams = [];
-    // The bookings can already match while total_amount does not (instalments changed by the repair scans):
-    // compare the contribution itself as well, both with the two decimals they are stored with.
-    if (round($balanceAmt, 2) != 0 || round((float) $contribution['total_amount'] - (float) $updatedAmount, 2) != 0) {
-      if ($paidAmount <= 0) {
-        $contributionStatusVal = 'Pending';
-      }
-      elseif ($updatedAmount == $paidAmount) {
-        $contributionStatusVal = 'Completed';
-      }
-      elseif ($paidAmount && $updatedAmount > $paidAmount) {
-        $contributionStatusVal = 'Partially paid';
-      }
-      elseif ($balanceAmt < $paidAmount) {
-        $contributionStatusVal = 'Pending refund';
-      }
-      elseif ($balanceAmt = $paidAmount) {
-        $skip = TRUE;
-      }
-
-      $contriParams = ['id' => $contributionId];
-      if (!$skip) {
-        $contriParams['contribution_status_id'] = array_search($contributionStatusVal, $contributionStatuses);
-        if ($contributionStatusVal == 'Pending') {
-          $contriParams['is_pay_later'] = TRUE;
-        }
-      }
-      $updatedContribution = civicrm_api3(
-        'Contribution',
-        'getsingle',
-        array(
-          'id' => $contributionId,
-          'return' => array('fee_amount', 'contribution_recur_id', 'currency'),
-        )
-      );
-      $contriParams['total_amount'] = $updatedAmount;
-      $contriParams['net_amount'] = (float) $updatedAmount - (float) ($updatedContribution['fee_amount'] ?? 0);
-      if ($taxAmount !== NULL) {
-        $contriParams['tax_amount'] = $taxAmount;
-      }
-      if (!empty($updatedContribution['contribution_recur_id'])) {
-        $contriParams['currency'] = $updatedContribution['currency'];
-        $contriParams['contribution_recur_id'] = $updatedContribution['contribution_recur_id'];
-      }
-      \CRM_Utils_Hook::pre('edit', 'Contribution', $contributionId, $contriParams);
-      $updatedContributionDAO->copyValues($contriParams);
-      $updatedContributionDAO->save();
-      \CRM_Utils_Hook::post('edit', 'Contribution', $contributionId, $updatedContributionDAO);
-      if (!$createTrxn) {
-        return NULL;
-      }
-      $adjustedTrxn = self::createFinancialTrxnEntry($contributionId, $balanceAmt);
-    }
-
-    if ($return) {
-      return [$adjustedTrxn, $contriParams];
-    }
-
-    return $adjustedTrxn;
   }
 
   /**
@@ -452,26 +316,6 @@ ORDER BY  ps.id, pf.weight ;
     );
     $adjustedTrxn = CRM_Core_BAO_FinancialTrxn::create($adjustedTrxnValues);
     return $adjustedTrxn->id;
-  }
-
-  public static function getPendingAmount($contributionId, $contributionAmount, $paidAmount) {
-    $contributionFinancialTypeId = CRM_Core_DAO::getFieldValue('CRM_Contribute_BAO_Contribution', $contributionId, 'financial_type_id');
-    $toFinancialAccountId = CRM_Contribute_PseudoConstant::getRelationalFinancialAccount($contributionFinancialTypeId, 'Accounts Receivable Account is');
-    $hasARAmount = civicrm_api3('EntityFinancialTrxn', 'getCount', array(
-      'financial_trxn_id.status_id' => "Pending",
-      'entity_table' => "civicrm_contribution",
-      'entity_id' => $contributionId,
-      'financial_trxn_id.to_financial_account_id' => $toFinancialAccountId,
-    ));
-    if ($hasARAmount) {
-      $pendingAmount = CRM_Core_BAO_FinancialTrxn::getBalanceTrxnAmt($contributionId);
-      $pendingAmount = $pendingAmount['total_amount'] ?? 0;
-      $pendingAmount -= $paidAmount;
-    }
-    else {
-      $pendingAmount = $contributionAmount - $paidAmount;
-    }
-    return $pendingAmount;
   }
 
   /**
@@ -617,6 +461,48 @@ ORDER BY  ps.id, pf.weight ;
     $rows = array_keys((array) ($params['item_line_total'] ?? []) + (array) ($params['item_unit_price'] ?? []));
     sort($rows);
     return $rows;
+  }
+
+  /**
+   * Additional line items submitted with an existing contribution. Rows without a total are empty.
+   *
+   * @param array $params contribution params
+   * @return array[] price_field_value_id (an id or 'new'), label, qty, unit_price, financial_type_id
+   */
+  public static function getSubmittedLineItems(array $params): array {
+    $rows = [];
+    foreach (self::getSubmittedRows($params) as $i) {
+      if (!empty($params['item_line_total'][$i])) {
+        $rows[] = [
+          'price_field_value_id' => $params['item_price_field_value_id'][$i],
+          'label' => $params['item_label'][$i] ?? '',
+          'qty' => (float) ($params['item_qty'][$i] ?? 0),
+          'unit_price' => (float) CRM_Utils_Rule::cleanMoney($params['item_unit_price'][$i] ?? 0),
+          'financial_type_id' => $params['item_financial_type_id'][$i] ?? NULL,
+        ];
+      }
+    }
+    return $rows;
+  }
+
+  /**
+   * Add a submitted line item to a contribution, with its price field, membership or registration if needed.
+   *
+   * @param int $contributionID
+   * @param array $row see getSubmittedLineItems()
+   * @return int id of the new line item
+   */
+  public static function addLineItem(int $contributionID, array $row): int {
+    if ($row['price_field_value_id'] === 'new') {
+      [$row['price_field_id'], $row['price_field_value_id']] = self::createPriceFieldByContributionID($contributionID);
+    }
+    else {
+      $row['price_field_id'] = CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $row['price_field_value_id'], 'price_field_id');
+    }
+    $row['financial_type_id'] = $row['financial_type_id']
+      ?: CRM_Core_DAO::getFieldValue('CRM_Price_DAO_PriceFieldValue', $row['price_field_value_id'], 'financial_type_id');
+    [$row['entity_table'], $row['entity_id']] = self::addEntity($row['price_field_value_id'], $contributionID, $row['qty']);
+    return CRM_Itemmanager_Service_LineItemChange::add(['contribution_id' => $contributionID] + $row);
   }
 
   /**
