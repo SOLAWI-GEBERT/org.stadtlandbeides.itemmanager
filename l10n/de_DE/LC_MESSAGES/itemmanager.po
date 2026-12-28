@@ -105,6 +105,14 @@ msgstr ""
 "Zuwendung aus und aktualisiert die Finanzbuchungen. Menge und Gesamtpreis "
 "werden auf 0 gesetzt. Möchten Sie fortfahren?"
 
+#: templates/CRM/Itemmanager/Form/LineItemCancel.tpl
+msgid ""
+"This is the last active item of the membership. The membership will be "
+"cancelled as well."
+msgstr ""
+"Das ist der letzte aktive Posten der Mitgliedschaft. Die Mitgliedschaft wird "
+"dadurch ebenfalls gekündigt."
+
 #: CRM/Itemmanager/Form/LineItemCancel.php
 msgid "Cancel Item"
 msgstr "Posten stornieren"

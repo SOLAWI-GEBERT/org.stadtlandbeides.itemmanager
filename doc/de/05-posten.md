@@ -51,8 +51,15 @@ nimmt den [Zukunftsscan](06-pflege.md#zukunftsscan).
 ## Stornieren
 
 „Stornieren“ setzt die Menge der Position auf 0 und bucht den Betrag aus. War es die letzte aktive Position der
-Mitgliedschaft, wird die Mitgliedschaft auf „Cancelled“ gesetzt. Bei Zahlungsplänen von Membership Extras
-geschieht das zurzeit nicht (siehe Kapitel 10).
+Mitgliedschaft, wird die Mitgliedschaft auf „Cancelled“ gesetzt; das Formular weist vorher darauf hin. Positionen
+in stornierten Zuwendungen zählen nicht als aktiv. Dasselbe gilt für die Menge 0 im Formular „Posten bearbeiten“.
+
+Der Status „Cancelled“ ist fest eingetragen und bleibt, auch wenn man danach eine neue Position hinzufügt. Setzt
+man dagegen die stornierte letzte Position im Formular „Posten bearbeiten“ wieder auf Menge 1, gilt die
+Mitgliedschaft wieder nach ihren Daten. Einen von Hand festgelegten Status ändert das Bearbeiten sonst nicht.
+Soll nur der Anteil getauscht werden, deshalb zuerst den neuen Posten hinzufügen und dann den alten stornieren.
+
+War die Rate bezahlt, steht sie nach dem Stornieren auf „Pending refund“ (Erstattung ausstehend).
 
 ## Hinzufügen
 

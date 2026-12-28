@@ -731,8 +731,7 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
         // Handle adding missing line items. Only contribution and price field value are taken from the
         // request; quantity, price, total and tax are determined here (H26, H28):
         //  - a cancelled line (qty 0) of the same price field value is restored instead of adding a second one,
-        //  - otherwise a new line is created like the nearest instalment of the same membership,
-        //  - financial items are booked like the line item editor does.
+        //  - otherwise a new line is created like the nearest instalment of the same membership.
         foreach ($add_list as $addItem) {
             if (!is_array($addItem) || empty($addItem['contribution_id']) || empty($addItem['price_field_value_id'])) continue;
 
@@ -749,7 +748,6 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                     $this->findReference($referenceItems, $contribId, $pfvId) ?? [],
                     array_flip(['label', 'qty', 'unit_price', 'financial_type_id'])
                 ));
-                $values = $this->computeLineValues($template['qty'], $template['unit_price'], $template['financial_type_id']);
 
                 $existing = CRM_Core_DAO::executeQuery(
                     "SELECT id, qty FROM civicrm_line_item WHERE contribution_id = %1 AND price_field_value_id = %2 ORDER BY qty DESC, id ASC",
@@ -767,43 +765,11 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 }
 
                 if ($cancelledId) {
-                    $previousLineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $cancelledId]);
-                    civicrm_api3('LineItem', 'create', [
-                        'id' => $cancelledId,
-                        'qty' => $values['qty'],
-                        'participant_count' => 0,
-                        'unit_price' => $values['unit_price'],
-                        'line_total' => $values['line_total'],
-                        'tax_amount' => $values['tax_amount'],
-                        'financial_type_id' => $values['financial_type_id'],
-                    ]);
-                    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
-                    $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt($updatedAmount, $contribId, $taxTotal, FALSE);
-                    CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit($cancelledId, $previousLineItem);
+                    CRM_Itemmanager_Service_LineItemChange::apply($cancelledId,
+                        array_intersect_key($template, array_flip(['qty', 'unit_price', 'financial_type_id'])));
                 }
                 else {
-                    $lineId = civicrm_api3('LineItem', 'create', [
-                        'contribution_id' => $contribId,
-                        'entity_table' => $template['entity_table'],
-                        'entity_id' => $template['entity_id'],
-                        'price_field_id' => $template['price_field_id'],
-                        'price_field_value_id' => $pfvId,
-                        'label' => $template['label'],
-                        'qty' => $values['qty'],
-                        'unit_price' => $values['unit_price'],
-                        'line_total' => $values['line_total'],
-                        'tax_amount' => $values['tax_amount'],
-                        'financial_type_id' => $values['financial_type_id'],
-                    ])['id'];
-                    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
-                    $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                    $adjusted = CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt($updatedAmount, $contribId, $taxTotal, TRUE, TRUE);
-                    $trxn = is_array($adjusted) ? $adjusted[0] : NULL;
-                    if ($trxn) {
-                        $lineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineId]);
-                        CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnAdd($lineItem, $trxn);
-                    }
+                    CRM_Itemmanager_Service_LineItemChange::add(['contribution_id' => $contribId, 'price_field_value_id' => $pfvId] + $template);
                 }
 
                 $results['added']++;
@@ -830,54 +796,10 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
                 // instalment if prices are compared with it, otherwise that of the stored line.
                 $targetQty = max(0.0, (float) ($syncItem['target_qty'] ?? 0));
                 $ref = $filter_sync == 1 ? $this->findReference($referenceItems, $contribId, (int) ($previousLineItem['price_field_value_id'] ?? 0)) : NULL;
-                $values = $this->computeLineValues($targetQty, $ref['unit_price'] ?? $previousLineItem['unit_price'], (int) $previousLineItem['financial_type_id']);
-                $unitPrice = (float) $values['unit_price'];
-
                 if ($targetQty === 0.0) {
-                    // Qty=0 → follow LineItemCancel::postProcess() pattern
-                    // Only cancel entity when no other active line items reference it.
-                    if (!empty($previousLineItem['entity_id']) && !empty($previousLineItem['entity_table'])) {
-                        $shouldCancel = TRUE;
-                        if ($previousLineItem['entity_table'] === 'civicrm_membership') {
-                            $otherActive = civicrm_api3('LineItem', 'getcount', [
-                                'entity_table' => 'civicrm_membership',
-                                'entity_id' => $previousLineItem['entity_id'],
-                                'line_total' => ['>' => 0],
-                                'id' => ['!=' => $lineId],
-                            ]);
-                            $shouldCancel = ($otherActive == 0);
-                        }
-                        if ($shouldCancel) {
-                            CRM_Itemmanager_Util_LineItemEditor::cancelEntity(
-                                (int) $previousLineItem['entity_id'],
-                                $previousLineItem['entity_table']
-                            );
-                        }
-                    }
-
-                    civicrm_api3('LineItem', 'create', [
-                        'id' => $lineId,
-                        'qty' => 0,
-                        'participant_count' => 0,
-                        'line_total' => 0.00,
-                        'tax_amount' => 0.00,
-                    ]);
-
-                    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
-                    $taxTotal = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-                        $updatedAmount,
-                        $contribId,
-                        $taxTotal,
-                        FALSE
-                    );
-
-                    CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
-                        $lineId,
-                        $previousLineItem
-                    );
+                    CRM_Itemmanager_Service_LineItemCancel::apply($lineId);
                 } else {
-                    CRM_Itemmanager_Service_LineItemChange::apply($lineId, ['qty' => $targetQty, 'unit_price' => $unitPrice]);
+                    CRM_Itemmanager_Service_LineItemChange::apply($lineId, ['qty' => $targetQty, 'unit_price' => $ref['unit_price'] ?? $previousLineItem['unit_price']]);
                 }
 
                 $results['synced']++;
@@ -889,60 +811,13 @@ class CRM_Itemmanager_Page_FutureContributionScanStub extends CRM_Core_Page {
             }
         }
 
-        // Handle cancelling extra line items — follows LineItemCancel::postProcess() pattern
+        // Handle cancelling extra line items
         foreach ($cancel_list as $lineId) {
             $lineId = (int) $lineId;
             if ($lineId <= 0) continue;
 
             try {
-                $previousLineItem = civicrm_api3('LineItem', 'getsingle', ['id' => $lineId]);
-                $contribId = (int) $previousLineItem['contribution_id'];
-
-                // Only cancel entity when no other active line items reference it.
-                if (!empty($previousLineItem['entity_id']) && !empty($previousLineItem['entity_table'])) {
-                    $shouldCancel = TRUE;
-                    if ($previousLineItem['entity_table'] === 'civicrm_membership') {
-                        $otherActive = civicrm_api3('LineItem', 'getcount', [
-                            'entity_table' => 'civicrm_membership',
-                            'entity_id' => $previousLineItem['entity_id'],
-                            'line_total' => ['>' => 0],
-                            'id' => ['!=' => $lineId],
-                        ]);
-                        $shouldCancel = ($otherActive == 0);
-                    }
-                    if ($shouldCancel) {
-                        CRM_Itemmanager_Util_LineItemEditor::cancelEntity(
-                            (int) $previousLineItem['entity_id'],
-                            $previousLineItem['entity_table']
-                        );
-                    }
-                }
-
-                // Zero out the line item
-                civicrm_api3('LineItem', 'create', [
-                    'id' => $lineId,
-                    'qty' => 0,
-                    'participant_count' => 0,
-                    'line_total' => 0.00,
-                    'tax_amount' => 0.00,
-                ]);
-
-                // Update contribution status and totals
-                $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($contribId);
-                $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($contribId);
-                CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-                    $updatedAmount,
-                    $contribId,
-                    $taxAmount,
-                    FALSE
-                );
-
-                // Record financial adjustment
-                CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
-                    $lineId,
-                    $previousLineItem
-                );
-
+                CRM_Itemmanager_Service_LineItemCancel::apply($lineId);
                 $results['cancelled']++;
             } catch (\Exception $e) {
                 $results['errors'][] = E::ts('Error cancelling line item %1: %2', [

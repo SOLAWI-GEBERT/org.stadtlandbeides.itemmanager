@@ -66,6 +66,10 @@ msgstr ""
 msgid "WARNING: Cancelling this line item will affect the related contribution and update the associated financial transactions. The quantity and total price will be set to 0 for this line item. Do you want to continue?"
 msgstr ""
 
+#: ./templates/CRM/Itemmanager/Form/LineItemCancel.tpl
+msgid "This is the last active item of the membership. The membership will be cancelled as well."
+msgstr ""
+
 #: ./CRM/Itemmanager/Form/LineItemCancel.php
 msgid "Cancel Item"
 msgstr ""

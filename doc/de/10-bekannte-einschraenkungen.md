@@ -12,7 +12,6 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 
 | Einschränkung | Umgang |
 |---|---|
-| Stornieren der letzten aktiven Position kündigt die Mitgliedschaft bei Zahlungsplänen von Membership Extras nicht, weil die Vorlagepositionen des Plans mitzählen (H22, E4) | Mitgliedschaft von Hand beenden |
 | Nach einer Mengenänderung wird die Laufzeit der Mitgliedschaft nicht angepasst (H4) | bei Bedarf von Hand |
 
 ## Pflege, Zukunftsscan, „Posten aktualisieren“

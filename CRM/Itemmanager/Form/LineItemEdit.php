@@ -158,6 +158,9 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
     return $errors;
   }
 
+  /** The edited item is cancelled and no other item of its membership is active. */
+  private bool $restoresLastItem = FALSE;
+
   public function postProcess() {
     $values = $this->getSubmittedValues();
     $contactId = CRM_Core_DAO::getFieldValue('CRM_Contribute_BAO_Contribution',
@@ -176,6 +179,9 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
 
     // read before the transaction, the lock must be its first query
     $future = empty($values['apply_future']) ? [] : $this->getFutureLineItems();
+
+    $this->restoresLastItem = (float) $this->_lineitemInfo['qty'] == 0
+      && CRM_Itemmanager_Service_LineItemCancel::endsMembership($this->_lineitemInfo);
 
     // Line item, contribution, bookings and membership change together or not at all
     CRM_Core_Transaction::create(TRUE)->run(function () use ($params, $future, $contactId) {
@@ -278,6 +284,18 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
   protected function updateEntityRecord($lineItem) {
     $params = ['id' => $lineItem['entity_id']];
     if (($lineItem['entity_table'] == 'civicrm_membership')) {
+      // Quantity 0 on one instalment must not end the membership, only on the last active one
+      if ($lineItem['qty'] == 0 && CRM_Itemmanager_Service_LineItemCancel::endsMembership($lineItem)) {
+        CRM_Itemmanager_Service_LineItemCancel::cancelMembership((int) $lineItem['entity_id']);
+        return;
+      }
+      if ($this->restoresLastItem && $lineItem['qty'] > 0) {
+        CRM_Itemmanager_Service_LineItemCancel::restoreMembership((int) $lineItem['entity_id']);
+      }
+      // A status fixed by hand stays: without this check core would calculate a new one and leave it fixed
+      if (CRM_Core_DAO::singleValueQuery('SELECT is_override FROM civicrm_membership WHERE id = %1', [1 => [$lineItem['entity_id'], 'Integer']])) {
+        return;
+      }
       $membership = \Civi\Api4\Membership::update(TRUE)
         ->addWhere('id', '=', $lineItem['entity_id']);
 
@@ -289,24 +307,7 @@ class CRM_Itemmanager_Form_LineItemEdit extends CRM_Core_Form {
         // The membership type stays as it is: the form cannot change the price option, and an item may
         // belong to a membership of another type (e.g. a supporter fee on a share).
       }
-      // Quantity 0 on one instalment must not end the membership: cancel only when no
-      // other active line item refers to it (same rule as in LineItemCancel).
-      $cancel = FALSE;
-      if ($lineItem['qty'] == 0) {
-        $cancel = empty($lineItem['id']) || 0 == civicrm_api3('LineItem', 'getcount', [
-          'entity_table' => 'civicrm_membership',
-          'entity_id' => $lineItem['entity_id'],
-          'line_total' => ['>' => 0],
-          'id' => ['!=' => $lineItem['id']],
-        ]);
-      }
-      if ($cancel) {
-        $membership->addValue('status_id:name', 'Cancelled');
-        $membership->addValue('is_override', TRUE);
-      }
-      else {
-        $membership->addValue('skipStatusCal', FALSE);
-      }
+      $membership->addValue('skipStatusCal', FALSE);
 
       $membership->execute();
     }

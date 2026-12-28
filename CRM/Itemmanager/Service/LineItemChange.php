@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The only way to change an existing line item of an instalment. Line item, contribution, status, bookings
+ * The only way to change or add a line item of an existing instalment. Line item, contribution, status, bookings
  * and the amount of the payment plan change together or not at all.
  *
  * Bookings are never overwritten: the difference between the new amount and everything booked so far is
@@ -45,6 +45,27 @@ class CRM_Itemmanager_Service_LineItemChange {
             $changed = self::change($contributionId, $lineId, $values);
         });
         return $changed;
+    }
+
+    /**
+     * Add a line item to an existing instalment.
+     *
+     * @param array $line contribution_id, entity_table, entity_id, price_field_id, price_field_value_id, label, qty,
+     *   unit_price and financial_type_id. Total and tax are calculated here.
+     *
+     * @return int id of the new line item
+     * @throws CRM_Core_Exception
+     */
+    public static function add(array $line): int {
+        $lineId = 0;
+        CRM_Core_Transaction::create(TRUE)->run(function () use ($line, &$lineId) {
+            self::lock([$line['contribution_id']]);
+            $amounts = CRM_Itemmanager_Service_TargetValues::getAmounts($line['qty'], $line['unit_price'], $line['financial_type_id']);
+            $lineId = (int) civicrm_api3('LineItem', 'create',
+                array_map([CRM_Itemmanager_Util::class, 'toMachineMoney'], $amounts) + $line)['id'];
+            self::change((int) $line['contribution_id'], $lineId, ['qty' => $line['qty']]);
+        });
+        return $lineId;
     }
 
     private static function change(int $contributionId, int $lineId, array $values): bool {

@@ -401,6 +401,30 @@ class CRM_Itemmanager_Test_LineItemEditTest extends CRM_Itemmanager_Test_Members
     );
   }
 
+  /** Restoring the last item ends the fixed status "Cancelled"; a status fixed by hand is not changed. */
+  public function testRestoringTheLastItemRestoresTheMembership(): void {
+    $lineItemId = $this->getSeededLineItemId();
+    $membershipId = (int) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'entity_id']);
+    $state = fn() => array_values(CRM_Core_DAO::executeQuery('SELECT s.name, COALESCE(m.is_override, 0) AS o, m.status_override_end_date AS d FROM civicrm_membership m
+      JOIN civicrm_membership_status s ON s.id = m.status_id WHERE m.id = %1', [1 => [$membershipId, 'Integer']])->fetchAll()[0]);
+    $save = function (string $qty) use ($lineItemId) {
+      $form = $this->createFormDouble($lineItemId);
+      $form->testSubmittedValues = ['label' => 'Item', 'financial_type_id' => $this->seedIds['financial_type'][0], 'qty' => $qty,
+        'unit_price' => CRM_Itemmanager_Util::formatLocaleMoney(100), 'line_total' => 0, 'tax_amount' => 0];
+      $form->postProcess();
+    };
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_membership SET is_override = 1, status_override_end_date = '2030-01-31' WHERE id = %1", [1 => [$membershipId, 'Integer']]);
+
+    CRM_Itemmanager_Service_LineItemCancel::apply($lineItemId);
+    $this->assertEquals(['Cancelled', 1, NULL], $state(), 'no end date that would lift the status');
+    $save('1');
+    $this->assertEquals(['New', 0, NULL], $state(), 'calculated from the dates');
+
+    CRM_Itemmanager_Service_LineItemCancel::cancelMembership($membershipId);
+    $save('2');
+    $this->assertEquals(['Cancelled', 1, NULL], $state(), 'cancelled by hand, the item was active all the time');
+  }
+
   public function testPostProcessKeepsMembershipWhenAnotherInstalmentIsActive(): void {
     $lineItemId = $this->getSeededLineItemId();
     $membershipId = (int) civicrm_api3('LineItem', 'getvalue', ['id' => $lineItemId, 'return' => 'entity_id']);

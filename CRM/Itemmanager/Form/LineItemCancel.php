@@ -28,6 +28,7 @@ class CRM_Itemmanager_Form_LineItemCancel extends CRM_Core_Form {
 
   public function buildQuickForm() {
     $this->assign('message', E::ts('WARNING: Cancelling this line item will affect the related contribution and update the associated financial transactions. The quantity and total price will be set to 0 for this line item. Do you want to continue?'));
+    $this->assign('endsMembership', CRM_Itemmanager_Service_LineItemCancel::endsMembership($this->_lineitemInfo));
 
     $this->addButtons(array(
       array(
@@ -45,45 +46,8 @@ class CRM_Itemmanager_Form_LineItemCancel extends CRM_Core_Form {
   }
 
   public function postProcess() {
-    // Only cancel the linked entity (membership/participant) when no other
-    // active line items reference it.  Otherwise just zero out this item.
-    if ($this->_lineitemInfo['entity_table'] === 'civicrm_membership') {
-      $otherActive = civicrm_api3('LineItem', 'getcount', [
-        'entity_table' => 'civicrm_membership',
-        'entity_id' => $this->_lineitemInfo['entity_id'],
-        'line_total' => ['>' => 0],
-        'id' => ['!=' => $this->_id],
-      ]);
-      if ($otherActive == 0) {
-        CRM_Itemmanager_Util_LineItemEditor::cancelEntity($this->_lineitemInfo['entity_id'], $this->_lineitemInfo['entity_table']);
-      }
-    }
-    else {
-      CRM_Itemmanager_Util_LineItemEditor::cancelEntity($this->_lineitemInfo['entity_id'], $this->_lineitemInfo['entity_table']);
-    }
+    CRM_Itemmanager_Service_LineItemCancel::apply((int) $this->_id);
 
-    civicrm_api3('LineItem', 'create', array(
-      'id' => $this->_id,
-      'qty' => 0,
-      'participant_count' => 0,
-      'line_total' => 0.00,
-      'tax_amount' => 0.00,
-    ));
-
-    $updatedAmount = CRM_Price_BAO_LineItem::getLineTotal($this->_prevContributionID);
-    $taxAmount = CRM_Itemmanager_Util::getTaxAmountTotalFromContributionID($this->_prevContributionID);
-
-    CRM_Itemmanager_Util_LineItemEditor::recordAdjustedAmt(
-      $updatedAmount,
-      $this->_prevContributionID,
-      $taxAmount,
-      FALSE
-    );
-
-    CRM_Itemmanager_Util_LineItemEditor::insertFinancialItemOnEdit(
-      $this->_id,
-      $this->_lineitemInfo
-    );
     if ($this->_lineitemInfo['entity_table'] == 'civicrm_membership') {
       $contactId = CRM_Core_DAO::getFieldValue('CRM_Contribute_BAO_Contribution',
         $this->_lineitemInfo['contribution_id'],
