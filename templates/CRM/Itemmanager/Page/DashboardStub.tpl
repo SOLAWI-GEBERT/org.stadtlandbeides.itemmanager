@@ -18,6 +18,10 @@
     </div>
 {/if}
 
+{if $incomplete}
+    <div class="messages warning">{ts domain="org.stadtlandbeides.itemmanager"}This membership has too many contributions to show them all. The booked periods are incomplete.{/ts}</div>
+{/if}
+
 {if not $data_error}
     {if $field_data}
         <table>
@@ -32,7 +36,7 @@
             {foreach from=$field_data item=quantity}
                 {foreach from=$quantity item=ritem}
                     <tr class="{cycle values="odd-row,even-row"}">
-                        <td width="45%">{$ritem.min} to {$ritem.max}</td>
+                        <td width="45%">{$ritem.period}</td>
                         <td width="5%">{$ritem.item_quantity}</td>
                         <td width="40%">{$ritem.item_label}</td>
                     </tr>
@@ -71,7 +75,7 @@ CRM.$(function($) {
         }).on('crmConfirm:yes', function() {
             btn.prop('disabled', true);
             $.post(url).done(function() {
-                btn.closest('.crm-accordion-body').crmSnippet('refresh');
+                btn.closest('.messages').remove();
             }).fail(function() {
                 CRM.alert(
                     {/literal}'{ts domain="org.stadtlandbeides.itemmanager" escape="js"}Cleanup failed. Please try again.{/ts}'{literal},

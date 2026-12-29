@@ -343,6 +343,72 @@ class CRM_Itemmanager_Test_DashboardTest extends CRM_Itemmanager_Test_Membership
     $this->assertGreaterThan(0, $firstMember['membership_id']);
   }
 
+  /** Assigned values of the details of a membership. */
+  private function details(int $contactId, int $membershipId, float $timeLimit = 60): array {
+    $page = new class($timeLimit) extends CRM_Itemmanager_Page_DashboardStub {
+      public array $assignedValues = [];
+
+      public function __construct(private float $timeLimit) {
+        parent::__construct();
+      }
+
+      public function assign($var, $value = NULL) {
+        $this->assignedValues[$var] = $value;
+        parent::assign($var, $value);
+      }
+
+      public function getTemplateFileName() {
+        return 'CRM/Itemmanager/Page/DashboardStub.tpl';
+      }
+
+      protected function getTimeLimit(): float {
+        return $this->timeLimit;
+      }
+
+    };
+    $_REQUEST['mid'] = $_GET['mid'] = $membershipId;
+    ob_start();
+    try {
+      $this->withRequestCid($contactId, fn() => $page->run());
+    }
+    finally {
+      ob_end_clean();
+      unset($_REQUEST['mid'], $_GET['mid']);
+    }
+    return $page->assignedValues;
+  }
+
+  /** H14: the booked period follows the calendar, not the names of the months, and leaves out cancelled instalments. */
+  public function testBookedPeriod(): void {
+    $contactId = $this->getSeedId('member_contact');
+    $first = $this->getSeedId('order');
+    $membershipId = (int) CRM_Core_DAO::singleValueQuery('SELECT membership_id FROM civicrm_membership_payment WHERE contribution_id = %1', [1 => [$first, 'Integer']]);
+    $this->assertGreaterThan(0, $membershipId);
+    $ids = [$first];
+    foreach (['2027-04-01', '2027-09-01', '2028-02-01'] as $date) {
+      $id = (int) \Civi\Api4\Contribution::create(FALSE)->setValues(['contact_id' => $contactId, 'financial_type_id' => $this->getFinancialTypeId(),
+        'total_amount' => 100, 'receive_date' => $date, 'contribution_status_id:name' => 'Pending'])->execute()->first()['id'];
+      CRM_Core_DAO::executeQuery('DELETE FROM civicrm_line_item WHERE contribution_id = %1', [1 => [$id, 'Integer']]);
+      CRM_Core_DAO::executeQuery('INSERT INTO civicrm_line_item (entity_table, entity_id, contribution_id, price_field_id, price_field_value_id, label, qty, unit_price, line_total, financial_type_id)
+        SELECT entity_table, entity_id, %1, price_field_id, price_field_value_id, label, qty, unit_price, line_total, financial_type_id
+        FROM civicrm_line_item WHERE contribution_id = %2', [1 => [$id, 'Integer'], 2 => [$first, 'Integer']]);
+      CRM_Core_DAO::executeQuery('INSERT IGNORE INTO civicrm_membership_payment (membership_id, contribution_id) VALUES (%1, %2)', [1 => [$membershipId, 'Integer'], 2 => [$id, 'Integer']]);
+      $this->createdOrderIds[] = $ids[] = $id;
+    }
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET receive_date = '2027-12-01' WHERE id = %1", [1 => [$first, 'Integer']]);
+    $periods = fn(array $values) => array_merge(...array_map(fn($quantities) => array_column($quantities, 'period'), array_values($values['field_data'])));
+
+    $values = $this->details($contactId, $membershipId);
+    $this->assertSame(['2027-Apr to 2028-Feb'], $periods($values));
+    $this->assertFalse($values['incomplete']);
+
+    $cancelled = CRM_Core_PseudoConstant::getKey('CRM_Contribute_BAO_Contribution', 'contribution_status_id', 'Cancelled');
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_contribution SET contribution_status_id = $cancelled WHERE id IN ({$ids[1]}, {$ids[3]})");
+    $this->assertSame(['2027-Sep to 2027-Dec'], $periods($this->details($contactId, $membershipId)));
+
+    $this->assertTrue($this->details($contactId, $membershipId, -1)['incomplete'], 'a cut-off list says so');
+  }
+
   public function testProcessHelpersAssignExpectedDetailFields(): void {
     $page = new CRM_Itemmanager_Test_DashboardPageDouble();
 

@@ -52,9 +52,9 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
         }
 
         $error = FALSE;
-        $max_time = max(ini_get('max_execution_time'), 30);
-        $max_time_member = 0.75 * $max_time;
-        $time_start = microtime(true);
+        $end_time = microtime(TRUE) + $this->getTimeLimit();
+        $incomplete = FALSE;
+        $cancelled = CRM_Itemmanager_Util::getCancelledContributionStatusIds();
 
         $field_data = [];
         $orphaned_payments = [];
@@ -91,8 +91,13 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                 continue;
             }
 
+            if (microtime(TRUE) > $end_time) {
+                $incomplete = TRUE;
+                break;
+            }
+
             $linerecords = CRM_Itemmanager_Util::getLineitemFullRecordByContributionId((int) $contribution_link['contribution_id']);
-            if ($linerecords['is_error']) {
+            if (!empty($linerecords['is_error'])) {
                 $error = TRUE;
                 $this->assign('data_error', $error);
                 $this->processError("ERROR", E::ts('Retrieve line items'), $linerecords['error_message']);
@@ -100,27 +105,24 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                 continue;
             }
 
-            $testcount = \Civi\Api4\Contribution::get(FALSE)
+            $contribution = \Civi\Api4\Contribution::get(FALSE)
+                ->addSelect('receive_date', 'contribution_status_id')
                 ->addWhere('id', '=', (int) $contribution_link['contribution_id'])
-                ->selectRowCount()
-                ->execute()
-                ->countMatched();
-            if ($testcount == 0) {
+                ->execute()->first();
+            if (!$contribution) {
                 $orphaned_payments[] = [
                     'pay_id' => (int) $contribution_link['id'],
                     'contribution_id' => (int) $contribution_link['contribution_id'],
                 ];
                 continue;
             }
+            if (in_array((int) $contribution['contribution_status_id'], $cancelled, TRUE)) {
+                continue;
+            }
 
-            $contribution = \Civi\Api4\Contribution::get(FALSE)
-                ->addSelect('receive_date')
-                ->addWhere('id', '=', (int) $contribution_link['contribution_id'])
-                ->execute()->single();
-            $contrib_date = $contribution['receive_date'];
-            $line_timestamp = date_create($contrib_date);
+            $line_timestamp = date_create((string) $contribution['receive_date']);
 
-            if (!$line_timestamp) {
+            if (empty($contribution['receive_date']) || !$line_timestamp) {
                 $error = TRUE;
                 $this->assign('data_error', $error);
                 $this->processError("ERROR", E::ts('Invalid contribution date'),
@@ -134,26 +136,17 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                     $max_field_id = CRM_Itemmanager_Util::getLastPricefieldSuccessor(
                         $lineitem['valuedata']['id']);
 
-                    $line_date = $line_timestamp->format('Y-M');
-                    $item_quantity = $lineitem['linedata']['qty'];
-
-                    if (!array_key_exists($max_field_id, $field_data))
-                        $field_data[$max_field_id] = [];
-                    $_field = &$field_data[$max_field_id];
-                    if (!array_key_exists($item_quantity, $_field)) {
-                        $_details = [
-                            'item_quantity' => (string) $item_quantity,
-                            'item_label' => $lineitem['linedata']['label'],
-                            'item_dates' => [],
-                            'min' => null,
-                            'max' => null,
-                        ];
-                        $_field[$item_quantity] = $_details;
-                    }
-                    $_dates = &$_field[$item_quantity]['item_dates'];
-                    $_dates[] = $line_date;
-                    $_field[$item_quantity]['min'] = min($_dates);
-                    $_field[$item_quantity]['max'] = max($_dates);
+                    $item_quantity = (string) $lineitem['linedata']['qty'];
+                    $field_data[$max_field_id][$item_quantity] ??= [
+                        'item_quantity' => $item_quantity,
+                        'item_label' => $lineitem['linedata']['label'],
+                        'first' => $line_timestamp,
+                        'last' => $line_timestamp,
+                    ];
+                    $_item = &$field_data[$max_field_id][$item_quantity];
+                    $_item['first'] = min($_item['first'], $line_timestamp);
+                    $_item['last'] = max($_item['last'], $line_timestamp);
+                    unset($_item);
 
                 } catch (\Exception $e) {
                     $error = TRUE;
@@ -166,20 +159,19 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                     );
                     continue;
                 }
-
-                $time_end = microtime(true);
-                $execution_time = ($time_end - $time_start);
-                if ($execution_time > $max_time_member)
-                    break;
             }
-
-            $time_end = microtime(true);
-            $execution_time = ($time_end - $time_start);
-            if ($execution_time > $max_time_member)
-                break;
         }
 
+        foreach ($field_data as &$quantities) {
+            foreach ($quantities as &$_item) {
+                $_item['period'] = E::ts('%1 to %2', [1 => $_item['first']->format('Y-M'), 2 => $_item['last']->format('Y-M')]);
+            }
+            unset($_item);
+        }
+        unset($quantities);
+
         $this->assign('field_data', $field_data);
+        $this->assign('incomplete', $incomplete);
         $this->assign('data_error', $error);
         $this->assign('orphaned_payments', $orphaned_payments);
         $this->assign('can_change', CRM_Itemmanager_Access::canChange($contact_id));
@@ -187,6 +179,11 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
             "cid=$contact_id&mid=$membership_id&cleanup_orphans=1"));
 
         parent::run();
+    }
+
+    /** Seconds until the list is cut off with a notice, so that PHP does not stop the page without one. */
+    protected function getTimeLimit(): float {
+        return 0.75 * max((int) ini_get('max_execution_time'), 30);
     }
 
     protected function processError($status, $title, $message) {

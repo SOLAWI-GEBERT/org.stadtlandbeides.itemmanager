@@ -2317,3 +2317,9 @@ msgstr "Buchungen eines Postens ergeben nicht seinen Betrag"
 #: CRM/Itemmanager/Util/ConsistencyCheck.php
 msgid "The financial items of a line item and its amount (including tax) differ by more than one cent. This only concerns the accounting of CiviCRM; the amount of the contribution is not affected."
 msgstr "Die Buchungszeilen eines Postens und sein Betrag (mit Steuer) weichen um mehr als einen Cent voneinander ab. Das betrifft nur die Buchhaltung in CiviCRM; der Betrag der Zuwendung ist davon nicht berührt."
+
+msgid "%1 to %2"
+msgstr "%1 bis %2"
+
+msgid "This membership has too many contributions to show them all. The booked periods are incomplete."
+msgstr "Diese Mitgliedschaft hat zu viele Zuwendungen, um alle anzuzeigen. Die gebuchten Zeiträume sind unvollständig."

@@ -1888,3 +1888,9 @@ msgstr ""
 #: CRM/Itemmanager/Util/ConsistencyCheck.php
 msgid "The financial items of a line item and its amount (including tax) differ by more than one cent. This only concerns the accounting of CiviCRM; the amount of the contribution is not affected."
 msgstr ""
+
+msgid "%1 to %2"
+msgstr ""
+
+msgid "This membership has too many contributions to show them all. The booked periods are incomplete."
+msgstr ""
