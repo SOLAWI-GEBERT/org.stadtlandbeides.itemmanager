@@ -32,7 +32,7 @@ class CRM_Itemmanager_Test_MissingInstalmentTest extends CRM_Itemmanager_Test_Me
     ]);
     CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET contribution_recur_id = %1 WHERE id = %2', [1 => [$recur['id'], 'Integer'], 2 => [$first, 'Integer']]);
 
-    $renewal = new CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan($membershipId, $first, 5, "{$this->year}-01-01", 2, FALSE);
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan($membershipId, $first, 5, "{$this->year}-01-01", 2, FALSE);
     foreach ([0, 1] as $i) {
       CRM_Core_DAO::executeQuery('INSERT INTO civicrm_itemmanager_settings (price_field_value_id, itemmanager_periods_id, `ignore`, extend, novitiate, enable_period_exception) VALUES (%1, %2, 0, 0, 0, 0)',
         [1 => [$this->seedIds['price_field_value'][$i], 'Integer'], 2 => [$periodId, 'Integer']]);

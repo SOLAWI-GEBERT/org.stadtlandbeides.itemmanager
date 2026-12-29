@@ -34,14 +34,13 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 
 | Einschränkung | Umgang |
 |---|---|
-| Jahreszahler (1 Periode): Die neue Rate hängt am alten Zahlungsplan, dessen Betrag wird überschrieben; die Rate hat den Preis einer Periode (H15, V-2) | Jahreszahler nach dem Verlängern prüfen und berichtigen |
 | Periodenausnahme: Der Betrag kommt aus der Ausnahme, die Ratenzahl aus der Periode, z. B. 12 statt 6 Raten zu 190 € (H35, V-9) | Anteile mit Ausnahme nicht über „Solawi Verlängerung“ verlängern oder die überzähligen Raten löschen |
 | Zwei Mitgliedschaften in einem Plan (z. B. Halber Anteil und Förderbeitrag): Das Formular bietet je Mitgliedschaft alle Positionen an; es entstehen zwei Pläne mit doppelten Beiträgen (H33, V-17) | bei der zweiten Mitgliedschaft „Skip“ wählen bzw. die Mengen der fremden Positionen auf 0 setzen |
 | Der Beginn der Mitgliedschaft wird auf den Beginn der neuen Saison gesetzt statt beim Beitrittsdatum zu bleiben (H17, V-13) | Beginn von Hand berichtigen, falls er gebraucht wird |
 | Der neue Plan hat keine Vorlagepositionen in Membership Extras, und die Mitgliedschaft zeigt weiter auf den alten Plan (H17, V-11) | ohne Wirkung auf die Raten |
 | Negative Menge wird angenommen und bucht einen Plan mit negativen Raten (V-7b) | keine negativen Mengen eingeben |
 | War die Position in der letzten Rate storniert, ist Menge 0 vorbelegt; die Mitgliedschaft würde ohne Hinweis übersprungen (V-15) | Mengen vor dem Speichern prüfen |
-| Raten sind immer monatlich; Perioden mit Einheit Jahr oder Woche werden nicht richtig umgesetzt (H16) | Einheit „Monat“ verwenden |
+| Raten in Tagen oder Wochen kennt Membership Extras nicht; dort wird jede Periode als Monat gezählt | solche Pläne nur über „Solawi Verlängerung“ anlegen |
 | Direkter Aufruf des Formulars ohne Fenster verliert den Kontakt | über den Reiter öffnen |
 
 ## Reiter „Anteil Übersicht“

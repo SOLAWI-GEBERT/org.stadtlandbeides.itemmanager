@@ -207,7 +207,7 @@ class CRM_Itemmanager_Test_TargetValuesTest extends CRM_Itemmanager_Test_Members
     $this->set('civicrm_price_field_value', $this->valueId, 'financial_type_id = ' . $this->taxedFinancialType());
     $membershipId = (int) CRM_Core_DAO::singleValueQuery('SELECT id FROM civicrm_membership WHERE contact_id = %1', [1 => [$this->contactId, 'Integer']]);
     $before = (int) CRM_Core_DAO::singleValueQuery('SELECT MAX(id) FROM civicrm_line_item');
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan($membershipId, $this->contributionId, 1, date('Y-01-01', strtotime('+1 year')), 2, FALSE);
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan($membershipId, $this->contributionId, 1, date('Y-01-01', strtotime('+1 year')), 2, FALSE);
     $renewal->addLineItemPrototype($this->itemId, 2);
     $renewal->run();
 

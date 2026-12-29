@@ -24,14 +24,8 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
         parent::__construct();
         $this->_itemSettings = array();
         $this->_errormessages = array();
-        $this->_duration_options = CRM_Core_OptionGroup::values('recur_frequency_units');
+        $this->_duration_options = CRM_Itemmanager_PeriodType::getOptions();
 
-    }
-
-    private function getIndexFromDurationKey($duration_key)
-    {
-        $keys = array_keys($this->_duration_options);
-        return array_search($duration_key,$keys);
     }
 
     /**
@@ -91,7 +85,7 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
                 $this->_duration_options, // list of options
                 False, // is required
                 [],
-            )->setSelected(array_keys($this->_duration_options)[$period['period_type']]);
+            )->setSelected(CRM_Itemmanager_PeriodType::getName($period['period_type']));
 
             $hideparam = array('value' => $period['hide']);
 
@@ -266,7 +260,16 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
 
               $period_start_on_raw = date_create($itemmanager_period['period_start_on']);
 
+              // One instalment for less than a quarter although the membership runs for a year: the price is
+              // most likely meant for the year or a quarter, and a renewal would extend by the short time only
+              $yearly_type = (int)$itemmanager_period['periods'] <= 1
+                  && CRM_Itemmanager_PeriodType::getMonths($itemmanager_period['period_type']) < 3
+                  ? CRM_Itemmanager_Util::getYearlyMembershipType((int)$priceset['id']) : NULL;
+
               $form_collection = array(
+                  'summary' => CRM_Itemmanager_PeriodType::describe((int)$itemmanager_period['periods'],
+                      $itemmanager_period['period_type'], $period_start_on_raw ?: date_create('2000-01-01')),
+                  'yearly_type' => $yearly_type,
                   'price_label' => $priceset['title'],
                   'periods_id' => (int)$itemmanager_period_id,
                   'period_start_on_raw' => $period_start_on_raw,
@@ -318,9 +321,8 @@ class CRM_Itemmanager_Form_ItemmanagerSetting extends CRM_Core_Form {
                 $periods = isset($formvalues[$period['element_period_periods']]) ?
                     (int)$formvalues[$period['element_period_periods']] : (int)$period['periods'];
 
-                $type = isset($formvalues[$period['element_period_type']]) ?
-                    $this->getIndexFromDurationKey($formvalues[$period['element_period_type']])
-                        : (int)$period['period_type'];
+                $type = CRM_Itemmanager_PeriodType::fromName($formvalues[$period['element_period_type']] ?? '')
+                    ?? (int)$period['period_type'];
 
                 $hide = isset($formvalues[$period['element_period_hide']]) ?
                     (int)$formvalues[$period['element_period_hide']] : (int)$period['hide'];

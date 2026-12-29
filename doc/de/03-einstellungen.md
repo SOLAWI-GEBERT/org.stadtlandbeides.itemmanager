@@ -18,11 +18,31 @@ Preisfeldwert.
 | Feld | Bedeutung |
 |---|---|
 | Perioden | Anzahl der Raten einer Saison, z. B. 12 |
-| Laufzeiteinheit | Einheit einer Periode (Tag, Woche, Monat, Jahr). Im Betrieb wird „Monat“ genutzt |
+| Laufzeiteinheit | Zeitraum, für den eine Rate gilt: Tag, Woche, Monat, Quartal oder Jahr |
 | Start On | Beginn der Saison. Es zählen nur Tag und Monat; der Tag bestimmt, an welchem Tag die Raten liegen |
 | Ausblenden | Blendet das Preisset auf dieser Seite aus, z. B. alte Jahre. Wieder sichtbar über die Option „Zeigt die ausgeblendeten Perioden“ |
 | Umkehren | Der Jahrespreis wird nicht durch die Perioden geteilt |
 | Nachfolger | Die Periode der nächsten Saison |
+
+Perioden und Laufzeiteinheit gehören zusammen. Der Preis wird durch die Perioden geteilt:
+
+| Einstellung | Raten | Beispiel 1200 € ab 1. April |
+|---|---|---|
+| 12 × Monat | jeden Monat eine | 12 × 100 €, 1. April bis 31. März |
+| 4 × Quartal | alle drei Monate eine | 4 × 300 € am 1. April, 1. Juli, 1. Oktober, 1. Januar |
+| 1 × Jahr | eine für das ganze Jahr | 1 × 1200 €, 1. April bis 31. März |
+| 1 × Quartal | eine für ein einzelnes Quartal | 1 × 1200 €, 1. April bis 30. Juni |
+| 1 × Monat | eine für einen einzelnen Monat | 1 × 1200 €, 1. April bis 30. April |
+
+Neben dem Namen des Preissets steht, welcher Zeitraum eingestellt ist, z. B. „(1 × Monat, 1. April – 30. April)“.
+Um diesen Zeitraum wird die Mitgliedschaft beim Verlängern verlängert. Ein gelbes Warndreieck erscheint, wenn ein
+Preisset nur eine Rate für weniger als ein Quartal hat, sein Mitgliedschaftstyp aber ein Jahr läuft. Meist ist
+dann der Preis für ein Jahr oder ein Quartal gemeint, und die Laufzeiteinheit gehört umgestellt. Bestehende Raten
+ändern sich durch das Umstellen nicht.
+
+Im Formular von Membership Extras muss der Zahlungsrhythmus passen: „4 × Quartal“ lässt sich vierteljährlich oder
+jährlich zahlen, „1 × Jahr“ nur jährlich; das Formular bietet nur passende Rhythmen an. Tage und Wochen kennt
+Membership Extras nicht; Raten in Wochen entstehen nur beim Verlängern.
 
 ### Preisfeldwert (eine Zeile je Anteil)
 
@@ -47,6 +67,9 @@ für jeden neuen Preisfeldwert eine Zeile. Nach dem Anlegen oder Ändern eines P
 einmal.
 
 Löscht man ein Preisset, verschwinden seine Periode und seine Zeilen von selbst.
+
+Eine neu angelegte Periode steht auf „1 × Jahr“, wenn das Preisset einen Mitgliedschaftstyp mit einem Jahr
+Laufzeit hat, sonst auf „1 × Monat“.
 
 Hinweis: Eine neu angelegte Periode ist zunächst ausgeblendet und hat alle Schalter gesetzt. Man schaltet in den
 Optionen „Zeigt die ausgeblendeten Perioden“ ein, stellt die Periode richtig ein und nimmt den Haken bei

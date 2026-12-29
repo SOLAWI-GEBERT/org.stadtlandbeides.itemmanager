@@ -111,7 +111,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $oldPlan = $this->attachPaymentPlan();
     $start = date('Y-01-01', strtotime('+1 year'));
 
-    $renewal = new CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 3, $start, 2, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $renewal->addLineItemPrototype($this->optionItem, 2);
@@ -169,11 +169,13 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $this->assertNotEmpty($plan['payment_processor_id'], 'a renewed plan is a Membership Extras plan');
   }
 
-  public function testSingleInstalmentKeepsPlanAndUpdatesItsAmount(): void {
+  /** H15: the old plan may be a SEPA mandate; it stays as it is. */
+  public function testSingleInstalmentGetsItsOwnPlan(): void {
     $plan = $this->attachPaymentPlan();
+    $amount = civicrm_api3('ContributionRecur', 'getvalue', ['id' => $plan, 'return' => 'amount']);
     $start = date('Y-01-01', strtotime('+1 year'));
 
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 1, $start, 2, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 3);
     $renewal->run();
@@ -182,9 +184,12 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $contributions = $this->newContributions();
     $this->assertCount(1, $contributions);
     $this->assertSame($start, substr($contributions[0]['receive_date'], 0, 10));
-    $this->assertSame($plan, (int) $contributions[0]['contribution_recur_id'], 'no new plan');
+    $newPlan = civicrm_api3('ContributionRecur', 'getsingle', ['id' => $contributions[0]['contribution_recur_id']]);
+    $this->assertNotSame($plan, (int) $newPlan['id'], 'a plan of its own');
+    $this->assertSame(1, (int) $newPlan['installments']);
     $this->assertEqualsWithDelta($gross, (float) $contributions[0]['total_amount'], 0.011);
-    $this->assertEqualsWithDelta($gross, (float) civicrm_api3('ContributionRecur', 'getvalue', ['id' => $plan, 'return' => 'amount']), 0.011);
+    $this->assertEqualsWithDelta($gross, (float) $newPlan['amount'], 0.011);
+    $this->assertEquals($amount, civicrm_api3('ContributionRecur', 'getvalue', ['id' => $plan, 'return' => 'amount']), 'the old plan keeps its amount');
 
     $membership = $this->membership();
     $this->assertSame($start, $membership['start_date']);
@@ -193,7 +198,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
 
   public function testSingleInstalmentWithoutPaymentPlan(): void {
     $start = date('Y-01-01', strtotime('+1 year'));
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 1, $start, 2, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $renewal->run();
@@ -206,18 +211,74 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
 
   public function testYearlyPeriodExtendsMembershipByYears(): void {
     $start = date('Y-01-01', strtotime('+1 year'));
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 1, $start, 3, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $renewal->run();
     $this->assertSame(date('Y-12-31', strtotime($start)), $this->membership()['end_date']);
   }
 
+  public static function periodTypes(): array {
+    $year = (int) date('Y') + 1;
+    return [
+      'weeks' => [CRM_Itemmanager_PeriodType::WEEK, 3, ["$year-01-01", "$year-01-08", "$year-01-15"], "$year-01-21", ['week', 1]],
+      'quarters' => [CRM_Itemmanager_PeriodType::QUARTER, 4, ["$year-01-01", "$year-04-01", "$year-07-01", "$year-10-01"], "$year-12-31", ['month', 3]],
+      'one quarter' => [CRM_Itemmanager_PeriodType::QUARTER, 1, ["$year-01-01"], "$year-03-31", ['month', 3]],
+      'one year' => [CRM_Itemmanager_PeriodType::YEAR, 1, ["$year-01-01"], "$year-12-31", ['year', 1]],
+      'two years' => [CRM_Itemmanager_PeriodType::YEAR, 2, ["$year-01-01", ($year + 1) . '-01-01'], ($year + 1) . '-12-31', ['year', 1]],
+    ];
+  }
+
+  /**
+   * H16: distance of the instalments, end of the membership and frequency of the plan follow the duration unit.
+   *
+   * @dataProvider periodTypes
+   */
+  public function testInstalmentsFollowTheDurationUnit(int $type, int $periods, array $dates, string $end, array $frequency): void {
+    $this->attachPaymentPlan();
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_periods SET periods = %2, period_type = %3 WHERE id = %1',
+      [1 => [$this->periodId, 'Integer'], 2 => [$periods, 'Integer'], 3 => [$type, 'Integer']]);
+
+    // the dialog and the renewal agree
+    $lastDate = date('Y-m-d', strtotime($dates[0] . ' -1 month'));
+    $value = (int) CRM_Core_DAO::singleValueQuery('SELECT price_field_value_id FROM civicrm_itemmanager_settings WHERE id = %1', [1 => [$this->feeItem, 'Integer']]);
+    $offered = CRM_Itemmanager_Util::getChoicesOfPricefieldsByFieldID($value, $lastDate)['period_data'][0][$periods];
+    $this->assertSame(CRM_Utils_Date::customFormat($end, Civi::settings()->get('dateformatshortdate')), $offered['period_end_on']);
+
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan($this->membershipId, $this->lastContributionId, $periods, $dates[0], $type, FALSE);
+    $renewal->addLineItemPrototype($this->feeItem, 1);
+    $renewal->run();
+
+    $contributions = $this->newContributions();
+    $received = array_map(fn($c) => substr($c['receive_date'], 0, 10), $contributions);
+    sort($received);
+    $this->assertSame($dates, $received);
+    $this->assertSame($end, $this->membership()['end_date']);
+    $plan = civicrm_api3('ContributionRecur', 'getsingle', ['id' => $contributions[0]['contribution_recur_id']]);
+    $this->assertSame($frequency, [$plan['frequency_unit'], (int) $plan['frequency_interval']]);
+    $this->assertSame($periods, (int) $plan['installments']);
+
+    // the repair pages find nothing to do, and a deleted instalment is found again
+    foreach ($this->lineItems((int) $contributions[0]['id']) as $line) {
+      $target = CRM_Itemmanager_Service_TargetValues::forLine($line, $contributions[0]['receive_date']);
+      $this->assertFalse($target['price_differs']);
+      $this->assertSame(substr($contributions[0]['receive_date'], 0, 10), substr($target['date'], 0, 10));
+    }
+    $gaps = fn() => array_column(array_filter(
+      CRM_Itemmanager_Util::findMissingInstalments($this->contactId, $dates[0]), fn($gap) => $gap['recur_id'] === (int) $plan['id']), 'expected_date');
+    $this->assertSame([], $gaps());
+    if ($periods > 1) {
+      $second = current(array_filter($contributions, fn($c) => substr($c['receive_date'], 0, 10) === $dates[1]));
+      civicrm_api3('Contribution', 'delete', ['id' => $second['id']]);
+      $this->assertSame([$dates[1]], $gaps());
+    }
+  }
+
   public function testPricePerPeriodIsNotDividedWhenReverse(): void {
     CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_periods SET reverse = 1 WHERE id = %1',
       [1 => [$this->periodId, 'Integer']]);
     $start = date('Y-01-01', strtotime('+1 year'));
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 1, $start, 2, TRUE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $renewal->run();
@@ -230,7 +291,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_settings SET enable_period_exception = 1, exception_periods = 4 WHERE id = %1',
       [1 => [$this->feeItem, 'Integer']]);
     $start = date('Y-01-01', strtotime('+1 year'));
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, $this->lastContributionId, 1, $start, 2, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $renewal->run();
@@ -240,7 +301,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
   }
 
   public function testUnknownLastContributionFails(): void {
-    $renewal = new CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan(
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
       $this->membershipId, 99999999, 1, date('Y-01-01'), 2, FALSE);
     $renewal->addLineItemPrototype($this->feeItem, 1);
     $this->expectException(CRM_Core_Exception::class);

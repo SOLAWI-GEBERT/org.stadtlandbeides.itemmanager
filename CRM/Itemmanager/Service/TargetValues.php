@@ -29,7 +29,7 @@ class CRM_Itemmanager_Service_TargetValues {
         $dao = CRM_Core_DAO::executeQuery("
             SELECT price_field_value.label, price_field_value.amount, price_field_value.financial_type_id,
                    item.enable_period_exception, item.exception_periods,
-                   period.periods, period.reverse, period.period_start_on
+                   period.periods, period.reverse, period.period_start_on, period.period_type
             FROM civicrm_price_field_value price_field_value
             LEFT JOIN civicrm_itemmanager_settings item ON item.price_field_value_id = price_field_value.id
             LEFT JOIN civicrm_itemmanager_periods period ON period.id = item.itemmanager_periods_id
@@ -49,7 +49,8 @@ class CRM_Itemmanager_Service_TargetValues {
             'unit_price' => CRM_Itemmanager_Util::roundMoney($dao->amount / $divisor),
             'label' => $dao->label,
             'financial_type_id' => (int) $dao->financial_type_id,
-            'period_start_on' => $dao->period_start_on,
+            // instalments paid by the day or week have no fixed day of the month
+            'period_start_on' => $dao->period_type === NULL || CRM_Itemmanager_PeriodType::getMonths($dao->period_type) > 0 ? $dao->period_start_on : NULL,
         ];
     }
 

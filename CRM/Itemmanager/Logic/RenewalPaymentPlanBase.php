@@ -112,7 +112,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
     protected $membershipPeriods;
 
     /**
-     * Type of the periods.
+     * Type of the periods, see CRM_Itemmanager_PeriodType.
      *
      * @var int
      */
@@ -185,9 +185,7 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
       for($period=0;$period<$this->periods;$period++)
       {
-          $new_date = clone $this->newPeriodStartOn;
-          $new_date->add(new DateInterval('P'.$period.'M'));
-          $this->listofPlannedDates[] = $new_date;
+          $this->listofPlannedDates[] = CRM_Itemmanager_PeriodType::add($this->newPeriodStartOn, $period, $this->periodsIdx);
       }
 
   }
@@ -284,44 +282,12 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
 
   /**
-   * Updates amount on recurring contribution by calculating from associated line
-   * items.
-   *
-   */
-  protected function updateRecurringContributionAmount() {
-    civicrm_api3('ContributionRecur', 'create', [
-      'id' => (int)$this->currentRecurContributionID,
-      'amount' => $this->totalAmount,
-    ]);
-  }
-
-
-  /**
    * Extend all memberships of this plan.
    *
    */
   protected function extendExistingMembership() {
 
-      $typemap = array();
-      $typemap[0] = 'D';
-      $typemap[1] = 'D';
-      $typemap[2] = 'M';
-      $typemap[3] = 'Y';
-      $period_selected = $typemap[$this->periodsIdx];
-      $correctionmap = array();
-      $correctionmap[0] = 0;
-      $correctionmap[1] = 7;
-      $correctionmap[2] = 0;
-      $correctionmap[3] = 0;
-      $correction_selected = $correctionmap[$this->periodsIdx];
-
-
-      $new_end_date = clone $this->newPeriodStartOn;
-    //overcome last period
-    $duration = $this->membershipPeriods + $correction_selected;
-    $new_end_date->add(new DateInterval('P'.($duration).$period_selected));
-    //go to the last day - 1
-    $new_end_date->sub(new DateInterval('P1D'));
+    $new_end_date = CRM_Itemmanager_PeriodType::getLastDay($this->newPeriodStartOn, $this->membershipPeriods, $this->periodsIdx);
 
     foreach ($this->membershipIDs as $membershipID) {
       $membership = new CRM_Member_DAO_Membership();

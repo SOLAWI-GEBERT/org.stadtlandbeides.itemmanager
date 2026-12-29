@@ -1894,3 +1894,30 @@ msgstr ""
 
 msgid "This membership has too many contributions to show them all. The booked periods are incomplete."
 msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Week"
+msgstr ""
+
+msgid "Month"
+msgstr ""
+
+msgid "Quarter"
+msgstr ""
+
+msgid "Year"
+msgstr ""
+
+msgid "%1 × %2, %3 – %4"
+msgstr ""
+
+msgid "Check the duration unit"
+msgstr ""
+
+msgid "This price set is paid in one instalment and covers only this time: %1. The membership type \"%2\" runs for a year. If the price is meant for a year or a quarter, choose this duration unit; otherwise a renewal extends the membership by this short time only."
+msgstr ""
+
+msgid "Periods and duration unit define the instalments: \"12 × Month\" are 12 monthly instalments, \"4 × Quarter\" one every three months, \"1 × Year\" one instalment for the whole year. The price is divided by the number of periods, and a renewal extends the membership by the time shown next to the price set."
+msgstr ""

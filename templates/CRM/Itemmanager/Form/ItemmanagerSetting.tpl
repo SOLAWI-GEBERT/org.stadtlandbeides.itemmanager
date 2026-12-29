@@ -3,7 +3,8 @@
   {ts domain="org.stadtlandbeides.itemmanager"}
     Edit here the successor of each price field item.
     The given start date just defines day and month. The year has no meaning.
-  {/ts}</div>
+  {/ts}
+  <br/>{ts domain="org.stadtlandbeides.itemmanager"}Periods and duration unit define the instalments: "12 × Month" are 12 monthly instalments, "4 × Quarter" one every three months, "1 × Year" one instalment for the whole year. The price is divided by the number of periods, and a renewal extends the membership by the time shown next to the price set.{/ts}</div>
 {if $unsynced_count > 0}
 <div class="messages status no-popup">
     <i class="crm-i fa-exclamation-triangle" style="color:#e6a100;"></i>
@@ -40,8 +41,16 @@
         <div class="crm-accordion-header" id="SettingAccordionExpander"
              data-url="{$priceset.stub_url}">
         {ts}Priceset{/ts} {$priceset.price_label}
+        <span class="im-period-summary" style="font-weight: normal;">({$priceset.summary})</span>
+        {if $priceset.yearly_type}<i class="crm-i fa-exclamation-triangle" style="color:#e6a100;" title="{ts domain="org.stadtlandbeides.itemmanager" escape="html"}Check the duration unit{/ts}"></i>{/if}
       </div>
       <div class="crm-accordion-body">
+        {if $priceset.yearly_type}
+        <div class="messages status no-popup im-period-warning">
+            <i class="crm-i fa-exclamation-triangle" style="color:#e6a100;"></i>
+            {ts domain="org.stadtlandbeides.itemmanager" 1=$priceset.summary 2=$priceset.yearly_type}This price set is paid in one instalment and covers only this time: %1. The membership type "%2" runs for a year. If the price is meant for a year or a quarter, choose this duration unit; otherwise a renewal extends the membership by this short time only.{/ts}
+        </div>
+        {/if}
         <div class="crm-block crm-form-block crm-form-title-here-form-block" style="margin: auto">
 
             <span class="label">{$form.$element_period_periods.label}</span>

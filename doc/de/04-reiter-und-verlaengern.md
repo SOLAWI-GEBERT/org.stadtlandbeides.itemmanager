@@ -66,9 +66,11 @@ Das Formular zeigt je Mitgliedschaft die Posten der letzten Rate:
 * Mit „Skip“ wird für eine Mitgliedschaft nichts angelegt.
 * Alte und neue Anteile lassen sich nicht mischen; das Formular verlangt Anteile aus demselben Preisset.
 
-Beim Speichern entsteht bei Monatsplänen
+Beim Speichern entsteht
 
-* ein **neuer Zahlungsplan** mit den Raten der neuen Saison (z. B. 12 × 95 €) ab dem Periodenstart,
+* ein **neuer Zahlungsplan** mit den Raten der neuen Saison (z. B. 12 × 95 €) ab dem Periodenstart, im Abstand der
+  Laufzeiteinheit ([Kapitel 3](03-einstellungen.md)): monatlich, vierteljährlich, jährlich oder wöchentlich; auch
+  bei nur einer Rate,
 * die Positionen aus den Nachfolger-Anteilen,
 * eine um die Saison verlängerte Mitgliedschaft (Ende 31.12. des Folgejahres, Status „Current Renewed“).
 
@@ -77,6 +79,6 @@ Betrag des Mandats passt die Kasse von Hand an. Die neuen Raten erscheinen ansch
 
 Ein zweiter Aufruf bietet die übernächste Saison an. Verstorbene Mitglieder werden nicht angeboten.
 
-Für die Verlängerung gibt es mehrere bekannte Einschränkungen: Jahreszahler, Periodenausnahme, zwei
+Für die Verlängerung gibt es mehrere bekannte Einschränkungen: Periodenausnahme, zwei
 Mitgliedschaften in einem Plan, Beginn der Mitgliedschaft, negative Menge. Bitte vor dem ersten Einsatz
 [Kapitel 10](10-bekannte-einschraenkungen.md) lesen.

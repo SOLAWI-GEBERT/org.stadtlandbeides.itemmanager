@@ -136,16 +136,21 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                     $max_field_id = CRM_Itemmanager_Util::getLastPricefieldSuccessor(
                         $lineitem['valuedata']['id']);
 
+                    // an instalment for a quarter or year also covers the following months
+                    $months = CRM_Itemmanager_PeriodType::getMonths(CRM_Itemmanager_Util::getPeriodTypeOfValue((int) $lineitem['valuedata']['id']));
+                    $covered_until = $months > 1
+                        ? (clone $line_timestamp)->modify('first day of this month')->modify('+' . ($months - 1) . ' months') : $line_timestamp;
+
                     $item_quantity = (string) $lineitem['linedata']['qty'];
                     $field_data[$max_field_id][$item_quantity] ??= [
                         'item_quantity' => $item_quantity,
                         'item_label' => $lineitem['linedata']['label'],
                         'first' => $line_timestamp,
-                        'last' => $line_timestamp,
+                        'last' => $covered_until,
                     ];
                     $_item = &$field_data[$max_field_id][$item_quantity];
                     $_item['first'] = min($_item['first'], $line_timestamp);
-                    $_item['last'] = max($_item['last'], $line_timestamp);
+                    $_item['last'] = max($_item['last'], $covered_until);
                     unset($_item);
 
                 } catch (\Exception $e) {

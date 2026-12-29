@@ -10,7 +10,7 @@
 | `CRM/Itemmanager/Form` | Formulare: Einstellungen, Optionen, Verlängern, Posten bearbeiten/stornieren, Rahmen der SEPA-Zuordnung |
 | `CRM/Itemmanager/Page` | Seiten und ihre Datenendpunkte („Stub“) |
 | `CRM/Itemmanager/Service` | `LineItemChange` (der einzige Weg, einen bestehenden Posten zu ändern: Posten, Zuwendung, Status, Buchung, Planbetrag; legt auch fehlende Posten des Zukunftsscans an), `LineItemCancel` (Posten stornieren, mit der letzten aktiven Position auch die Mitgliedschaft), `TargetValues` (Sollwerte einer Rate), `SepaLink` (Zuordnung rechnen und buchen), `SepaAssistant` (KI-Assistent) |
-| `CRM/Itemmanager/Logic` | Verlängern: `RenewalPaymentPlanBase`, `RenewalMultipleInstallmentPlan`, `RenewalSingleInstallmentPlan` |
+| `CRM/Itemmanager/Logic` | Verlängern: `RenewalPaymentPlanBase`, `RenewalInstallmentPlan`; Einheit der Perioden: `CRM/Itemmanager/PeriodType.php` |
 | `CRM/Itemmanager/Util.php`, `Util/LineItemEditor.php` | Hilfsfunktionen, Buchungslogik der Posten |
 | `Civi/`, `schema/` | API-4-Entitäten und Tabellenbeschreibung |
 | `templates/`, `js/`, `css/` | Smarty-Vorlagen, Skripte, Stile |
@@ -31,7 +31,7 @@ PSR-4 unter `Civi/`.
 |---|---|
 | `price_set_id` | Preisset; beim Löschen des Preissets wird die Zeile mitgelöscht |
 | `periods` | Anzahl der Perioden |
-| `period_type` | Einheit als Index der Optionsliste `recur_frequency_units` |
+| `period_type` | Laufzeiteinheit: 0 Tag, 1 Woche, 2 Monat, 3 Jahr, 4 Quartal (`CRM_Itemmanager_PeriodType`) |
 | `period_start_on` | Starttag (Tag und Monat zählen) |
 | `hide` | auf der Einstellungsseite ausblenden |
 | `reverse` | Jahrespreis nicht teilen |

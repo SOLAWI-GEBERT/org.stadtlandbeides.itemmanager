@@ -246,6 +246,28 @@ class CRM_Itemmanager_Test_ItemmanagerSettingFormTest extends CRM_Itemmanager_Te
     $this->assertSame((int) $periodId, $itemSettings[(int) $periodId]['periods_id']);
   }
 
+  /** H16: "1 × month" although the membership runs for a year is most likely a price for the year. */
+  public function testShortSingleInstalmentOfAYearlyMembershipIsMarked(): void {
+    $periodId = (int) $this->itemmanagerPeriodIds[0];
+    $priceSetId = (int) CRM_Core_DAO::singleValueQuery('SELECT price_set_id FROM civicrm_itemmanager_periods WHERE id = %1', [1 => [$periodId, 'Integer']]);
+    $type = CRM_Itemmanager_Util::getYearlyMembershipType($priceSetId);
+    $this->assertNotNull($type, 'the price set of the test has a membership type of one year');
+
+    $read = function (int $periods, int $periodType) use ($periodId) {
+      CRM_Core_DAO::executeQuery("UPDATE civicrm_itemmanager_periods SET periods = %2, period_type = %3, period_start_on = '2000-04-01' WHERE id = %1",
+        [1 => [$periodId, 'Integer'], 2 => [$periods, 'Integer'], 3 => [$periodType, 'Integer']]);
+      $form = new CRM_Itemmanager_Form_ItemmanagerSetting();
+      $form->preProcess();
+      return $this->getPrivateProperty($form, '_itemSettings')[$periodId];
+    };
+    $month = $read(1, CRM_Itemmanager_PeriodType::MONTH);
+    $this->assertSame($type, $month['yearly_type']);
+    $this->assertStringContainsString('30. April', $month['summary']);
+    $this->assertNull($read(12, CRM_Itemmanager_PeriodType::MONTH)['yearly_type']);
+    $this->assertNull($read(1, CRM_Itemmanager_PeriodType::QUARTER)['yearly_type']);
+    $this->assertNull($read(1, CRM_Itemmanager_PeriodType::YEAR)['yearly_type']);
+  }
+
   public function testPostProcessUpdatesPeriodsAndSettings(): void {
     $periodId = $this->itemmanagerPeriodIds[0] ?? NULL;
     $settingId = $this->itemmanagerSettingIds[0] ?? NULL;
@@ -258,7 +280,8 @@ class CRM_Itemmanager_Test_ItemmanagerSettingFormTest extends CRM_Itemmanager_Te
     $currentPeriod = $itemSettings[(int) $periodId];
 
     $durationOptions = $this->getPrivateProperty($form, '_duration_options');
-    $durationKey = array_key_first($durationOptions);
+    $durationKey = 'quarter';
+    $this->assertArrayHasKey($durationKey, $durationOptions);
 
     $formValues = [
       $currentPeriod['element_period_periods'] => 2,
@@ -304,6 +327,7 @@ class CRM_Itemmanager_Test_ItemmanagerSettingFormTest extends CRM_Itemmanager_Te
       ->first();
 
     $this->assertSame(2, (int) $updatedPeriod['periods']);
+    $this->assertSame(CRM_Itemmanager_PeriodType::QUARTER, (int) $updatedPeriod['period_type']);
     $this->assertSame(1, (int) $updatedPeriod['hide']);
     $this->assertSame(1, (int) $updatedPeriod['reverse']);
 

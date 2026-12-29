@@ -66,7 +66,9 @@ class CRM_Itemmanager_Page_SyncStub extends CRM_Core_Page {
                         $newperiod->price_set_id = (int) $set_id;
                         $newperiod->period_start_on = date_create('2000-01-01')->format('Ymd');
                         $newperiod->periods = 1;
-                        $newperiod->period_type = 1;
+                        // a fee for a whole year is paid in one instalment for the year until the user splits it
+                        $newperiod->period_type = CRM_Itemmanager_Util::getYearlyMembershipType((int) $set_id) !== NULL
+                            ? CRM_Itemmanager_PeriodType::YEAR : CRM_Itemmanager_PeriodType::MONTH;
                         $newperiod->save();
                     }
                 }

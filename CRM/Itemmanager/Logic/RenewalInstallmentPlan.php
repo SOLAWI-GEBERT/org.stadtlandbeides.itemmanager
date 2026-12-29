@@ -20,9 +20,10 @@
  */
 
 /**
- * Renews a payment plan with multiple installments.
+ * Renews a payment plan: a new plan with one instalment per period, also if it is only one. The old plan stays
+ * as it is; it may belong to a SEPA mandate, and its amount is the one of its own instalments.
  */
-class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
+class CRM_Itemmanager_Logic_RenewalInstallmentPlan extends CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
   /**
    * @inheritdoc
@@ -31,7 +32,10 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
 
     $this->extendExistingMembership();
     $this->setTotalAndTaxAmount();
-    $this->createRecurringContribution();
+    // a single contribution that never belonged to a plan is renewed by a single contribution
+    if ($this->currentRecurringContribution || $this->periods > 1) {
+      $this->createRecurringContribution();
+    }
       foreach ($this->listofPlannedDates as $date) {
           $this->recordPaymentPlanFirstContribution($date);
       }
@@ -47,7 +51,9 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
    * @throws \Exception
    */
   private function createRecurringContribution() {
-    $currentRecurContribution = $this->currentRecurringContribution;
+    // without an old plan the last contribution has everything the new one needs
+    $currentRecurContribution = $this->currentRecurringContribution ?: $this->lastContribution;
+    [$frequencyUnit, $frequencyInterval] = CRM_Itemmanager_PeriodType::getFrequency($this->periodsIdx);
     // Ein verlängerter Plan ist immer ein ME-Ratenplan: trägt der alte Plan keinen Zahlungsprozessor,
     // bekommt der neue den Standardprozessor der Ratenpläne („Ratenplan (Abrechnung)“).
     $paymentProcessorID = !empty($currentRecurContribution['payment_processor_id'])
@@ -62,14 +68,14 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
           'contact_id' => $currentRecurContribution['contact_id'],
           'amount' => $this->totalAmount,
           'currency' => $currentRecurContribution['currency'],
-          'frequency_unit' => $currentRecurContribution['frequency_unit'],
-          'frequency_interval' => $currentRecurContribution['frequency_interval'],
+          'frequency_unit' => $frequencyUnit,
+          'frequency_interval' => $frequencyInterval,
           'installments' => $this->periods,
           'contribution_status_id' => '2',
           'is_test' => $currentRecurContribution['is_test'],
           // ME-Auto-Renewal ist entfernt; verlängert wird nur über dieses Formular
           'auto_renew' => 0,
-          'cycle_day' => $currentRecurContribution['cycle_day'],
+          'cycle_day' => $currentRecurContribution['cycle_day'] ?? 1,
           'payment_processor_id' => $paymentProcessorID,
           'financial_type_id' => $currentRecurContribution['financial_type_id'],
           'payment_instrument_id' => $paymentInstrumentName,
@@ -83,7 +89,9 @@ class CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan extends CRM_Itemmanag
 //      $newRecurringContribution['id'],
 //      'ContributionRecur'
 //    );
-    $this->updateFieldsLinkingPeriods($currentRecurContribution['id'], $newRecurringContribution['id']);
+    if ($this->currentRecurringContribution) {
+      $this->updateFieldsLinkingPeriods($currentRecurContribution['id'], $newRecurringContribution['id']);
+    }
   //ToDo: Copy to membership extra  $this->copyRecurringLineItems($currentRecurContribution, $newRecurringContribution);
     $this->newRecurringContributionID = $newRecurringContribution['id'];
   }

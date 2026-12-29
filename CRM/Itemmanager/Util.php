@@ -121,13 +121,15 @@ class CRM_Itemmanager_Util
     {
         switch($period_unit)
         {
-            case 0:
+            case CRM_Itemmanager_PeriodType::DAY:
                 return $date->format('Y-m-d');
-            case 1:
-                return $date->format('Y-W');
-            case 2:
+            case CRM_Itemmanager_PeriodType::WEEK:
+                return $date->format('o-W');
+            case CRM_Itemmanager_PeriodType::MONTH:
                 return $date->format('Y-m');
-            case 3:
+            case CRM_Itemmanager_PeriodType::QUARTER:
+                return $date->format('Y') . '-Q' . (int) ceil($date->format('n') / 3);
+            case CRM_Itemmanager_PeriodType::YEAR:
                 return $date->format('Y');
         }
 
@@ -561,6 +563,35 @@ class CRM_Itemmanager_Util
 
 
     /**
+     * Type of the period a price field value belongs to, NULL without settings.
+     */
+    public static function getPeriodTypeOfValue(int $priceFieldValueId): ?int
+    {
+        $type = CRM_Core_DAO::singleValueQuery("
+            SELECT period.period_type FROM civicrm_itemmanager_settings item
+            INNER JOIN civicrm_itemmanager_periods period ON period.id = item.itemmanager_periods_id
+            WHERE item.price_field_value_id = %1 ORDER BY item.id LIMIT 1", [1 => [$priceFieldValueId, 'Integer']]);
+        return $type === NULL ? NULL : (int) $type;
+    }
+
+    /**
+     * Name of a membership type of the price set which runs for a year or longer, NULL if there is none.
+     */
+    public static function getYearlyMembershipType(int $priceSetId): ?string
+    {
+        return CRM_Core_DAO::singleValueQuery("
+            SELECT membership_type.name
+            FROM civicrm_price_field_value price_field_value
+            INNER JOIN civicrm_price_field price_field ON price_field.id = price_field_value.price_field_id
+            INNER JOIN civicrm_membership_type membership_type ON membership_type.id = price_field_value.membership_type_id
+            WHERE price_field.price_set_id = %1
+              AND (membership_type.duration_unit = 'year'
+                OR (membership_type.duration_unit = 'month' AND membership_type.duration_interval >= 12))
+            ORDER BY price_field_value.id
+            LIMIT 1", [1 => [$priceSetId, 'Integer']]) ?: NULL;
+    }
+
+    /**
      * Number of instalments of an item: the periods of its period, or its own number (period exception).
      *
      * @param object $item item settings
@@ -581,7 +612,7 @@ class CRM_Itemmanager_Util
      *
      * @param $choices
      * @param $fieldid
-     * @param $periodtype type of the range
+     * @param $periodidx type of the periods, see CRM_Itemmanager_PeriodType
      * @param $index
      * @param $periods
      * @param $installments number of instalments, differs from $periods with a period exception
@@ -592,21 +623,6 @@ class CRM_Itemmanager_Util
                                       $index,$periods,$installments,$start_on,$lastDate,
                                         $reverse = false)
     {
-
-        $typemap = array();
-        $typemap[0] = 'D';
-        $typemap[1] = 'D';
-        $typemap[2] = 'M';
-        $typemap[3] = 'Y';
-        $period_selected = $typemap[$periodidx];
-        $correctionmap = array();
-        $correctionmap[0] = 0;
-        $correctionmap[1] = 7;
-        $correctionmap[2] = 0;
-        $correctionmap[3] = 0;
-        $correction_selected = $correctionmap[$periodidx];
-
-
 
         if($fielvaluedid == 0)
         {
@@ -663,10 +679,7 @@ class CRM_Itemmanager_Util
 
             // with a period exception each instalment covers its share of the whole period
             $covered = $installments == $periods ? $i : max(1, (int) ceil($i * $periods / $installments));
-            $duration = $covered + $correction_selected;
-            $end_date = new DateTime($year.'-'.$month.'-'.$new_day);
-            $end_date->add(new DateInterval('P'.$duration.$period_selected));
-            $end_date->sub(new DateInterval('P1D'));
+            $end_date = CRM_Itemmanager_PeriodType::getLastDay(new DateTime($year.'-'.$month.'-'.$new_day), $covered, $periodidx);
             $end_formated = CRM_Utils_Date::customFormat($end_date->format('Y-m-d'),
                 Civi::settings()->get('dateformatshortdate'));
             $choices['period_selection'][$index][$i] = $i;
@@ -981,7 +994,8 @@ class CRM_Itemmanager_Util
      * Find missing instalments of a contact's payment plans (Wartung/Zukunftsscan, test plan 4.7).
      *
      * A plan (contribution_recur with installments) expects one instalment per frequency step from its
-     * start date. An instalment is missing when the recur has no contribution in that month – any status
+     * start date. An instalment is missing when the recur has no contribution in that month (in a plan of days
+     * or weeks: until the next one) – any status
      * counts, so a cancelled instalment is not a gap. Steps after the end of the membership or of the plan
      * and steps before $dateFrom are not reported.
      *
@@ -997,7 +1011,7 @@ class CRM_Itemmanager_Util
             INNER JOIN civicrm_membership_payment mp ON mp.contribution_id = c.id
             INNER JOIN civicrm_membership m ON m.id = mp.membership_id
             LEFT JOIN civicrm_membership_type mt ON mt.id = m.membership_type_id
-            WHERE m.contact_id = %1 AND r.installments > 0 AND r.frequency_unit IN ('month', 'year')
+            WHERE m.contact_id = %1 AND r.installments > 0
             GROUP BY r.id, r.installments, r.frequency_unit, r.frequency_interval, r.start_date, r.end_date, r.cancel_date
         ", [1 => [(int) $contactId, 'Integer']]);
 
@@ -1006,12 +1020,19 @@ class CRM_Itemmanager_Util
         while ($dao->fetch()) {
             if (empty($dao->start_date)) continue;
             $present = [];
-            $months = CRM_Core_DAO::executeQuery(
-                "SELECT DISTINCT DATE_FORMAT(receive_date, '%Y-%m') AS ym FROM civicrm_contribution WHERE contribution_recur_id = %1",
+            $start = new DateTime(substr($dao->start_date, 0, 10));
+            $interval = max(1, (int) $dao->frequency_interval);
+            $days = ['day' => 1, 'week' => 7][$dao->frequency_unit] ?? 0;
+            // instalment a date belongs to: the month, in a plan of days or weeks the number of the step
+            $slot = fn(string $date) => $days
+                ? (int) floor((int) $start->diff(new DateTime(substr($date, 0, 10)))->format('%r%a') / ($days * $interval))
+                : substr($date, 0, 7);
+            $dates = CRM_Core_DAO::executeQuery(
+                "SELECT DISTINCT DATE(receive_date) AS receive_day FROM civicrm_contribution WHERE contribution_recur_id = %1 AND receive_date IS NOT NULL",
                 [1 => [(int) $dao->recur_id, 'Integer']]
             );
-            while ($months->fetch()) {
-                $present[$months->ym] = TRUE;
+            while ($dates->fetch()) {
+                $present[$slot($dates->receive_day)] = TRUE;
             }
             $limits = array_filter([
                 $dao->member_end ? substr($dao->member_end, 0, 10) : NULL,
@@ -1019,14 +1040,18 @@ class CRM_Itemmanager_Util
                 $dao->cancel_date ? substr($dao->cancel_date, 0, 10) : NULL,
             ]);
             $until = $limits ? min($limits) : NULL;
-            $start = new DateTime(substr($dao->start_date, 0, 10));
-            $step = max(1, (int) $dao->frequency_interval) * ($dao->frequency_unit === 'year' ? 12 : 1);
+            $step = $interval * ($dao->frequency_unit === 'year' ? 12 : 1);
             for ($k = 0; $k < (int) $dao->installments; $k++) {
-                // first day of the target month, then the start day clamped to that month (no overflow on 29–31)
-                $month = (clone $start)->modify('first day of this month')->modify('+' . ($k * $step) . ' months');
-                $day = min((int) $start->format('d'), (int) $month->format('t'));
-                $expected = $month->format('Y-m-') . str_pad($day, 2, '0', STR_PAD_LEFT);
-                if (isset($present[substr($expected, 0, 7)])) continue;
+                if ($days) {
+                    $expected = (clone $start)->modify('+' . ($k * $days * $interval) . ' days')->format('Y-m-d');
+                }
+                else {
+                    // first day of the target month, then the start day clamped to that month (no overflow on 29–31)
+                    $month = (clone $start)->modify('first day of this month')->modify('+' . ($k * $step) . ' months');
+                    $day = min((int) $start->format('d'), (int) $month->format('t'));
+                    $expected = $month->format('Y-m-') . str_pad($day, 2, '0', STR_PAD_LEFT);
+                }
+                if (isset($present[$slot($expected)])) continue;
                 if ($from && $expected < $from) continue;
                 if ($until && $expected > $until) continue;
                 $missing[] = [

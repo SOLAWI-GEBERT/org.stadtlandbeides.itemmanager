@@ -122,7 +122,7 @@ class CRM_Itemmanager_Service_SepaLink {
                 // no instalment in this period: a row of its own, to be linked across periods
                 $key = 'sdd-' . $sdd['month'];
                 if (!isset($rows[$key])) {
-                    $rows[$key] = ['key' => $key, 'period_type' => 2, 'rates' => [], 'sdds' => []];
+                    $rows[$key] = ['key' => $key, 'period_type' => CRM_Itemmanager_PeriodType::MONTH, 'rates' => [], 'sdds' => []];
                 }
                 $rows[$key]['sdds'][$sdd['id']] = $sdd + ['is_linked' => FALSE];
             }
@@ -581,7 +581,7 @@ class CRM_Itemmanager_Service_SepaLink {
     }
 
     /**
-     * Period an instalment or SEPA contribution falls into (0 day, 1 week, 2 month, 3 year).
+     * Period an instalment or SEPA contribution falls into, see CRM_Itemmanager_PeriodType.
      */
     protected static function periodKey(string $date, int $periodType): string {
         return (string) CRM_Itemmanager_Util::getReferenceDate(new DateTime($date), $periodType);
@@ -649,7 +649,7 @@ class CRM_Itemmanager_Service_SepaLink {
         ", [1 => [$this->contactId, 'Integer'], 2 => [$this->financialTypeId, 'Integer']]);
         while ($dao->fetch()) {
             // month is the default period, as for a price field value without Itemmanager settings
-            $periodType = $dao->period_type === NULL ? 2 : (int) $dao->period_type;
+            $periodType = $dao->period_type === NULL ? CRM_Itemmanager_PeriodType::MONTH : (int) $dao->period_type;
             $this->rates[(int) $dao->id] = [
                 'id' => (int) $dao->id,
                 'date' => $dao->receive_date,

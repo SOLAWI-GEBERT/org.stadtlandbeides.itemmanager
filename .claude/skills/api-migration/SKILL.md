@@ -35,8 +35,8 @@ The migration question is not "convert everything to API4" — it is "which conv
 - `CRM/Itemmanager/Form/ItemmanagerOptions.php` — Setting (getfields, create, get)
 - `CRM/Itemmanager/Form/LinkSepaWrapper.php` — PriceFieldValue, FinancialType
 - `CRM/Itemmanager/Logic/RenewalPaymentPlanBase.php` — ContributionRecur, OptionValue, Contribution, ContributionSoft, CustomField, PriceFieldValue, Membership, MembershipType, LineItem
-- `CRM/Itemmanager/Logic/RenewalSingleInstallmentPlan.php` — ContributionRecur, ContributionRecurLineItem, LineItem, Contribution
-- `CRM/Itemmanager/Logic/RenewalMultipleInstallmentPlan.php` — ContributionRecur, Membership, OptionValue, LineItem, ContributionRecurLineItem
+- `CRM/Itemmanager/Logic/RenewalInstallmentPlan.php` — ContributionRecur, ContributionRecurLineItem, LineItem, Contribution
+- `CRM/Itemmanager/Logic/RenewalInstallmentPlan.php` — ContributionRecur, Membership, OptionValue, LineItem, ContributionRecurLineItem
 - `CRM/Itemmanager/Page/LinkSepaPaymentsStub.php` — Contribution, Payment
 
 ### Legacy API2-style calls (2 remaining — migrate first)
@@ -51,7 +51,7 @@ The migration question is not "convert everything to API4" — it is "which conv
 - `Util::getLastMembershipsByContactId` — JOIN with GROUP BY subquery
 - `UpdateItems::prepareCreateForm` — multi-table JOIN across membership, contribution, line_item, price_field, price_set
 - `UpdateItems::updateData` — direct UPDATE on contribution, line_item, financial_item, entity_financial_trxn tables (batch operations)
-- `RenewalSingleInstallmentPlan` / `RenewalMultipleInstallmentPlan` — raw queries for recurring contribution logic
+- `RenewalInstallmentPlan` / `RenewalInstallmentPlan` — raw queries for recurring contribution logic
 
 ## API4 Entity Availability (CiviCRM 6.10.1)
 

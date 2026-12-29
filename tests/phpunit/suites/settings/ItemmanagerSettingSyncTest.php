@@ -58,6 +58,8 @@ class CRM_Itemmanager_Test_ItemmanagerSettingSyncTest extends CRM_Itemmanager_Te
       ->execute()
       ->first();
     $this->assertNotEmpty($period['id'] ?? NULL, 'Sync did not create ItemmanagerPeriods');
+    $this->assertSame([1, CRM_Itemmanager_Util::getYearlyMembershipType((int) $period['price_set_id']) ? CRM_Itemmanager_PeriodType::YEAR : CRM_Itemmanager_PeriodType::MONTH],
+      [(int) $period['periods'], (int) $period['period_type']], 'one instalment for the duration of the membership');
 
     $setting = \Civi\Api4\ItemmanagerSettings::get(FALSE)
       ->addWhere('price_field_value_id', '=', $priceFieldValueId)

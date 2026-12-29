@@ -487,10 +487,7 @@ class CRM_Itemmanager_Form_RenewItemperiods extends CRM_Core_Form {
     {
         $names = implode(', ', array_column($plan['memberships'], 'name'));
         try {
-            $planclass = $plan['periods'] == 1
-                ? CRM_Itemmanager_Logic_RenewalSingleInstallmentPlan::class
-                : CRM_Itemmanager_Logic_RenewalMultipleInstallmentPlan::class;
-            $renewal = new $planclass($plan['memberships'][0]['member_id'], $plan['lastcontribution_id'],
+            $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan($plan['memberships'][0]['member_id'], $plan['lastcontribution_id'],
                 $plan['periods'], $plan['startdate'], $plan['periodsIdx'], $plan['reverse'], $plan['covered']);
 
             foreach ($plan['memberships'] as $member)

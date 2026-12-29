@@ -2323,3 +2323,30 @@ msgstr "%1 bis %2"
 
 msgid "This membership has too many contributions to show them all. The booked periods are incomplete."
 msgstr "Diese Mitgliedschaft hat zu viele Zuwendungen, um alle anzuzeigen. Die gebuchten Zeiträume sind unvollständig."
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Week"
+msgstr "Woche"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Quarter"
+msgstr "Quartal"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "%1 × %2, %3 – %4"
+msgstr "%1 × %2, %3 – %4"
+
+msgid "Check the duration unit"
+msgstr "Laufzeiteinheit prüfen"
+
+msgid "This price set is paid in one instalment and covers only this time: %1. The membership type \"%2\" runs for a year. If the price is meant for a year or a quarter, choose this duration unit; otherwise a renewal extends the membership by this short time only."
+msgstr "Dieses Preisset wird in einer Rate bezahlt und gilt nur für diese Zeit: %1. Der Mitgliedschaftstyp „%2“ läuft ein Jahr. Gilt der Preis für ein Jahr oder ein Quartal, wählen Sie diese Laufzeiteinheit; sonst wird die Mitgliedschaft beim Verlängern nur um diese kurze Zeit verlängert."
+
+msgid "Periods and duration unit define the instalments: \"12 × Month\" are 12 monthly instalments, \"4 × Quarter\" one every three months, \"1 × Year\" one instalment for the whole year. The price is divided by the number of periods, and a renewal extends the membership by the time shown next to the price set."
+msgstr "Perioden und Laufzeiteinheit legen die Raten fest: „12 × Monat“ sind 12 Monatsraten, „4 × Quartal“ eine Rate alle drei Monate, „1 × Jahr“ eine Rate für das ganze Jahr. Der Preis wird durch die Anzahl der Perioden geteilt, und beim Verlängern läuft die Mitgliedschaft über den Zeitraum, der neben dem Preisset steht."
