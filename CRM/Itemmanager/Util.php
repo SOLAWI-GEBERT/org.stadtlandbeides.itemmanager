@@ -124,7 +124,7 @@ class CRM_Itemmanager_Util
             case CRM_Itemmanager_PeriodType::DAY:
                 return $date->format('Y-m-d');
             case CRM_Itemmanager_PeriodType::WEEK:
-                return $date->format('o-W');
+                return $date->format('o-\WW');
             case CRM_Itemmanager_PeriodType::MONTH:
                 return $date->format('Y-m');
             case CRM_Itemmanager_PeriodType::QUARTER:
@@ -637,16 +637,16 @@ class CRM_Itemmanager_Util
             return;
         }
 
-        $choices['help_pre'][$index] =  $pricefield['help_pre'] .'</br>'.
-            $pricefieldvalue['help_pre'];
+        $choices['help_pre'][$index] =  ($pricefield['help_pre'] ?? '') .'</br>'.
+            ($pricefieldvalue['help_pre'] ?? '');
 
         //calculate the interval price
         $summary_price = $reverse ?  $pricefieldvalue['amount']: $pricefieldvalue['amount']/$installments;
         $summary_display = self::formatLocaleMoney($summary_price);
         //just copy field data for info
-        $active_on = CRM_Utils_Date::customFormat(date_create( $pricefield['active_on'])->format('Y-m-d'),
+        $active_on = empty($pricefield['active_on']) ? '-' : CRM_Utils_Date::customFormat(date_create($pricefield['active_on'])->format('Y-m-d'),
             Civi::settings()->get('dateformatshortdate'));
-        $expire_on = CRM_Utils_Date::customFormat(date_create( $pricefield['expire_on'])->format('Y-m-d'),
+        $expire_on = empty($pricefield['expire_on']) ? '-' : CRM_Utils_Date::customFormat(date_create($pricefield['expire_on'])->format('Y-m-d'),
             Civi::settings()->get('dateformatshortdate'));
 
         $choices['item_selection'][$index] = '('.(int)$pricefield['price_set_id'].') '.$pricefieldvalue['label'].' '.
@@ -994,9 +994,8 @@ class CRM_Itemmanager_Util
      * Find missing instalments of a contact's payment plans (Wartung/Zukunftsscan, test plan 4.7).
      *
      * A plan (contribution_recur with installments) expects one instalment per frequency step from its
-     * start date. An instalment is missing when the recur has no contribution in that month (in a plan of days
-     * or weeks: until the next one) – any status
-     * counts, so a cancelled instalment is not a gap. Steps after the end of the membership or of the plan
+     * start date. An instalment is missing when the recur has no contribution in its period, i.e. from its
+     * month (in a plan of days or weeks: its day) until the next instalment – any status counts, so a cancelled instalment is not a gap. Steps after the end of the membership or of the plan
      * and steps before $dateFrom are not reported.
      *
      * @return array list of ['recur_id', 'membership_id', 'member_name', 'expected_date']
@@ -1023,10 +1022,12 @@ class CRM_Itemmanager_Util
             $start = new DateTime(substr($dao->start_date, 0, 10));
             $interval = max(1, (int) $dao->frequency_interval);
             $days = ['day' => 1, 'week' => 7][$dao->frequency_unit] ?? 0;
-            // instalment a date belongs to: the month, in a plan of days or weeks the number of the step
+            $step = $interval * ($dao->frequency_unit === 'year' ? 12 : 1);
+            // number of the instalment a date belongs to, counted in months or, in a plan of days or weeks, in days
+            $monthIndex = fn(string $date) => 12 * (int) substr($date, 0, 4) + (int) substr($date, 5, 2);
             $slot = fn(string $date) => $days
                 ? (int) floor((int) $start->diff(new DateTime(substr($date, 0, 10)))->format('%r%a') / ($days * $interval))
-                : substr($date, 0, 7);
+                : (int) floor(($monthIndex($date) - $monthIndex($start->format('Y-m-d'))) / $step);
             $dates = CRM_Core_DAO::executeQuery(
                 "SELECT DISTINCT DATE(receive_date) AS receive_day FROM civicrm_contribution WHERE contribution_recur_id = %1 AND receive_date IS NOT NULL",
                 [1 => [(int) $dao->recur_id, 'Integer']]
@@ -1040,7 +1041,6 @@ class CRM_Itemmanager_Util
                 $dao->cancel_date ? substr($dao->cancel_date, 0, 10) : NULL,
             ]);
             $until = $limits ? min($limits) : NULL;
-            $step = $interval * ($dao->frequency_unit === 'year' ? 12 : 1);
             for ($k = 0; $k < (int) $dao->installments; $k++) {
                 if ($days) {
                     $expected = (clone $start)->modify('+' . ($k * $days * $interval) . ' days')->format('Y-m-d');

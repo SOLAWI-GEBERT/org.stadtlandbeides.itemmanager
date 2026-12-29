@@ -57,6 +57,10 @@ ankreuzen, dann „Cross Link“.
 * **Ein Einzug für mehrere Raten:** z. B. ein Quartalseinzug über 270 € für drei Raten zu 90 €.
 * **Mehrere Einzüge für eine Rate:** z. B. 50 € und 40 € für eine Rate zu 90 €.
 
+Bei Quartals- und Jahresraten stehen alle Einzüge des Zeitraums neben der Rate, gerechnet ab dem Monat der Rate:
+Zu einer Jahresrate vom 1. April gehören die Einzüge von April bis März. Beginnt in dieser Zeit eine weitere Rate,
+gehören die Einzüge ab dort zu ihr.
+
 ![Kreuzverknüpfung: ein Einzug über 270 € für drei Raten](../img/sepa-einzel-kreuz.jpg)
 
 Mehrere Einzüge zugleich auf mehrere Raten sind nicht möglich; man verknüpft in zwei Schritten.

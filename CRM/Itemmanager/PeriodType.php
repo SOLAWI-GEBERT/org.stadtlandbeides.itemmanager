@@ -81,7 +81,7 @@ class CRM_Itemmanager_PeriodType {
 
     /** What a setting covers, e.g. "4 × Quarter, 1. April – 31. March". The year of the start has no meaning. */
     public static function describe(int $periods, $type, DateTime $start): string {
-        $format = fn(DateTime $date) => CRM_Utils_Date::customFormat($date->format('Y-m-d'), '%e. %B');
+        $format = fn(DateTime $date) => trim(CRM_Utils_Date::customFormat($date->format('Y-m-d'), '%e. %B'));
         return E::ts('%1 × %2, %3 – %4', [
             1 => $periods,
             2 => self::getOptions()[self::getName($type)],

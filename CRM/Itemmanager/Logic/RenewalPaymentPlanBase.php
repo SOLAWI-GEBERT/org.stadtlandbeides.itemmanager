@@ -177,15 +177,30 @@ abstract class CRM_Itemmanager_Logic_RenewalPaymentPlanBase {
 
 
     /**
+     * Rhythm of the instalments. A period exception can split the time covered into more instalments than periods,
+     * e.g. one year into four; they are then due evenly within that time instead of one per period.
+     *
+     * @return array{0: int, 1: int} [period type, periods from one instalment to the next]
+     */
+  protected function getInstalmentRhythm(): array {
+      $months = CRM_Itemmanager_PeriodType::getMonths($this->periodsIdx);
+      if ($months > 1 && $this->periods > $this->membershipPeriods) {
+          return [CRM_Itemmanager_PeriodType::MONTH, max(1, intdiv($months * $this->membershipPeriods, (int) $this->periods))];
+      }
+      return [(int) $this->periodsIdx, 1];
+  }
+
+    /**
      *  Set the list of new planned dates
      * @throws Exception
      */
   protected function setListofPlannedReceivedDate()
   {
 
+      [$type, $step] = $this->getInstalmentRhythm();
       for($period=0;$period<$this->periods;$period++)
       {
-          $this->listofPlannedDates[] = CRM_Itemmanager_PeriodType::add($this->newPeriodStartOn, $period, $this->periodsIdx);
+          $this->listofPlannedDates[] = CRM_Itemmanager_PeriodType::add($this->newPeriodStartOn, $period * $step, $type);
       }
 
   }

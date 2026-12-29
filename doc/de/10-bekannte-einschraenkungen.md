@@ -41,6 +41,7 @@ Die Spalte „Umgang“ sagt, wie man bis zur Behebung damit arbeitet.
 | Negative Menge wird angenommen und bucht einen Plan mit negativen Raten (V-7b) | keine negativen Mengen eingeben |
 | War die Position in der letzten Rate storniert, ist Menge 0 vorbelegt; die Mitgliedschaft würde ohne Hinweis übersprungen (V-15) | Mengen vor dem Speichern prüfen |
 | Raten in Tagen oder Wochen kennt Membership Extras nicht; dort wird jede Periode als Monat gezählt | solche Pläne nur über „Solawi Verlängerung“ anlegen |
+| Formular von Membership Extras: Periodenausnahme mit mehr Raten als Perioden bei Quartal oder Jahr (z. B. 1 × Jahr, Ausnahme 4) wird abgelehnt | Preisset in Monaten führen; beim Verlängern geht es |
 | Direkter Aufruf des Formulars ohne Fenster verliert den Kontakt | über den Reiter öffnen |
 
 ## Reiter „Anteil Übersicht“

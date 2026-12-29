@@ -104,6 +104,7 @@ class CRM_Itemmanager_Service_SepaLink {
                 continue;
             }
             $placed = FALSE;
+            $target = NULL;
             foreach ($rows as $key => $row) {
                 if (!$row['rates']) {
                     continue;
@@ -112,11 +113,17 @@ class CRM_Itemmanager_Service_SepaLink {
                     $placed = TRUE;
                     break;
                 }
-                if (self::periodKey($sdd['date'], $row['period_type']) === (string) $key) {
-                    $rows[$key]['sdds'][$sdd['id']] = $sdd + ['is_linked' => FALSE];
-                    $placed = TRUE;
-                    break;
+                if (self::coversDate($row, $sdd['date'])) {
+                    $target = $key;
+                    // periods of several months may overlap: the one that began last (the rows are in order of date)
+                    if (CRM_Itemmanager_PeriodType::getMonths($row['period_type']) <= 1) {
+                        break;
+                    }
                 }
+            }
+            if (!$placed && $target !== NULL) {
+                $rows[$target]['sdds'][$sdd['id']] = $sdd + ['is_linked' => FALSE];
+                $placed = TRUE;
             }
             if (!$placed) {
                 // no instalment in this period: a row of its own, to be linked across periods
@@ -581,10 +588,26 @@ class CRM_Itemmanager_Service_SepaLink {
     }
 
     /**
-     * Period an instalment or SEPA contribution falls into, see CRM_Itemmanager_PeriodType.
+     * Period an instalment falls into, see CRM_Itemmanager_PeriodType. A quarter or year begins with the month of
+     * the instalment, not with the calendar: the season runs from April to March.
      */
     protected static function periodKey(string $date, int $periodType): string {
+        $months = CRM_Itemmanager_PeriodType::getMonths($periodType);
+        if ($months > 1) {
+            return substr($date, 0, 7) . '-P' . $months;
+        }
         return (string) CRM_Itemmanager_Util::getReferenceDate(new DateTime($date), $periodType);
+    }
+
+    /** Whether a date is in the period of the instalments of a row. */
+    protected static function coversDate(array $row, string $date): bool {
+        $months = CRM_Itemmanager_PeriodType::getMonths($row['period_type']);
+        if ($months <= 1) {
+            return self::periodKey($date, $row['period_type']) === (string) $row['key'];
+        }
+        $index = fn(string $day) => 12 * (int) substr($day, 0, 4) + (int) substr($day, 5, 2);
+        $passed = $index($date) - $index($row['key']);
+        return $passed >= 0 && $passed < $months;
     }
 
     protected function load() {

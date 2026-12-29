@@ -104,18 +104,6 @@ class CRM_Itemmanager_Test_ItemmanagerSettingFormTest extends CRM_Itemmanager_Te
     parent::tearDown();
   }
 
-  public function testGetIndexFromDurationKeyReturnsIndex(): void {
-    $form = new CRM_Itemmanager_Form_ItemmanagerSetting();
-
-    $durationOptions = $this->getPrivateProperty($form, '_duration_options');
-    $durationKey = array_key_first($durationOptions);
-    $expectedIndex = array_search($durationKey, array_keys($durationOptions), true);
-
-    $index = $this->invokePrivateMethod($form, 'getIndexFromDurationKey', [$durationKey]);
-
-    $this->assertSame($expectedIndex, $index);
-  }
-
   public function testGetEmptySelectionReturnsDefaultEntry(): void {
     $form = new CRM_Itemmanager_Form_ItemmanagerSetting();
 

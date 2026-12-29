@@ -11,7 +11,7 @@ class CRM_Itemmanager_PeriodTypeTest extends CRM_Itemmanager_Test_SeededTestCase
     return [
       'days' => [PeriodType::DAY, '2027-04-11', '2027-04-30', ['day', 1]],
       'weeks are seven days each' => [PeriodType::WEEK, '2027-06-10', '2027-10-20', ['week', 1]],
-      'months' => [PeriodType::MONTH, '2028-02-01', '2029-12-31', ['month', 1]],
+      'months' => [PeriodType::MONTH, '2028-02-01', '2029-08-31', ['month', 1]],
       'quarters' => [PeriodType::QUARTER, '2029-10-01', '2034-06-30', ['month', 3]],
       'years' => [PeriodType::YEAR, '2037-04-01', '2056-03-31', ['year', 1]],
     ];
@@ -33,7 +33,7 @@ class CRM_Itemmanager_PeriodTypeTest extends CRM_Itemmanager_Test_SeededTestCase
 
   public function testDescribeShowsTheTimeCovered(): void {
     $start = new DateTime('2000-04-01');
-    $this->assertStringContainsString('30. April', PeriodType::describe(1, PeriodType::MONTH, $start));
+    $this->assertStringContainsString(', 1. April – 30. April', PeriodType::describe(1, PeriodType::MONTH, $start));
     $this->assertStringContainsString('30. June', PeriodType::describe(1, PeriodType::QUARTER, $start));
     $this->assertStringContainsString('31. March', PeriodType::describe(4, PeriodType::QUARTER, $start));
     $this->assertStringContainsString('31. March', PeriodType::describe(1, PeriodType::YEAR, $start));
@@ -42,8 +42,8 @@ class CRM_Itemmanager_PeriodTypeTest extends CRM_Itemmanager_Test_SeededTestCase
   public function testReferenceDateOfWeekAndQuarter(): void {
     $this->assertSame('2026-Q4', CRM_Itemmanager_Util::getReferenceDate(new DateTime('2026-12-31'), PeriodType::QUARTER));
     // 31 December and 1 January of the same week
-    $this->assertSame('2026-53', CRM_Itemmanager_Util::getReferenceDate(new DateTime('2026-12-31'), PeriodType::WEEK));
-    $this->assertSame('2026-53', CRM_Itemmanager_Util::getReferenceDate(new DateTime('2027-01-01'), PeriodType::WEEK));
+    $this->assertSame('2026-W53', CRM_Itemmanager_Util::getReferenceDate(new DateTime('2026-12-31'), PeriodType::WEEK));
+    $this->assertSame('2026-W53', CRM_Itemmanager_Util::getReferenceDate(new DateTime('2027-01-01'), PeriodType::WEEK));
   }
 
 }

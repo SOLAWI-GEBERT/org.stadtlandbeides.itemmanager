@@ -180,6 +180,72 @@ class SepaLinkTest extends CRM_Itemmanager_Test_SepaTestCase {
     $this->assertSame([], $this->service()->getOverview());
   }
 
+  /** An instalment of a price field value with the given duration unit; every unit needs a value of its own. */
+  private function rateOf(int $type, int $value, string $date, float $amount): int {
+    $id = $this->rate($date, $amount);
+    $valueId = $this->seedIds['price_field_value'][$value];
+    if (!CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_itemmanager_settings WHERE price_field_value_id = %1', [1 => [$valueId, 'Integer']])) {
+      CRM_Core_DAO::executeQuery("INSERT INTO civicrm_itemmanager_periods (price_set_id, period_start_on, periods, period_type, reverse) VALUES (%1, '2026-04-01', 1, %2, 0)",
+        [1 => [$this->seedIds['price_set'][0], 'Integer'], 2 => [$type, 'Integer']]);
+      CRM_Core_DAO::executeQuery('INSERT INTO civicrm_itemmanager_settings (price_field_value_id, itemmanager_periods_id, `ignore`, extend, novitiate, enable_period_exception) VALUES (%1, LAST_INSERT_ID(), 0, 0, 0, 0)',
+        [1 => [$valueId, 'Integer']]);
+    }
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_line_item SET price_field_value_id = %1 WHERE contribution_id = %2', [1 => [$valueId, 'Integer'], 2 => [$id, 'Integer']]);
+    return $id;
+  }
+
+  /** @return int[] SEPA contributions shown next to the instalment */
+  private function sddsOf(int $rate): array {
+    foreach ($this->service()->getOverview() as $row) {
+      if (isset($row['rates'][$rate])) {
+        return array_keys($row['sdds']);
+      }
+    }
+    $this->fail('the instalment is not shown');
+  }
+
+  /** The year of an instalment begins with its month: collections until March belong to the instalment of the April before. */
+  public function testYearlyInstalmentCoversTheSeasonNotTheCalendarYear(): void {
+    $year = CRM_Itemmanager_PeriodType::YEAR;
+    $old = $this->rateOf($year, 0, '2026-04-01', 1200);
+    $new = $this->rateOf($year, 0, '2027-04-01', 1200);
+    $may = $this->sdd('2026-05-04', 100);
+    $march = $this->sdd('2027-03-01', 100);
+    $april = $this->sdd('2027-04-01', 100);
+    $this->assertSame([$may, $march], $this->sddsOf($old));
+    $this->assertSame([$april], $this->sddsOf($new));
+
+    // an instalment which begins later in the season takes the collections from then on
+    $added = $this->rateOf($year, 0, '2026-07-01', 600);
+    $this->assertSame([$may], $this->sddsOf($old));
+    $this->assertSame([$march], $this->sddsOf($added));
+  }
+
+  public function testQuarterBeginsWithTheMonthOfTheInstalment(): void {
+    $first = $this->rateOf(CRM_Itemmanager_PeriodType::QUARTER, 0, '2026-11-01', 300);
+    $second = $this->rateOf(CRM_Itemmanager_PeriodType::QUARTER, 0, '2027-02-01', 300);
+    $january = $this->sdd('2027-01-04', 100);
+    $april = $this->sdd('2027-04-30', 100);
+    $may = $this->sdd('2027-05-03', 100);
+    $this->assertSame([$january], $this->sddsOf($first));
+    $this->assertSame([$april], $this->sddsOf($second));
+    $free = array_values(array_filter($this->service()->getOverview(), fn($row) => !$row['rates']));
+    $this->assertCount(1, $free);
+    $this->assertSame([$may], array_keys($free[0]['sdds']));
+    $this->service()->linkRow('2026-11-P3');
+    $this->assertEquals(100.0, array_sum(array_column($this->payments($first), 'amount')));
+  }
+
+  /** Week 4 and April are not the same period. */
+  public function testWeeklyAndMonthlyInstalmentsStayApart(): void {
+    $week = $this->rateOf(CRM_Itemmanager_PeriodType::WEEK, 0, '2028-01-24', 25);
+    $month = $this->rateOf(CRM_Itemmanager_PeriodType::MONTH, 1, '2028-04-01', 100);
+    $january = $this->sdd('2028-01-26', 25);
+    $april = $this->sdd('2028-04-03', 100);
+    $this->assertSame([$january], $this->sddsOf($week));
+    $this->assertSame([$april], $this->sddsOf($month));
+  }
+
   public function testSepaMoneyWithoutInstalmentGetsRowOfItsOwn(): void {
     $this->rate($this->day(3, 1), 100);
     $sdd = $this->sdd($this->day(1, 5), 100);

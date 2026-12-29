@@ -92,7 +92,7 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
   protected function lineItems(int $contributionId): array {
     $rows = [];
     $dao = CRM_Core_DAO::executeQuery(
-      'SELECT entity_table, entity_id, label, qty, unit_price, line_total, tax_amount, price_field_value_id
+      'SELECT entity_table, entity_id, label, qty, unit_price, line_total, tax_amount, price_field_value_id, financial_type_id
        FROM civicrm_line_item WHERE contribution_id = %1 ORDER BY id', [1 => [$contributionId, 'Integer']]);
     while ($dao->fetch()) {
       $rows[] = $dao->toArray();
@@ -269,9 +269,50 @@ class RenewalPlanTest extends CRM_Itemmanager_Test_MembershipSeededTestCase {
     $this->assertSame([], $gaps());
     if ($periods > 1) {
       $second = current(array_filter($contributions, fn($c) => substr($c['receive_date'], 0, 10) === $dates[1]));
+      if (CRM_Itemmanager_PeriodType::getMonths($type) > 1) {
+        CRM_Core_DAO::executeQuery('UPDATE civicrm_contribution SET receive_date = DATE_ADD(receive_date, INTERVAL 35 DAY) WHERE id = %1', [1 => [$second['id'], 'Integer']]);
+        $this->assertSame([], $gaps(), 'an instalment moved within its quarter or year is not missing');
+      }
       civicrm_api3('Contribution', 'delete', ['id' => $second['id']]);
       $this->assertSame([$dates[1]], $gaps());
     }
+  }
+
+  public static function splitPeriods(): array {
+    return [
+      'a year in four' => [CRM_Itemmanager_PeriodType::YEAR, 1, 4, 3],
+      'a year in twelve' => [CRM_Itemmanager_PeriodType::YEAR, 1, 12, 1],
+      'four quarters in twelve' => [CRM_Itemmanager_PeriodType::QUARTER, 4, 12, 1],
+    ];
+  }
+
+  /**
+   * A period exception with more instalments than periods: all of them are due within the time covered.
+   *
+   * @dataProvider splitPeriods
+   */
+  public function testMoreInstalmentsThanPeriodsStayWithinTheMembership(int $type, int $periods, int $instalments, int $months): void {
+    $this->attachPaymentPlan();
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_periods SET periods = %2, period_type = %3 WHERE id = %1',
+      [1 => [$this->periodId, 'Integer'], 2 => [$periods, 'Integer'], 3 => [$type, 'Integer']]);
+    CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_settings SET enable_period_exception = 1, exception_periods = %2 WHERE id = %1',
+      [1 => [$this->feeItem, 'Integer'], 2 => [$instalments, 'Integer']]);
+    $start = date('Y-01-01', strtotime('+1 year'));
+    $renewal = new CRM_Itemmanager_Logic_RenewalInstallmentPlan(
+      $this->membershipId, $this->lastContributionId, $instalments, $start, $type, FALSE, $periods);
+    $renewal->addLineItemPrototype($this->feeItem, 1);
+    $renewal->run();
+
+    $contributions = $this->newContributions();
+    $received = array_map(fn($c) => substr($c['receive_date'], 0, 10), $contributions);
+    sort($received);
+    $this->assertSame(array_map(fn($i) => date('Y-m-d', strtotime($start . ' +' . ($i * $months) . ' months')), range(0, $instalments - 1)), $received);
+    $this->assertSame(date('Y-12-31', strtotime($start)), $this->membership()['end_date']);
+    $plan = civicrm_api3('ContributionRecur', 'getsingle', ['id' => $contributions[0]['contribution_recur_id']]);
+    $this->assertSame(['month', $months, $instalments], [$plan['frequency_unit'], (int) $plan['frequency_interval'], (int) $plan['installments']]);
+    $this->assertEqualsWithDelta(100 / $instalments, (float) $this->lineItems((int) $contributions[0]['id'])[0]['unit_price'], 0.01);
+    $this->assertSame([], array_filter(CRM_Itemmanager_Util::findMissingInstalments($this->contactId, $start),
+      fn($gap) => $gap['recur_id'] === (int) $plan['id']));
   }
 
   public function testPricePerPeriodIsNotDividedWhenReverse(): void {

@@ -70,7 +70,8 @@ Beim Speichern entsteht
 
 * ein **neuer Zahlungsplan** mit den Raten der neuen Saison (z. B. 12 × 95 €) ab dem Periodenstart, im Abstand der
   Laufzeiteinheit ([Kapitel 3](03-einstellungen.md)): monatlich, vierteljährlich, jährlich oder wöchentlich; auch
-  bei nur einer Rate,
+  bei nur einer Rate. Eine Periodenausnahme verteilt die Raten gleichmäßig über Quartale oder Jahre: 1 × Jahr mit
+  Ausnahme 4 ergibt 4 Raten im Abstand von drei Monaten,
 * die Positionen aus den Nachfolger-Anteilen,
 * eine um die Saison verlängerte Mitgliedschaft (Ende 31.12. des Folgejahres, Status „Current Renewed“).
 

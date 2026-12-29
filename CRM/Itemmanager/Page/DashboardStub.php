@@ -140,6 +140,11 @@ class CRM_Itemmanager_Page_DashboardStub extends CRM_Core_Page {
                     $months = CRM_Itemmanager_PeriodType::getMonths(CRM_Itemmanager_Util::getPeriodTypeOfValue((int) $lineitem['valuedata']['id']));
                     $covered_until = $months > 1
                         ? (clone $line_timestamp)->modify('first day of this month')->modify('+' . ($months - 1) . ' months') : $line_timestamp;
+                    // the season of a member who joined later is shorter
+                    $member_end = $membership['memberdata']['end_date'] ?? NULL;
+                    if ($months > 1 && $member_end) {
+                        $covered_until = max($line_timestamp, min($covered_until, new DateTime($member_end)));
+                    }
 
                     $item_quantity = (string) $lineitem['linedata']['qty'];
                     $field_data[$max_field_id][$item_quantity] ??= [

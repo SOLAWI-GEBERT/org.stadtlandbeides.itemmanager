@@ -408,11 +408,16 @@ class CRM_Itemmanager_Test_DashboardTest extends CRM_Itemmanager_Test_Membership
 
     $this->assertTrue($this->details($contactId, $membershipId, -1)['incomplete'], 'a cut-off list says so');
 
+    $this->ensureItemmanagerRecordForSeededFieldValue();
     // the last instalment of a quarter also covers the two months after it
     CRM_Core_DAO::executeQuery('UPDATE civicrm_itemmanager_periods period INNER JOIN civicrm_itemmanager_settings item ON item.itemmanager_periods_id = period.id
       INNER JOIN civicrm_line_item line ON line.price_field_value_id = item.price_field_value_id SET period.period_type = %1 WHERE line.contribution_id = %2',
       [1 => [CRM_Itemmanager_PeriodType::QUARTER, 'Integer'], 2 => [$first, 'Integer']]);
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_membership SET end_date = '2028-12-31' WHERE id = %1", [1 => [$membershipId, 'Integer']]);
     $this->assertSame(['2027-Sep to 2028-Feb'], $periods($this->details($contactId, $membershipId)));
+    // but not beyond the end of the membership
+    CRM_Core_DAO::executeQuery("UPDATE civicrm_membership SET end_date = '2028-01-31' WHERE id = %1", [1 => [$membershipId, 'Integer']]);
+    $this->assertSame(['2027-Sep to 2028-Jan'], $periods($this->details($contactId, $membershipId)));
   }
 
   public function testProcessHelpersAssignExpectedDetailFields(): void {

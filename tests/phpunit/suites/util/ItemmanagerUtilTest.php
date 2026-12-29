@@ -44,7 +44,7 @@ class CRM_Itemmanager_Test_ItemmanagerUtilTest extends CRM_Itemmanager_Test_Memb
     $reference = new DateTime('2025-04-10');
 
     $this->assertEquals('2025-04-10', CRM_Itemmanager_Util::getReferenceDate($reference, 0));
-    $this->assertEquals('2025-15', CRM_Itemmanager_Util::getReferenceDate($reference, 1));
+    $this->assertEquals('2025-W15', CRM_Itemmanager_Util::getReferenceDate($reference, 1));
     $this->assertEquals('2025-04', CRM_Itemmanager_Util::getReferenceDate($reference, 2));
     $this->assertEquals('2025', CRM_Itemmanager_Util::getReferenceDate($reference, 3));
     $this->assertEquals('2025-04-10', CRM_Itemmanager_Util::getReferenceDate($reference, 99));

@@ -53,7 +53,9 @@ class CRM_Itemmanager_Logic_RenewalInstallmentPlan extends CRM_Itemmanager_Logic
   private function createRecurringContribution() {
     // without an old plan the last contribution has everything the new one needs
     $currentRecurContribution = $this->currentRecurringContribution ?: $this->lastContribution;
-    [$frequencyUnit, $frequencyInterval] = CRM_Itemmanager_PeriodType::getFrequency($this->periodsIdx);
+    [$rhythmType, $rhythmStep] = $this->getInstalmentRhythm();
+    [$frequencyUnit, $frequencyInterval] = CRM_Itemmanager_PeriodType::getFrequency($rhythmType);
+    $frequencyInterval *= $rhythmStep;
     // Ein verlängerter Plan ist immer ein ME-Ratenplan: trägt der alte Plan keinen Zahlungsprozessor,
     // bekommt der neue den Standardprozessor der Ratenpläne („Ratenplan (Abrechnung)“).
     $paymentProcessorID = !empty($currentRecurContribution['payment_processor_id'])
