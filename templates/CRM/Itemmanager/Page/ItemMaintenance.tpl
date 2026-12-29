@@ -266,4 +266,5 @@
     </div>
 </div>
 
+{crmScript ext="org.stadtlandbeides.itemmanager" file="js/itemScan.js" weight=-1}
 {crmScript ext="org.stadtlandbeides.itemmanager" file="js/itemMaintenanceProgress.js"}

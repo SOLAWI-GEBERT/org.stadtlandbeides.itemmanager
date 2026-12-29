@@ -10,6 +10,9 @@
             color: #999;
             font-style: italic;
         }
+        .done-row {
+            opacity: 0.45;
+        }
         .orphan-error {
             color: #c00;
             font-weight: bold;
@@ -92,14 +95,14 @@
             overflow: hidden;
             margin-bottom: 10px;
         }
-        #futurescan-progress-bar {
+        #futurescan-progress-bar, #futurescan-update-progress-bar {
             width: 0%;
             height: 100%;
             background: #4CAF50;
             border-radius: 4px;
             transition: width 0.3s ease;
         }
-        #futurescan-progress-label {
+        #futurescan-progress-label, #futurescan-update-progress-label {
             color: #666;
             font-size: 0.9em;
         }
@@ -201,6 +204,13 @@
             </tbody>
         </table>
 
+        <div id="futurescan-update-progress-area" style="display:none; margin-top: 10px;">
+            <div class="futurescan-progress-container">
+                <div id="futurescan-update-progress-bar"></div>
+            </div>
+            <div id="futurescan-update-progress-label"></div>
+        </div>
+
         <div class="action-group" style="margin-top: 10px;">
             <button id="futurescan-update-btn" class="crm-button crm-form-submit" style="display:none;">
                 <i class="crm-i fa-level-up"></i>
@@ -210,4 +220,5 @@
     </div>
 </div>
 
+{crmScript ext="org.stadtlandbeides.itemmanager" file="js/itemScan.js" weight=-1}
 {crmScript ext="org.stadtlandbeides.itemmanager" file="js/futureContributionScanProgress.js"}
