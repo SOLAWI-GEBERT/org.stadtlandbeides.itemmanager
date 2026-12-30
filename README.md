@@ -40,7 +40,8 @@ The extension assumes the way of working of the CSA it was built for:
 
 | Component | Note |
 |---|---|
-| CiviCRM | 5.45 or newer; the end to end tests run on CiviCRM 6.21 with Joomla 6 |
+| CiviCRM | 6.21 or newer; the end to end tests run on CiviCRM 6.21 with Joomla 6 |
+| PHP | 8.3 to 8.5; the tests run on PHP 8.5 |
 | [Membership Extras](https://civicrm.org/extensions/membership-extras) (`uk.co.compucorp.membershipextras`) | required |
 | [CiviSEPA](https://github.com/Project60/org.project60.sepa) (`org.project60.sepa`) | required |
 | FormBuilder (`org.civicrm.afform`), SearchKit (`org.civicrm.search_kit`) | required, part of CiviCRM |

@@ -44,10 +44,9 @@ Clarify these three with the directory administrators before investing in the re
 
 ## Repository and release fixes
 
-- [ ] **Tag the current version.** `info.xml` says 4.5.0, the newest tag is `4.4.0`, and `dev` is 42 commits
-      ahead of it. The tag must equal `<version>` exactly. The existing scheme without a `v` prefix is right
+- [ ] **Tag the current version.** `info.xml` says 5.0.0, the newest tag is `4.4.0`. The tag must equal `<version>` exactly. The existing scheme without a `v` prefix is right
       (the docs show `1.2.0` and say nothing about a prefix).
-- [ ] **Update `<releaseDate>` with every release.** It still says 2026-03-08, the date of 4.4.0. Version and
+- [ ] **Update `<releaseDate>` with every release.** Version and
       release date are the two fields the directory needs for a new release.
 - [ ] **Decide the release branch.** `main` stands at 4.4.0, GitHub's default branch is `dev`. The README says
       `main` holds the releases. Merge `dev` into `main` before tagging, or change the sentence.
@@ -61,9 +60,7 @@ Clarify these three with the directory administrators before investing in the re
       directory entry, and it must name changes to existing data. The `info.xml` description is one short
       line; the README is much more detailed. Write one paragraph that mentions the `civicrm_line_item` change
       and the optional AI assistant, and use it in all three places.
-- [ ] **Check `<compatibility>`.** `<ver>5.45</ver>` is read as "5.45 and newer, including 6.x", so no extra
-      6.x entry is needed. Whether the code really still runs on 5.45 is not tested; raise the value to the
-      oldest version that is actually tested.
+- [x] **Check `<compatibility>`.** 6.21, the oldest version that is actually tested (2026-12-30); read as "6.21 and newer".
 
 ## Already fine
 
@@ -99,5 +96,5 @@ compatible with the site's CiviCRM version.
 Install releases by URL, which needs no directory entry but shows no update notice in the UI:
 
 ```bash
-cv dl org.stadtlandbeides.itemmanager@https://github.com/SOLAWI-GEBERT/org.stadtlandbeides.itemmanager/archive/refs/tags/4.5.0.zip
+cv dl org.stadtlandbeides.itemmanager@https://github.com/SOLAWI-GEBERT/org.stadtlandbeides.itemmanager/archive/refs/tags/5.0.0.zip
 ```

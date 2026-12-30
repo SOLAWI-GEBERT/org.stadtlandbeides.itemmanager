@@ -6,7 +6,8 @@
 
 | Komponente | Hinweis |
 |---|---|
-| CiviCRM | ab 5.45; die Tests laufen mit CiviCRM 6.21 auf Joomla 6 |
+| CiviCRM | ab 6.21; die Tests laufen mit CiviCRM 6.21 auf Joomla 6 |
+| PHP | 8.3 bis 8.5; die Tests laufen mit PHP 8.5 |
 | Membership Extras (`uk.co.compucorp.membershipextras`) | Pflicht, legt die Zahlungspläne an |
 | CiviSEPA (`org.project60.sepa`) | Pflicht, liefert Mandate und Einzüge |
 | FormBuilder (`org.civicrm.afform`), SearchKit (`org.civicrm.search_kit`) | Pflicht, gehören zu CiviCRM |

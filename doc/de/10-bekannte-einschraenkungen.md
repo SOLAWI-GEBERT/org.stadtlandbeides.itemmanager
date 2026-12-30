@@ -2,7 +2,7 @@
 
 [Zurück zum Inhalt](README.md)
 
-Stand: Version 4.5.0 (`dev`), Dezember 2026. Jeder Punkt ist durch einen automatischen Test belegt, der zurzeit
+Stand: Version 5.0.0 (`dev`), Dezember 2026. Jeder Punkt ist durch einen automatischen Test belegt, der zurzeit
 als erwarteter Fehlschlag läuft. In Klammern steht die Nummer des Testfalls bzw. des Hinweises aus dem Testplan
 im Repository [csa_e2e](https://github.com/SOLAWI-GEBERT/csa_e2e).
 

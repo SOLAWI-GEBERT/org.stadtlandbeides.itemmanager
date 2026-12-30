@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-CiviCRM extension (`org.stadtlandbeides.itemmanager`) for managing membership line items in a CSA (Community Supported Agriculture) context. Built with civix scaffolding (format 24.09.1). Version 4.3.0, targeting CiviCRM 5.45+.
+CiviCRM extension (`org.stadtlandbeides.itemmanager`) for managing membership line items in a CSA (Community Supported Agriculture) context. Built with civix scaffolding (format 24.09.1). Version 5.0.0, targeting CiviCRM 6.21+.
 
 Three core features:
 - **Update Items**: Synchronize line items when price field values change

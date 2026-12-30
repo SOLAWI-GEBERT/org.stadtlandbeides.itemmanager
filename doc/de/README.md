@@ -4,7 +4,7 @@ Der Itemmanager verwaltet die Posten (Positionen, englisch „Line Items“) von
 Er ist für Solawis gebaut: Die Preisfeldwerte eines Preissets sind die Anteile, die ein Mitglied für eine Saison
 bucht, und Preise und Anteile ändern sich jedes Jahr.
 
-Stand: Version 4.5.0 (Branch `dev`), geprüft mit CiviCRM 6.21 auf Joomla 6.
+Stand: Version 5.0.0 (Branch `dev`), geprüft mit CiviCRM 6.21 auf Joomla 6.
 
 ## Inhalt
 
